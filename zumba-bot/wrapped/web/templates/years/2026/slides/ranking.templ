@@ -51,7 +51,7 @@ templ RankingIntro() {
 	<section class="slide" data-tone="amber" data-duration="4000">
 		<img class="opener-art animate-on-enter delay-200" src="/static/img/emoji/1f3c6.svg" alt="" aria-hidden="true"/>
 		<div class="scene is-low">
-			<p class="chapter-no animate-on-enter in-fade">01 — Rangliste</p>
+			<p class="chapter-no animate-on-enter in-fade">Rangliste</p>
 			<h2 class="headline animate-on-enter in-up delay-150 gap-s">Wer war wirklich <em>da</em>?</h2>
 			<p class="lede animate-on-enter in-fade delay-400 gap-s">Der Zuverlässigkeits-Score. Gleich gut heißt gleicher Platz – wie im Sport.</p>
 		</div>
@@ -66,7 +66,6 @@ templ RankingCard(user viewmodels.RankedUser) {
 		} else {
 			<span class="rank-place">{ fmt.Sprintf("%d", user.Rank) }</span>
 		}
-		<span class="emo" aria-hidden="true">{ user.Emoji }</span>
 		<div class="rank-name">
 			<b>{ user.Name }</b>
 			<span>{ user.TitleEmoji } { user.Title }</span>

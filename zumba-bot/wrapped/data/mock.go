@@ -16,21 +16,21 @@ import (
 // GetUsers returns all 15 Stammtisch users
 func GetUsers() []models.User {
 	return []models.User{
-		{ID: 1, Name: "Max", Emoji: "🍺"},
-		{ID: 2, Name: "Thomas", Emoji: "🎸"},
-		{ID: 3, Name: "Stefan", Emoji: "⚽"},
-		{ID: 4, Name: "Andreas", Emoji: "🎮"},
-		{ID: 5, Name: "Michael", Emoji: "📚"},
-		{ID: 6, Name: "Christian", Emoji: "🏔️"},
-		{ID: 7, Name: "Markus", Emoji: "🚴"},
-		{ID: 8, Name: "Daniel", Emoji: "🎬"},
-		{ID: 9, Name: "Sebastian", Emoji: "💻"},
-		{ID: 10, Name: "Patrick", Emoji: "🎯"},
-		{ID: 11, Name: "Florian", Emoji: "🍕"},
-		{ID: 12, Name: "Tobias", Emoji: "🏋️"},
-		{ID: 13, Name: "Martin", Emoji: "🎵"},
-		{ID: 14, Name: "Philipp", Emoji: "🎨"},
-		{ID: 15, Name: "Jan", Emoji: "🏀"},
+		{ID: 1, Name: "Max"},
+		{ID: 2, Name: "Thomas"},
+		{ID: 3, Name: "Stefan"},
+		{ID: 4, Name: "Andreas"},
+		{ID: 5, Name: "Michael"},
+		{ID: 6, Name: "Christian"},
+		{ID: 7, Name: "Markus"},
+		{ID: 8, Name: "Daniel"},
+		{ID: 9, Name: "Sebastian"},
+		{ID: 10, Name: "Patrick"},
+		{ID: 11, Name: "Florian"},
+		{ID: 12, Name: "Tobias"},
+		{ID: 13, Name: "Martin"},
+		{ID: 14, Name: "Philipp"},
+		{ID: 15, Name: "Jan"},
 	}
 }
 

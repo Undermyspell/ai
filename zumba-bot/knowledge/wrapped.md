@@ -33,7 +33,7 @@ ersetzt es nicht) — nur der Zeitraum ist geteilt.
 
 ## Gestaltung
 
-Seit 12/2026 im **Gala-Stil des Jahresberichts** („Die Goldene Halbe“):
+Seit 12/2026 im **Gala-Stil des Jahresberichts** („Jahresstatistik“):
 Schwarz und Gold, Art-déco-Rahmen mit Rauten um die ganze Story, feine
 Goldstrahlen hinter jeder Slide, Playfair Display für Titel, Anton für Zahlen,
 Jost für Text. Ein Nacht-Look ohne Hell/Dunkel-Umschalter. Inszeniert als Show:
@@ -47,7 +47,7 @@ viele Anwesenheiten), bei den Donnerstagen (gleich viele am Tisch) und bei den
 Top-Zahlern der Strafenkasse (gleicher Betrag). Dieselbe Regel wie in Bot und
 Admin-UI.
 
-## Die Slides (Stand 12/2026, 30 Stück)
+## Die Slides (Stand 12/2026, 27 Stück)
 
 1. **Intro** — Titel
 2. **Jahreszahlen** — Donnerstage, Mitglieder, Zusagen, Absagen, Ø-Quote
@@ -59,27 +59,29 @@ Admin-UI.
    **Serien-Zeitstrahl** — je Mitglied die längste Serie (Gold) und die
    längste Pause (Rubin) als Balken auf einer gemeinsamen Jahresachse mit
    Monatsmarken, dazu Länge und Zeitraum
-5. **Ausreden nach Kategorie** — Balkenstatistik (Arbeit, Familie,
-   Gesundheit, Müdigkeit, Wetter, Freizeit, Kreativ, Keine Lust)
-6. **Kreativste Ausreden** — die besten Original-Nachrichten, plus
-   **Ausreden-Recycling** (wortgleich wiederholte Ausreden derselben Person)
-7. **Ausreden-Forensik** — 📖 Romanautor (längste Absage), 🪨 Minimalist
+5. **Ausreden-Forensik** — 📖 Romanautor (längste Absage), 🪨 Minimalist
    (kürzeste), 😂 Emoji-König (inkl. Lieblings-Emoji der Gruppe)
-8. **Jahreskalender** — Heatmap: Anwesenheitsquote pro Monat (Farbe) +
-   Absagenzahl, bester/schlechtester Monat
-9. **Muffel des Jahres** — ☀️ Sommermuffel (meiste Absagen Jun–Aug),
+6. **Jahreskalender** — Heatmap: Anwesenheitsquote pro Monat (Farbe) +
+   Absagenzahl, bester/schlechtester Monat. Die Monate kommen aus dem
+   Stammtischjahr in `seasons` – 2026 sind das 13 (Dez ’25 bis Dez ’26)
+7. **Muffel des Jahres** — ☀️ Sommermuffel (meiste Absagen Jun–Aug),
    ❄️ Wintermuffel (Dez–Feb)
-10. **Legendärste / einsamste Donnerstage** — Top 3 und Flop 3 nach
+   **Monatsanfang gegen Monatsende** — Quote und Ø am Tisch je Monatsabschnitt (1.–7.,
+   8.–14., 15.–21., ab 22.); Überschrift vergleicht erste Woche und
+   Monatsende. Dazu 💸 Monatsend-Sparer / 🤑 Monatsend-Spezl: größter
+   Unterschied erste gegen letzte Woche je Mitglied (je mindestens 3
+   Donnerstage, ab 15 Punkten – sonst bleibt der Platz leer)
+8. **Legendärste / einsamste Donnerstage** — Top 3 und Flop 3 nach
     Anwesenden, mit Datum
-11. **Volle Hütte** — wie oft waren ALLE da (mit Datumsliste; Empty-State,
+9. **Volle Hütte** — wie oft waren ALLE da (mit Datumsliste; Empty-State,
     falls nie)
-12. **Die Unzertrennlichen** (eigene Slide) — die fünf Paare, die am
+10. **Die Unzertrennlichen** (eigene Slide) — die fünf Paare, die am
     häufigsten gemeinsam am Tisch saßen, mit Anteil an den Donnerstagen, an
     denen beide schon dabei sein konnten
     **Dynamische Duos** — 👯 Absage-Zwillinge (meiste gemeinsame Fehltage),
     🔄 Wachablösung (viele Absagen, nie am selben Tag), 🏓 Ping-Pong-Duo
     (längste strikte Wechsel-Serie)
-13. **Verdächtige Duos („Ermittlungsakte")** — 🧲 Magnet & Schreck (B fehlt
+11. **Verdächtige Duos („Ermittlungsakte")** — 🧲 Magnet & Schreck (B fehlt
     auffällig oft, wenn A da ist), 🕵️ Alibi-Duo (gleicher Tag, gleiche
     Ausreden-Kategorie), 📋 Copy-Paste-Duo (wortgleiche Ausrede zweier
     Personen), ☠️ Todesduo (fehlen beide, bricht der Abend messbar ein)
@@ -88,37 +90,43 @@ Admin-UI.
     (ab Eintritt, je mindestens 3). Die Balken zeigen den Abstand zum
     Schnitt aller – in Ferienwochen fehlen viele gemeinsam, das rohe Plus
     ist deshalb fast immer positiv.
-14. **Einsatz-Typen** — 🏛️ Dreamteam (bestes Trio), 🦸 Retter in der Not
+12. **Einsatz-Typen** — 🏛️ Dreamteam (bestes Trio), 🦸 Retter in der Not
     (kommt bei leerer Bude), 🐑 Mitläufer (kommt nur bei voller)
-15. **KI-Zusammenfassung** — einer von drei vorformulierten Jahres-Absätzen
-16. **Stammtisch-Typen** — Persönlichkeits-Cluster (Der Fels, Der Spontane,
-    Der Kreative, Das Phantom)
-17. **Quiz** — interaktive Frage mit Auflösen-Button (z. B. „Wer hat nie
-    abgesagt?")
-18. **Strafenkasse** (Intro + Slide) — Kassenstand mit Zähler,
+13. **KI-Zusammenfassung** — einer von drei vorformulierten Jahres-Absätzen
+14. **Strafenkasse** (Intro + Slide) — Kassenstand mit Zähler,
     Maß-Umrechnung (5 €/Maß), Top-3-Zahler mit Einzelstrafen und Zeiträumen
     **Kassensturz** — Strafen plus Nachzahlung des Beitrags
     (`shared/beitrag`, wie im Jahresbericht: (gefehlt − da) × 2 €) als
     Gesamtsumme in € und Maß, Anteil der Strafen, die fünf größten Beiträge
-19. **Awards** (Intro + zwei Slides) — erst die **Schmähpreise**, dann die
+15. **Awards** (Intro + zwei Slides) — erst die **Schmähpreise**, dann die
     **Ehrenpreise**. Jede Karte zeigt Gewinner *und* Wert („14 Donnerstage
     am Stück da", „50 € · 10 Maß"); bei Gleichstand teilen sich alle den
     Award, wie bei den Plätzen. Unter der Schwelle bleibt ein Preis leer
     statt an einen Zufallssieger zu gehen.
     - Ehrenpreise: 👑 Stammtisch-König (alle auf Platz 1), 🔥 Streak-Meister
-      (längste Anwesenheitsserie), 🎨 Kreativster Absager (meiste
-      „kreativ"-Ausreden), 🦅 Comeback des Jahres (längste beendete
+      (längste Anwesenheitsserie), 🦅 Comeback des Jahres (längste beendete
       Absage-Serie ab 3 – nicht an das Phantom), 🌟 Rising Star (Quote
-      2. vs. 1. Halbjahr, mindestens +10 Punkte)
+      2. vs. 1. Halbjahr, mindestens +10 Punkte), 💯 Der Perfektionist
+      (meiste Kalendermonate ohne Absage; ein Monat zählt ab 3 Donnerstagen
+      ab Eintritt, Preis ab 2 Monaten), ❄️ Der Wintersoldat (beste Quote
+      Dez–Feb, ab 6 Winter-Donnerstagen und 50 %)
     - Schmähpreise: 👻 Phantom des Jahres (längste Absage-Serie ab 3),
       💸 Strafen-Champ (höchste Strafensumme), 📉 Absturz des Jahres
-      (Quote 2. vs. 1. Halbjahr, mindestens −10 Punkte), 🎢 Wackelkandidat
-      (meiste getrennte Absage-Phasen, ab 3). Gibt es keine kreative
-      Ausrede, kommt 📵 Absage-Weltmeister (meiste Absagen) dazu.
+      (Quote 2. vs. 1. Halbjahr, mindestens −10 Punkte), 🎢 Der Unberechenbare
+      (meiste getrennte Absage-Phasen, ab 3), 🧨 Der Spielverderber
+      (wie oft jemand als Einziger fehlte – sonst wäre volle Hütte gewesen;
+      gezählt wird nur, wer an dem Tag schon dabei war), 🏁 Der
+      Endspurt-Verweigerer (meiste Absagen in den letzten 8 gezählten
+      Donnerstagen, ab 4; nur wer an allen 8 schon dabei war), 🍾 Der
+      FOMO-Kandidat (wie oft jemand bei den 10 vollsten Abenden fehlte, ab
+      3; Gleichstand an der Grenze: früheres Datum zählt).
+    - Seit 12/2026 abgeschafft: 🎨 Kreativster Absager und sein Ersatz
+      📵 Absage-Weltmeister – die Ausreden-Kategorie „kreativ" trifft fast
+      jeden, die meisten Absagen wiederholen nur die Rangliste.
     - Halbjahresvergleich zählt nur Donnerstage ab Eintritt und braucht je
       Halbjahr mindestens 4 – ein Späteinsteiger stürzt nicht ab, weil er
       im ersten Halbjahr noch gar nicht dabei war.
-20. **Finale** — Goldregen + **„Als Bild teilen"**: ein Hochformat-Bild
+16. **Finale** — Goldregen + **„Als Bild teilen"**: ein Hochformat-Bild
     (1080×1920, für Status/Story) im Gala-Stil, aufgebaut wie Spotify
     Wrapped: Top 5 Stammtischler (mit Quote) und Top 5 Serien (längste
     Anwesenheits-Serie je Mitglied, mit Zeitraum) nebeneinander, darunter
@@ -137,14 +145,14 @@ wird gar nicht gezeigt. Lieber weniger Slides als erfundene Muster.
 ## Link-Vorschau (Open Graph)
 
 Wird der Wrapped-Link geteilt, zeigt WhatsApp eine Karte wie bei Spotify
-Wrapped: Bild, Titel („Stammtisch Wrapped 2026 🍻 · Die Goldene Halbe“) und
+Wrapped: Bild, Titel („Stammtisch Wrapped 2026 🍻 · Jahresstatistik“) und
 eine Beschreibung mit den Eckzahlen. Die Seite liefert dafür Open-Graph-Tags
 mit absoluten Adressen des aktuellen Aufrufs (hinter dem Tunnel die
 öffentliche https-Adresse, aus `X-Forwarded-Proto` und Host); auch der nackte
 Tunnel-Link (`/`) zeigt die Seite direkt, ohne Weiterleitung.
 
 Das Bild (`/2026/vorschau.jpg`, 1200×630, Gala-Stil: Emblem im Goldfächer,
-„2026 · Die Goldene Halbe“, Donnerstage, Besuche, Kasse) zeichnet der
+„2026 · Jahresstatistik“, Donnerstage, Besuche, Kasse) zeichnet der
 renderer-service (`RENDERER_URL`) einmal je Datenstand; als JPEG bleibt es
 klein genug für WhatsApp. Namen stehen bewusst nicht drauf – die Vorschau soll
 neugierig machen. Ohne Renderer verweist sie aufs Emblem. Die Bildadresse

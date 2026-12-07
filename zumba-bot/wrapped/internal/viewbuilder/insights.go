@@ -81,7 +81,7 @@ func buildTimeline(users []models.UserStats, thursdays []models.ThursdayStat) vi
 	})
 	for i, u := range sorted {
 		tv.Rows = append(tv.Rows, viewmodels.TimelineRow{
-			Name: u.Name, Emoji: u.Emoji,
+			Name:       u.Name,
 			Da:         run(u.MaxAttendanceStreak, u.MaxAttendanceStreakStart, u.MaxAttendanceStreakEnd),
 			Weg:        run(u.MaxCancellationStreak, u.MaxCancellationStreakStart, u.MaxCancellationStreakEnd),
 			DelayClass: fmt.Sprintf("delay-%d", min(i*80+300, 3000)),
@@ -103,7 +103,7 @@ func buildKassensturz(strafen models.StrafenStats, users []models.UserStats) vie
 		nach := beitrag.Nachzahlung(u.AttendanceCount, u.CancellationCount)
 		kv.Nachzahlung += nach
 		if g := strafeVon[u.Name] + nach; g > 0 {
-			liste = append(liste, viewmodels.KassenEintrag{Name: u.Name, Emoji: u.Emoji, Strafen: strafeVon[u.Name], Nachzahlung: nach, Gesamt: g})
+			liste = append(liste, viewmodels.KassenEintrag{Name: u.Name, Strafen: strafeVon[u.Name], Nachzahlung: nach, Gesamt: g})
 		}
 	}
 	kv.Gesamt = kv.Strafen + kv.Nachzahlung
@@ -186,8 +186,8 @@ func buildZugkraft(p presenceData, thursdays []models.ThursdayStat) viewmodels.Z
 	zv.Schnitt = vorzeichen(schnitt)
 	for i, z := range zuege {
 		zv.Rows = append(zv.Rows, viewmodels.ZugkraftRow{
-			Name: z.name, Emoji: p.emoji[z.name],
-			Mit: dezimal(z.mit), Ohne: dezimal(z.ohne), Delta: vorzeichen(z.dl),
+			Name: z.name,
+			Mit:  dezimal(z.mit), Ohne: dezimal(z.ohne), Delta: vorzeichen(z.dl),
 			Positiv:    z.dl >= schnitt,
 			BarW:       round1(math.Abs(z.dl-schnitt) / maxAbs * 100),
 			DelayClass: fmt.Sprintf("delay-%d", min(i*80+400, 3000)),
@@ -239,7 +239,7 @@ func buildUnzertrennliche(p presenceData) []viewmodels.DuoRow {
 	out := make([]viewmodels.DuoRow, 0, len(paare))
 	for i, pr := range paare {
 		out = append(out, viewmodels.DuoRow{
-			A: pr.a, B: pr.b, EmojiA: p.emoji[pr.a], EmojiB: p.emoji[pr.b],
+			A: pr.a, B: pr.b,
 			Zusammen:   pr.zusammen,
 			Quote:      int(math.Round(float64(pr.zusammen) / float64(max(pr.beide, 1)) * 100)),
 			BarW:       round1(float64(pr.zusammen) / float64(paare[0].zusammen) * 100),

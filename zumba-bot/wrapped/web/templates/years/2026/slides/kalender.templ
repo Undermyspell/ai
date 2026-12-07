@@ -1,0 +1,53 @@
+package slides
+
+import (
+	"fmt"
+
+	"github.com/michael/stammtisch-wrapped/web/templates/years/2026/viewmodels"
+)
+
+// kalender.templ: Monatsanfang gegen Monatsende.
+
+// kalenderPerson – ein Ausreißer mit Titel, Name und Quoten.
+templ kalenderPerson(kp viewmodels.KalenderPerson) {
+	<div class={ "item is-tinted animate-on-enter in-up", kp.DelayClass }>
+		<span class="emo" aria-hidden="true">{ kp.Symbol }</span>
+		<div class="item-body">
+			<b>{ kp.Titel }: { kp.Name }</b>
+			<span>{ kp.Detail }</span>
+		</div>
+	</div>
+}
+
+// Monatsvergleich – kommt am Monatsende, wenn das Geld knapp wird, weniger?
+templ Monatsvergleich(zv viewmodels.MonatsvergleichView) {
+	if len(zv.Abschnitte) > 0 {
+		<section class="slide" data-tone="amber" data-duration="10000">
+			<div class="scene">
+				<p class="eyebrow animate-on-enter in-fade">🗓️ Monatsanfang gegen Monatsende</p>
+				<h2 class="title animate-on-enter in-up delay-100 gap-xs">{ zv.Headline }</h2>
+				<p class="lede animate-on-enter in-fade delay-200 gap-xs">{ zv.Lede }</p>
+				<div class="list gap-m">
+					for _, a := range zv.Abschnitte {
+						<div class={ "item animate-on-enter in-left", a.DelayClass, templ.KV("is-tinted", a.Bester) }>
+							<div class="item-body">
+								<b>{ a.Label } des Monats</b>
+								<div class="meter"><i class="animate-bar" style={ fmt.Sprintf("--w: %d", a.Quote) }></i></div>
+								<span class="meta">{ fmt.Sprintf("Ø %s am Tisch · %d Donnerstage", a.Schnitt, a.Donnerstage) }</span>
+							</div>
+							<span class="item-num">{ fmt.Sprintf("%d", a.Quote) }<small>%</small></span>
+						</div>
+					}
+				</div>
+				if len(zv.Personen) > 0 {
+					<p class="section-label animate-on-enter in-fade delay-900 gap-m">Erste gegen letzte Woche</p>
+					<div class="list">
+						for _, kp := range zv.Personen {
+							@kalenderPerson(kp)
+						}
+					</div>
+				}
+			</div>
+		</section>
+	}
+}

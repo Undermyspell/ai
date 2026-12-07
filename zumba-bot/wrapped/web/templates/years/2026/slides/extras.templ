@@ -62,31 +62,3 @@ templ FunCards(emoji string, title string, subtitle string, cards []viewmodels.F
 		</div>
 	</section>
 }
-
-// Quiz – Frage, Trommelwirbel, Auflösung.
-templ Quiz(quiz viewmodels.QuizView) {
-	<section class="slide" data-tone="amber" data-duration="15000">
-		<div class="scene is-center">
-			<p class="eyebrow animate-on-enter in-fade">🍀 Stammtisch-Quiz</p>
-			<h2 class="headline animate-on-enter in-up delay-150 gap-s">{ quiz.Question }</h2>
-			<div class="gap-l">
-				<button
-					type="button"
-					onclick="event.stopPropagation(); revealQuizAnswer(this)"
-					class="btn animate-on-enter in-up delay-500"
-				>
-					Auflösen 🥁
-				</button>
-				<div class="quiz-answer hidden">
-					<div class="item is-tinted">
-						<span class="emo" aria-hidden="true">{ quiz.AnswerEmoji }</span>
-						<div class="item-body">
-							<b class="quiz-name">{ quiz.AnswerName }</b>
-							<span>{ quiz.AnswerDetail }</span>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-	</section>
-}

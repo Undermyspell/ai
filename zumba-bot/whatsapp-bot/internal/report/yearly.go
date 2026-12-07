@@ -119,8 +119,7 @@ type yearlyData struct {
 	MinStreakZeit  string
 	MinIce         string
 
-	Users  []yearlyUser
-	Podium []yearlyUser // Plätze 1–3 in Ranglisten-Reihenfolge (höchstens drei)
+	Users []yearlyUser
 	// Kurs: die Mitglieder vom letzten zum ersten Platz – der steigende
 	// "Kursverlauf" im Geschäftsbericht.
 	Kurs []yearlyUser
@@ -230,9 +229,6 @@ func yearlyBase(season store.Season, rows []store.Stat, asOf time.Time, rek *Rek
 		data.Users = append(data.Users, yu)
 		data.TotalAttend += u.Attendance
 		data.TotalAway += u.Away
-		if yu.Top3 && len(data.Podium) < 3 {
-			data.Podium = append(data.Podium, yu)
-		}
 		if yu.Zahlt {
 			data.Nachzahler = append(data.Nachzahler, yu)
 			data.NachzahlSumme += nach

@@ -11,7 +11,7 @@ templ StrafenIntro() {
 	<section class="slide" data-tone="red" data-duration="4000">
 		<img class="opener-art animate-on-enter delay-200" src="/static/img/emoji/1f4b8.svg" alt="" aria-hidden="true"/>
 		<div class="scene is-low">
-			<p class="chapter-no animate-on-enter in-fade">04 — Strafenkasse</p>
+			<p class="chapter-no animate-on-enter in-fade">Strafenkasse</p>
 			<h2 class="headline animate-on-enter in-up delay-150 gap-s">Fehlen hat seinen <em>Preis</em>.</h2>
 			<p class="lede animate-on-enter in-fade delay-400 gap-s">Ab fünf Donnerstagen am Stück wird es teuer.</p>
 		</div>
@@ -22,9 +22,9 @@ templ StrafenIntro() {
 templ StrafenPayerCard(payer viewmodels.StrafenUserView) {
 	<div class={ "panel payer animate-on-enter in-up", payer.DelayClass }>
 		<div class="payer-head">
-			<span class="emo" aria-hidden="true">{ payer.RankDisplay }</span>
+			<span class={ "emo", templ.KV("is-platz", !payer.Medaille) } aria-hidden="true">{ payer.RankDisplay }</span>
 			<div class="item-body">
-				<b>{ payer.Emoji } { payer.Name }</b>
+				<b>{ payer.Name }</b>
 			</div>
 			<span class="item-num">{ payer.Total }</span>
 		</div>
@@ -46,7 +46,7 @@ templ StrafenPayerCard(payer viewmodels.StrafenUserView) {
 	</div>
 }
 
-// Strafen – Kassenstand und Top-Zahler.
+// Strafen – Kassenstand und alle Zahler.
 templ Strafen(strafen viewmodels.StrafenView) {
 	<section class="slide" data-tone="red" data-duration="8000">
 		if strafen.HasStrafen {
@@ -61,7 +61,7 @@ templ Strafen(strafen viewmodels.StrafenView) {
 						· das sind <span class="hl">{ fmt.Sprintf("%d Maß", strafen.MassBier) }</span> 🍺
 					}
 				</p>
-				<p class="section-label animate-on-enter in-fade delay-400 gap-m">Top-Zahler</p>
+				<p class="section-label animate-on-enter in-fade delay-400 gap-m">Alle Zahler</p>
 				<div class="list">
 					for _, payer := range strafen.TopPayers {
 						@StrafenPayerCard(payer)

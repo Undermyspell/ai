@@ -20,8 +20,6 @@ templ Page(vm viewmodels.PageViewModel) {
 		@slides.BottomRanking(vm.BottomRankings)
 		@slides.Streaks(vm.AttendanceStreaks, vm.CancellationStreaks)
 		@slides.Timeline(vm.Timeline)
-		@slides.ExcuseCategories(vm.CategoryStats)
-		@slides.BestExcuses(vm.BestExcuses, vm.RecycledExcuses)
 		if len(vm.ForensikCards) > 0 {
 			@slides.FunCards("🔍", "Ausreden-Forensik", "Die Textanalyse des Jahres", vm.ForensikCards)
 		}
@@ -29,6 +27,7 @@ templ Page(vm viewmodels.PageViewModel) {
 		if len(vm.MuffelCards) > 0 {
 			@slides.FunCards("🌦️", "Die Muffel des Jahres", "Saisonale Ausfallerscheinungen", vm.MuffelCards)
 		}
+		@slides.Monatsvergleich(vm.Monatsvergleich)
 		@slides.Thursdays(vm.BestThursdays, vm.WorstThursdays)
 		@slides.FullHouse(vm.FullHouse)
 		@slides.Unzertrennliche(vm.Unzertrennliche)
@@ -43,8 +42,6 @@ templ Page(vm viewmodels.PageViewModel) {
 			@slides.FunCards("🦸", "Die Einsatz-Typen", "Wer trägt den Laden?", vm.SquadCards)
 		}
 		@slides.AISummary(vm.AIStats)
-		@slides.PersonalityTypes(vm.PersonalityTypes)
-		@slides.Quiz(vm.Quiz)
 		@slides.StrafenIntro()
 		@slides.Strafen(vm.Strafen)
 		@slides.Kassensturz(vm.Kassensturz)

@@ -8,13 +8,6 @@ import (
 	"github.com/michael/stammtisch-wrapped/pkg/models"
 )
 
-// User emojis for display (can be extended or made configurable)
-var userEmojis = []string{
-	"👑", "🎯", "🔥", "⭐", "🎸", "🎮", "🍕", "🚀",
-	"💪", "🎲", "🎭", "🌟", "🎪", "🎬", "🎵", "🎹",
-	"🏆", "⚽", "🎱", "🎳", "🎯", "🎰", "🎼", "🎧",
-}
-
 // Titles based on attendance rate
 var titleThresholds = []struct {
 	MinRate    int
@@ -72,9 +65,8 @@ func (e *Evaluator) calculateUserStats(userLookup map[string]int, cancellations 
 
 		userStats = append(userStats, models.UserStats{
 			User: models.User{
-				ID:    userID,
-				Name:  row.UserName,
-				Emoji: userEmojis[idx%len(userEmojis)],
+				ID:   userID,
+				Name: row.UserName,
 			},
 			CancellationCount:          row.AwayCount,
 			AttendanceCount:            row.AttendanceCount,

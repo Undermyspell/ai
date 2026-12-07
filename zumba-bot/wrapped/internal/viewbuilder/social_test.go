@@ -24,9 +24,9 @@ func cancel(name string, date time.Time, msg string) models.Cancellation {
 
 func testUsers() []models.UserStats {
 	return []models.UserStats{
-		{User: models.User{Name: "Anna", Emoji: "🍺"}},
-		{User: models.User{Name: "Ben", Emoji: "⚽"}},
-		{User: models.User{Name: "Carl", Emoji: "🎸"}},
+		{User: models.User{Name: "Anna"}},
+		{User: models.User{Name: "Ben"}},
+		{User: models.User{Name: "Carl"}},
 	}
 }
 
@@ -47,7 +47,7 @@ func TestBuildDuoCardsZwillinge(t *testing.T) {
 	for _, c := range cards {
 		if c.Title == "Die Absage-Zwillinge" {
 			found = true
-			if c.Headline != "🍺 Anna & ⚽ Ben" {
+			if c.Headline != "Anna & Ben" {
 				t.Errorf("unexpected headline: %q", c.Headline)
 			}
 		}
@@ -76,7 +76,7 @@ func TestPingPongCard(t *testing.T) {
 	if !ok {
 		t.Fatal("expected ping-pong card")
 	}
-	if card.Headline != "🍺 Anna & ⚽ Ben" {
+	if card.Headline != "Anna & Ben" {
 		t.Errorf("unexpected headline: %q", card.Headline)
 	}
 	if !strings.Contains(card.Detail, "6 Wochen") {
@@ -99,7 +99,7 @@ func TestAlibiCard(t *testing.T) {
 	if !ok {
 		t.Fatal("expected alibi card")
 	}
-	if card.Headline != "🍺 Anna & ⚽ Ben" {
+	if card.Headline != "Anna & Ben" {
 		t.Errorf("unexpected headline: %q", card.Headline)
 	}
 	if !strings.Contains(card.Detail, "Gesundheit") {
@@ -132,7 +132,7 @@ func TestTodesduoCard(t *testing.T) {
 	if !ok {
 		t.Fatal("expected todesduo card")
 	}
-	if card.Headline != "🍺 Anna & ⚽ Ben" {
+	if card.Headline != "Anna & Ben" {
 		t.Errorf("unexpected headline: %q", card.Headline)
 	}
 }
@@ -161,7 +161,7 @@ func TestCopyPasteCardCrossUserOnly(t *testing.T) {
 	if !ok {
 		t.Fatal("expected copy-paste card")
 	}
-	if card.Headline != "🍺 Anna & ⚽ Ben" {
+	if card.Headline != "Anna & Ben" {
 		t.Errorf("unexpected headline: %q", card.Headline)
 	}
 }
@@ -181,14 +181,14 @@ func TestBuildForensikCards(t *testing.T) {
 	for _, c := range cards {
 		titles[c.Title] = c.Headline
 	}
-	if titles["Der Romanautor"] != "🍺 Anna" {
+	if titles["Der Romanautor"] != "Anna" {
 		t.Errorf("Romanautor: expected Anna, got %q", titles["Der Romanautor"])
 	}
-	if titles["Der Minimalist"] != "⚽ Ben" {
+	if titles["Der Minimalist"] != "Ben" {
 		t.Errorf("Minimalist: expected Ben, got %q", titles["Der Minimalist"])
 	}
 	// 4 × 😭 from Anna → Emoji-König (threshold 3)
-	if titles["Der Emoji-König"] != "🍺 Anna" {
+	if titles["Der Emoji-König"] != "Anna" {
 		t.Errorf("Emoji-König: expected Anna, got %q", titles["Der Emoji-König"])
 	}
 }
@@ -208,10 +208,10 @@ func TestBuildMuffelCards(t *testing.T) {
 	if len(cards) != 2 {
 		t.Fatalf("expected 2 muffel cards, got %d", len(cards))
 	}
-	if cards[0].Title != "Der Sommermuffel" || cards[0].Headline != "🍺 Anna" {
+	if cards[0].Title != "Der Sommermuffel" || cards[0].Headline != "Anna" {
 		t.Errorf("Sommermuffel: got %q / %q", cards[0].Title, cards[0].Headline)
 	}
-	if cards[1].Title != "Der Wintermuffel" || cards[1].Headline != "⚽ Ben" {
+	if cards[1].Title != "Der Wintermuffel" || cards[1].Headline != "Ben" {
 		t.Errorf("Wintermuffel: got %q / %q", cards[1].Title, cards[1].Headline)
 	}
 }

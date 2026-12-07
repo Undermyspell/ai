@@ -115,16 +115,13 @@ wrapped/
 6. **Plätze 11-15** - Aufsteiger
 7. **Streaks Intro**
 8. **Längste Streaks** - Anwesenheit & Absagen
-9. **Ausreden Intro**
-10. **Ausreden-Kategorien** - Statistik
-11. **Beste Ausreden** - Highlights
-12. **Heatmap** - Absagen nach Monat
-13. **AI-Zusammenfassung** - Jahresrückblick
-14-16. **Persönliche Statistiken** - Pro User
-17. **Persönlichkeitstypen** - Stammtisch-Archetypen
-18. **Awards Intro**
-19. **Awards** - Schmähpreise, dann Ehrenpreise (Gewinner + Wert, Gleichstand teilt)
-20. **Outro** - Abschluss & Danke
+9. **Heatmap** - Absagen nach Monat
+10. **AI-Zusammenfassung** - Jahresrückblick
+11-13. **Persönliche Statistiken** - Pro User
+14. **Persönlichkeitstypen** - Stammtisch-Archetypen
+15. **Awards Intro**
+16. **Awards** - Schmähpreise, dann Ehrenpreise (Gewinner + Wert, Gleichstand teilt)
+17. **Outro** - Abschluss & Danke
 
 ### Animationen
 
@@ -159,7 +156,7 @@ Jede Slide hat ein `data-duration` Attribut (in Millisekunden):
 
 ### Gestaltung
 
-Gala-Stil des Jahresberichts („Die Goldene Halbe“): Schwarz und Gold, Art-déco-
+Gala-Stil des Jahresberichts („Jahresstatistik“): Schwarz und Gold, Art-déco-
 Rahmen (`.gala-rahmen`), Goldstrahlen hinter jeder Slide, Playfair Display /
 Anton / Jost (Google Fonts). Ein Nacht-Look, kein Hell/Dunkel. Jede Slide trägt einen Ton
 (`data-tone="blue|cyan|green|amber|red|neutral"`), der Glow, Akzente und
@@ -180,7 +177,7 @@ Die Applikation verwendet Mock-Daten für 15 Stammtisch-Teilnehmer über 51 Donn
 
 ### Datenstruktur
 
-- **User**: ID, Name, Emoji
+- **User**: ID, Name (seit 12/2026 ohne Emoji – Personen stehen überall nur mit Namen)
 - **Cancellation**: Datum, UserID, Message, Category
 - **Stats**: Teilnahmequote, Streaks, Rankings
 

@@ -200,6 +200,7 @@ func (h *WrappedHandler) loadFromDatabase(ctx context.Context) *viewbuilder.Eval
 		StrafenStats:           result.StrafenStats,
 		Awards:                 result.Awards,
 		Cancellations:          result.Cancellations,
+		Season:                 season,
 	}
 }
 
@@ -223,5 +224,6 @@ func (h *WrappedHandler) loadFromMock() *viewbuilder.EvalData {
 		StrafenStats:           strafenStats,
 		Awards:                 awards,
 		Cancellations:          allCancellations,
+		Season:                 fallbackSeason2026,
 	}
 }

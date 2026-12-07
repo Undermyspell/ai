@@ -57,7 +57,7 @@ func TestVorschauKarteHTML(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{">2026<", ">48<", ">395<", ">304 €<", "data:font/woff2;base64,", "data:image/png;base64,", "Die Goldene Halbe"} {
+	for _, want := range []string{">2026<", ">48<", ">395<", ">304 €<", "data:font/woff2;base64,", "data:image/png;base64,", "Jahresstatistik"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("Karte: %q fehlt", want)
 		}

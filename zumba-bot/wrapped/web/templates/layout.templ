@@ -170,15 +170,6 @@ templ SlideNavigation() {
 			}
 		}
 
-		// Quiz: Antwort zeigen
-		function revealQuizAnswer(btn) {
-			const answer = btn.parentElement.querySelector(".quiz-answer");
-			if (!answer) return;
-			btn.classList.add("hidden");
-			answer.classList.remove("hidden");
-			answer.classList.add("animate-on-enter", "in-pop");
-		}
-
 		// Share-Bild im Gala-Stil, aufgebaut wie Spotify Wrapped: Top 5
 		// Stammtischler und Top 5 Ausreden nebeneinander, darunter die
 		// Kennzahlen. Hochformat 1080×1920 (Status/Story), dann Web Share
@@ -345,7 +336,7 @@ templ SlideNavigation() {
 			spacing(0);
 			ctx.fillStyle = CHAMP;
 			ctx.font = `italic 700 54px ${serif}`;
-			ctx.fillText("Die Goldene Halbe", cx, 872);
+			ctx.fillText("Jahresstatistik", cx, 872);
 
 			// Trenner ─── ◆ ───
 			const trenner = (y) => {

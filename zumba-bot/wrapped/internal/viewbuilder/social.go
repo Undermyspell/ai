@@ -18,7 +18,6 @@ import (
 // for the current roster, where all start dates lie before the period start.
 type presenceData struct {
 	names       []string // sorted user names
-	emoji       map[string]string
 	thursdays   []string // ISO dates ascending
 	absent      map[string]map[string]bool
 	presentDays map[string][]string // per user: ISO dates present
@@ -29,13 +28,11 @@ type presenceData struct {
 
 func buildPresence(cancellations []models.Cancellation, users []models.UserStats, thursdayStats []models.ThursdayStat) presenceData {
 	p := presenceData{
-		emoji:       make(map[string]string, len(users)),
 		absent:      make(map[string]map[string]bool),
 		presentDays: make(map[string][]string),
 		since:       make(map[string]string, len(users)),
 	}
 	for _, u := range users {
-		p.emoji[u.Name] = u.Emoji
 		p.names = append(p.names, u.Name)
 		if !u.Since.IsZero() {
 			p.since[u.Name] = u.Since.Format("2006-01-02")
@@ -65,7 +62,7 @@ func buildPresence(cancellations []models.Cancellation, users []models.UserStats
 }
 
 func pairHeadline(p presenceData, a, b string) string {
-	return fmt.Sprintf("%s %s & %s %s", p.emoji[a], a, p.emoji[b], b)
+	return fmt.Sprintf("%s & %s", a, b)
 }
 
 // buildDuoCards computes all pair findings and splits them into the
@@ -453,7 +450,7 @@ func buildSquadCards(p presenceData, thursdayStats []models.ThursdayStat) []view
 	if bestTrio > 0 {
 		cards = append(cards, viewmodels.FunCard{
 			Emoji: "🏛️", Title: "Das Dreamteam",
-			Headline: fmt.Sprintf("%s %s, %s %s & %s %s", p.emoji[t1], t1, p.emoji[t2], t2, p.emoji[t3], t3),
+			Headline: fmt.Sprintf("%s, %s & %s", t1, t2, t3),
 			Detail:   fmt.Sprintf("%d× zu dritt am Tisch – das Fundament des Stammtischs", bestTrio),
 			Tone:     "amber",
 		})
@@ -495,13 +492,13 @@ func buildSquadCards(p presenceData, thursdayStats []models.ThursdayStat) []view
 		if mit.avg-retter.avg >= 0.5 {
 			cards = append(cards, viewmodels.FunCard{
 				Emoji: "🦸", Title: "Retter in der Not",
-				Headline: fmt.Sprintf("%s %s", p.emoji[retter.name], retter.name),
+				Headline: retter.name,
 				Detail:   fmt.Sprintf("kommt auch, wenn sonst kaum einer da ist (Ø %.1f andere am Tisch)", retter.avg),
 				Tone:     "green",
 			})
 			cards = append(cards, viewmodels.FunCard{
 				Emoji: "🐑", Title: "Der Mitläufer",
-				Headline: fmt.Sprintf("%s %s", p.emoji[mit.name], mit.name),
+				Headline: mit.name,
 				Detail:   fmt.Sprintf("taucht bevorzugt bei voller Hütte auf (Ø %.1f andere am Tisch)", mit.avg),
 				Tone:     "neutral",
 			})
@@ -516,11 +513,6 @@ func buildSquadCards(p presenceData, thursdayStats []models.ThursdayStat) []view
 
 // buildForensikCards computes Romanautor, Minimalist and Emoji-König
 func buildForensikCards(cancellations []models.Cancellation, users []models.UserStats) []viewmodels.FunCard {
-	emojiByName := make(map[string]string, len(users))
-	for _, u := range users {
-		emojiByName[u.Name] = u.Emoji
-	}
-
 	var longest, shortest *models.Cancellation
 	emojiCount := make(map[string]int) // per user
 	emojiUsage := make(map[rune]int)   // per emoji rune
@@ -550,7 +542,7 @@ func buildForensikCards(cancellations []models.Cancellation, users []models.User
 		lmsg := strings.TrimSpace(longest.Message)
 		cards = append(cards, viewmodels.FunCard{
 			Emoji: "📖", Title: "Der Romanautor",
-			Headline: fmt.Sprintf("%s %s", emojiByName[longest.UserName], longest.UserName),
+			Headline: longest.UserName,
 			Detail:   fmt.Sprintf("längste Absage des Jahres – %d Zeichen:", len([]rune(lmsg))),
 			Quote:    truncate(lmsg, 160),
 			Tone:     "blue",
@@ -558,7 +550,7 @@ func buildForensikCards(cancellations []models.Cancellation, users []models.User
 		smsg := strings.TrimSpace(shortest.Message)
 		cards = append(cards, viewmodels.FunCard{
 			Emoji: "🪨", Title: "Der Minimalist",
-			Headline: fmt.Sprintf("%s %s", emojiByName[shortest.UserName], shortest.UserName),
+			Headline: shortest.UserName,
 			Detail:   fmt.Sprintf("kürzeste Absage des Jahres – %d Zeichen:", len([]rune(smsg))),
 			Quote:    smsg,
 			Tone:     "neutral",
@@ -581,7 +573,7 @@ func buildForensikCards(cancellations []models.Cancellation, users []models.User
 		}
 		cards = append(cards, viewmodels.FunCard{
 			Emoji: "😂", Title: "Der Emoji-König",
-			Headline: fmt.Sprintf("%s %s", emojiByName[bestUser], bestUser),
+			Headline: bestUser,
 			Detail: fmt.Sprintf("%d Emojis in Absagen verballert – Gruppenliebling: %s (%d×)",
 				bestCount, string(topEmoji), topEmojiCount),
 			Tone: "amber",
@@ -596,11 +588,6 @@ func buildForensikCards(cancellations []models.Cancellation, users []models.User
 
 // buildMuffelCards finds who skips summer and who skips winter
 func buildMuffelCards(cancellations []models.Cancellation, users []models.UserStats) []viewmodels.FunCard {
-	emojiByName := make(map[string]string, len(users))
-	for _, u := range users {
-		emojiByName[u.Name] = u.Emoji
-	}
-
 	summer := map[int]bool{6: true, 7: true, 8: true}
 	winter := map[int]bool{12: true, 1: true, 2: true}
 	summerCount := make(map[string]int)
@@ -629,7 +616,7 @@ func buildMuffelCards(cancellations []models.Cancellation, users []models.UserSt
 	if name, n := pick(summerCount); n >= 3 {
 		cards = append(cards, viewmodels.FunCard{
 			Emoji: "☀️", Title: "Der Sommermuffel",
-			Headline: fmt.Sprintf("%s %s", emojiByName[name], name),
+			Headline: name,
 			Detail:   fmt.Sprintf("%d Absagen im Juni, Juli und August – bei Biergartenwetter!", n),
 			Tone:     "amber",
 		})
@@ -637,7 +624,7 @@ func buildMuffelCards(cancellations []models.Cancellation, users []models.UserSt
 	if name, n := pick(winterCount); n >= 3 {
 		cards = append(cards, viewmodels.FunCard{
 			Emoji: "❄️", Title: "Der Wintermuffel",
-			Headline: fmt.Sprintf("%s %s", emojiByName[name], name),
+			Headline: name,
 			Detail:   fmt.Sprintf("%d Absagen im Dezember, Januar und Februar – zu kalt draußen?", n),
 			Tone:     "cyan",
 		})

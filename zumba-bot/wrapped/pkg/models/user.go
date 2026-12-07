@@ -4,9 +4,8 @@ import "time"
 
 // User represents a Stammtisch participant
 type User struct {
-	ID    int    `json:"id"`
-	Name  string `json:"name"`
-	Emoji string `json:"emoji"`
+	ID   int    `json:"id"`
+	Name string `json:"name"`
 }
 
 // UserStats contains calculated statistics for a user

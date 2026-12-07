@@ -9,7 +9,6 @@ import (
 // streakItem – eine Serie: wer, wie lange, wann.
 templ streakItem(user viewmodels.StreakUser, tone string, weeks int, label string) {
 	<div class={ "item is-tinted animate-on-enter in-left", user.DelayClass } data-tone={ tone }>
-		<span class="emo" aria-hidden="true">{ user.Emoji }</span>
 		<div class="item-body">
 			<b>{ user.Name }</b>
 			<span>{ label }</span>

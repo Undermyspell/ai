@@ -126,7 +126,7 @@ mit Emblem und Zumba-Bot im Fuß:
 |---|---|---|
 | `feuerwerk` | Nachthimmel über dem Stammtisch, Emblem im großen Feuerwerk, sonst Live-Look (Holz/Biergold) | Kupfer-Plakette je Zeile, Liste mit Summe „für die Kasse" |
 | `raketen` | Feuerwerks-Verpackung „Jahresbatterie" (Kat. F2, Warnband, „43 Schuss"): je Mitglied eine Rakete, Steighöhe = Quote | Nachzahler sind Blindgänger (💨), Warnhinweis-Kasten |
-| `gala` | Art-déco-Gala „Die Goldene Halbe": Fächer, Podium für Platz 1–3, Ehrentafel | Nachlöse-Tickets je Nachzahler |
+| `gala` | Art-déco-Gala „Jahresstatistik": Fächer, Sonderpreise (Serie/Pause), Ehrentafel – kein Podium | Nachlöse-Tickets je Nachzahler |
 | `konfetti` | helle Party-Karte „PROST 2026!" mit Konfetti und Luftschlangen, Gästeliste als Kärtchen | Chip „nachzahlen" je Gast, Zettel „Kassensturz" |
 | `geschaeftsbericht` | Geschäftsbericht der „Zumba Stammtisch AG": steigender Präsenzkurs mit Feuerwerk an der Spitze, Kennzahlen, Brief des Vorstands (Bot) | Spalte „Nachschuss", Abschnitt „Nachschusspflicht" |
 

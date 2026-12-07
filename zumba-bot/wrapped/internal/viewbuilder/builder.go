@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"math/rand"
 	"sort"
-	"strings"
 	"time"
 
+	eval2026 "github.com/michael/stammtisch-wrapped/internal/evaluations/2026"
 	"github.com/michael/stammtisch-wrapped/pkg/models"
 	"github.com/michael/stammtisch-wrapped/web/templates/years/2026/viewmodels"
 
@@ -27,6 +27,9 @@ type EvalData struct {
 	StrafenStats           models.StrafenStats
 	Awards                 []models.Award
 	Cancellations          []models.Cancellation
+	// Season ist das ausgewertete Stammtischjahr aus public.seasons; die
+	// Monats-Kacheln und Monatsnamen richten sich nach seinem Zeitraum.
+	Season domain.Season
 }
 
 // Build transforms evaluation data into a PageViewModel ready for templ rendering
@@ -51,11 +54,9 @@ func Build(data *EvalData, year string) viewmodels.PageViewModel {
 	vm.CategoryStats = buildCategoryStats(data.CategoryStats)
 
 	// Build Best Excuses (creative ones) + verbatim recycled ones
-	vm.BestExcuses = buildBestExcuses(data.Cancellations)
-	vm.RecycledExcuses = buildRecycledExcuses(data.Cancellations)
 
 	// Build Attendance Heatmap (rate colors + cancellation counts merged)
-	vm.AttendanceHeatmapMonths, vm.AttendanceHeatmapInsight = buildAttendanceHeatmap(data.MonthlyAttendanceStats, data.MonthStats)
+	vm.AttendanceHeatmapMonths, vm.AttendanceHeatmapInsight = buildAttendanceHeatmap(periodMonths(data.Season), data.MonthlyAttendanceStats, data.MonthStats)
 
 	// Build best/worst Thursdays
 	vm.BestThursdays, vm.WorstThursdays = buildThursdayTopFlop(data.ThursdayStats)
@@ -70,32 +71,27 @@ func Build(data *EvalData, year string) viewmodels.PageViewModel {
 	vm.SquadCards = buildSquadCards(presence, data.ThursdayStats)
 	vm.Zugkraft = buildZugkraft(presence, data.ThursdayStats)
 	vm.Unzertrennliche = buildUnzertrennliche(presence)
+	vm.Monatsvergleich = buildMonatsvergleich(presence, data.ThursdayStats)
 	vm.ForensikCards = buildForensikCards(data.Cancellations, data.UserStats)
 	vm.MuffelCards = buildMuffelCards(data.Cancellations, data.UserStats)
-
-	// Build quiz
-	vm.Quiz = buildQuiz(data.UserStats)
 
 	// Build Strafen
 	vm.Strafen = buildStrafen(data.StrafenStats, data.UserStats)
 	vm.Kassensturz = buildKassensturz(data.StrafenStats, data.UserStats)
 
 	// Build AI Stats for client-side randomization
-	vm.AIStats = buildAIStats(data.UserStats, data.GlobalStats, data.MonthStats)
+	vm.AIStats = buildAIStats(periodMonths(data.Season), data.UserStats, data.GlobalStats, data.MonthStats)
 
 	// Link-Vorschau (Open Graph): Zahlen ja, Namen nein – neugierig machen.
 	vm.OG = viewmodels.OGView{
-		Title: fmt.Sprintf("Stammtisch Wrapped %s 🍻 · Die Goldene Halbe", year),
+		Title: fmt.Sprintf("Stammtisch Wrapped %s 🍻 · Jahresstatistik", year),
 		Description: fmt.Sprintf("%d Donnerstage, %d Besuche, %d € in der Kasse – wer war am treuesten, wer hatte die längste Serie und wer zahlt nach? Einmal durchwischen.",
 			data.GlobalStats.TotalThursdays, data.GlobalStats.TotalAttendances, vm.Kassensturz.Gesamt),
-		ImageAlt: fmt.Sprintf("Stammtisch Wrapped %s – Die Goldene Halbe", year),
+		ImageAlt: fmt.Sprintf("Stammtisch Wrapped %s – Jahresstatistik", year),
 	}
 
 	// Build share card payload
 	vm.ShareJSON = buildShareJSON(year, data.GlobalStats, data.UserStats, vm.CategoryStats, vm.Kassensturz)
-
-	// Build Personality Types
-	vm.PersonalityTypes = buildPersonalityTypes(data.UserStats)
 
 	// Build Awards
 	vm.ShameAwards, vm.HonorAwards = buildAwards(data.Awards)
@@ -135,7 +131,6 @@ func buildRankings(users []models.UserStats, start, end int, tier string) []view
 			Rank:            user.Rank,
 			RankDisplay:     getRankDisplay(user.Rank),
 			Name:            user.Name,
-			Emoji:           user.Emoji,
 			Title:           user.Title,
 			TitleEmoji:      user.TitleEmoji,
 			AttendanceRate:  user.AttendanceRate,
@@ -163,7 +158,6 @@ func buildStreaks(users []models.UserStats) ([]viewmodels.StreakUser, []viewmode
 		user := attendanceSorted[i]
 		attendanceStreaks = append(attendanceStreaks, viewmodels.StreakUser{
 			Name:                user.Name,
-			Emoji:               user.Emoji,
 			MaxAttendanceStreak: user.MaxAttendanceStreak,
 			DateRange:           formatDateRange(user.MaxAttendanceStreakStart, user.MaxAttendanceStreakEnd),
 			DelayClass:          fmt.Sprintf("delay-%d", i*200+200),
@@ -186,7 +180,6 @@ func buildStreaks(users []models.UserStats) ([]viewmodels.StreakUser, []viewmode
 		user := cancellationSorted[i]
 		cancellationStreaks = append(cancellationStreaks, viewmodels.StreakUser{
 			Name:                  user.Name,
-			Emoji:                 user.Emoji,
 			MaxCancellationStreak: user.MaxCancellationStreak,
 			DateRange:             formatDateRange(user.MaxCancellationStreakStart, user.MaxCancellationStreakEnd),
 			DelayClass:            fmt.Sprintf("delay-%d", i*200+700),
@@ -238,58 +231,64 @@ func buildCategoryStats(cs models.CategoryStats) []viewmodels.CategoryStat {
 	return result
 }
 
-// buildBestExcuses gets the top creative excuses
-func buildBestExcuses(cancellations []models.Cancellation) []viewmodels.Excuse {
-	creative := make([]viewmodels.Excuse, 0)
-	for _, c := range cancellations {
-		if c.Category == "kreativ" {
-			creative = append(creative, viewmodels.Excuse{
-				Message:  c.Message,
-				UserName: c.UserName,
-			})
-		}
-	}
-
-	// Limit to 5 and add delays
-	if len(creative) > 5 {
-		creative = creative[:5]
-	}
-	for i := range creative {
-		creative[i].DelayClass = fmt.Sprintf("delay-%d", i*200+200)
-	}
-
-	return creative
-}
-
-// periodMonth is one month of the wrapped period (Dec 2025 - Nov 2026)
+// periodMonth is one calendar month of the Stammtisch year.
 type periodMonth struct {
-	Key   string // e.g. "2025-12"
-	Label string // e.g. "Dez"
+	Key   string // "2026-12", wie die Schlüssel von MonthStats
+	Label string // Kachel: "Jan"; kommt ein Monat zweimal vor: "Dez ’25"
+	Long  string // Fließtext: "Januar"; doppelt: "Dezember 2025"
 }
 
-// periodMonths returns the 12 months of the wrapped period in chronological
-// order: Dez 2025, Jan 2026, ..., Nov 2026
-func periodMonths() []periodMonth {
-	labels := []string{"Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"}
-	out := make([]periodMonth, 0, 12)
-	out = append(out, periodMonth{Key: "2025-12", Label: "Dez"})
-	for i := 1; i <= 11; i++ {
-		out = append(out, periodMonth{Key: fmt.Sprintf("2026-%02d", i), Label: labels[i-1]})
+var monatKurzLang = [12][2]string{
+	{"Jan", "Januar"}, {"Feb", "Februar"}, {"Mär", "März"}, {"Apr", "April"},
+	{"Mai", "Mai"}, {"Jun", "Juni"}, {"Jul", "Juli"}, {"Aug", "August"},
+	{"Sep", "September"}, {"Okt", "Oktober"}, {"Nov", "November"}, {"Dez", "Dezember"},
+}
+
+// periodMonths returns every calendar month the Stammtisch year touches, in
+// order, from public.seasons (start and end inclusive). Das Jahr läuft von
+// Weihnachtsfeier zu Weihnachtsfeier und kann deshalb mehr als zwölf Monate
+// berühren (2026: 01.12.2025 – 14.12.2026 = Dez bis Dez). Ein Monatsname, der
+// zweimal vorkommt, bekommt das Jahr dazu.
+func periodMonths(season domain.Season) []periodMonth {
+	start, end := season.Period.Start, season.Period.End
+	if start.IsZero() || end.Before(start) {
+		return nil
+	}
+	var months []time.Time
+	for m := time.Date(start.Year(), start.Month(), 1, 0, 0, 0, 0, time.UTC); !m.After(end); m = m.AddDate(0, 1, 0) {
+		months = append(months, m)
+	}
+	seen := make(map[time.Month]int, len(months))
+	for _, m := range months {
+		seen[m.Month()]++
+	}
+	out := make([]periodMonth, 0, len(months))
+	for _, m := range months {
+		names := monatKurzLang[m.Month()-1]
+		pm := periodMonth{Key: m.Format("2006-01"), Label: names[0], Long: names[1]}
+		if seen[m.Month()] > 1 {
+			pm.Label = fmt.Sprintf("%s ’%02d", names[0], m.Year()%100)
+			pm.Long = fmt.Sprintf("%s %d", names[1], m.Year())
+		}
+		out = append(out, pm)
 	}
 	return out
 }
 
 // buildAttendanceHeatmap creates monthly heatmap data: cell color from the
 // attendance rate, cancellation count from MonthStats as secondary info
-func buildAttendanceHeatmap(mas models.MonthlyAttendanceStats, ms models.MonthStats) ([]viewmodels.AttendanceHeatmapMonth, viewmodels.AttendanceHeatmapInsight) {
+func buildAttendanceHeatmap(months []periodMonth, mas models.MonthlyAttendanceStats, ms models.MonthStats) ([]viewmodels.AttendanceHeatmapMonth, viewmodels.AttendanceHeatmapInsight) {
+	if len(months) == 0 {
+		return nil, viewmodels.AttendanceHeatmapInsight{}
+	}
 	// Collect month data
 	type monthData struct {
 		label string
 		key   string
 		rate  int
 	}
-	data := make([]monthData, 12)
-	for i, m := range periodMonths() {
+	data := make([]monthData, len(months))
+	for i, m := range months {
 		data[i] = monthData{
 			label: m.Label,
 			key:   m.Key,
@@ -298,7 +297,7 @@ func buildAttendanceHeatmap(mas models.MonthlyAttendanceStats, ms models.MonthSt
 	}
 
 	// Build heatmap months
-	heatmapMonths := make([]viewmodels.AttendanceHeatmapMonth, 12)
+	heatmapMonths := make([]viewmodels.AttendanceHeatmapMonth, len(data))
 	for i, d := range data {
 		heatmapMonths[i] = viewmodels.AttendanceHeatmapMonth{
 			Label:      d.label,
@@ -411,21 +410,19 @@ func buildStrafen(stats models.StrafenStats, users []models.UserStats) viewmodel
 		return view
 	}
 
-	emojiByName := make(map[string]string, len(users))
-	for _, u := range users {
-		emojiByName[u.Name] = u.Emoji
-	}
-
+	// Alle, die Strafen haben – nicht nur die ersten drei: sonst fehlt hier,
+	// wer im Kassensturz danach mit seinen Strafen auftaucht.
 	medals := []string{"🥇", "🥈", "🥉"}
-	n := 3
-	if n > len(stats.UserTotals) {
-		n = len(stats.UserTotals)
+	var zahler []models.StrafenUserTotal
+	for _, ut := range stats.UserTotals {
+		if ut.Total > 0 {
+			zahler = append(zahler, ut)
+		}
 	}
 
-	// Gleich viel gezahlt = gleiche Medaille (Plätze wie im Sport).
-	ranks := domain.CompetitionRanks(n, func(i int) bool { return stats.UserTotals[i].Total == stats.UserTotals[i-1].Total })
-	for i := 0; i < n; i++ {
-		ut := stats.UserTotals[i]
+	// Gleich viel gezahlt = gleicher Platz (wie im Sport); Medaille bis Platz 3.
+	ranks := domain.CompetitionRanks(len(zahler), func(i int) bool { return zahler[i].Total == zahler[i-1].Total })
+	for i, ut := range zahler {
 
 		entries := make([]viewmodels.StrafenEntryView, 0, len(ut.Entries))
 		for _, e := range ut.Entries {
@@ -449,14 +446,18 @@ func buildStrafen(stats models.StrafenStats, users []models.UserStats) viewmodel
 			entries = append(entries, ev)
 		}
 
+		platz, medaille := fmt.Sprintf("%d", ranks[i]), false
+		if ranks[i] <= len(medals) {
+			platz, medaille = medals[ranks[i]-1], true
+		}
 		view.TopPayers = append(view.TopPayers, viewmodels.StrafenUserView{
-			RankDisplay: medals[ranks[i]-1],
+			RankDisplay: platz,
+			Medaille:    medaille,
 			Name:        ut.UserName,
-			Emoji:       emojiByName[ut.UserName],
 			Total:       fmt.Sprintf("%d €", ut.Total),
 			TotalEuro:   ut.Total,
 			Entries:     entries,
-			DelayClass:  fmt.Sprintf("delay-%d", i*200+400),
+			DelayClass:  fmt.Sprintf("delay-%d", min(i*200+400, 3000)),
 		})
 	}
 
@@ -464,7 +465,7 @@ func buildStrafen(stats models.StrafenStats, users []models.UserStats) viewmodel
 }
 
 // buildAIStats creates the pre-rendered AI summary (server-side randomization)
-func buildAIStats(users []models.UserStats, gs models.GlobalStats, ms models.MonthStats) viewmodels.AIStats {
+func buildAIStats(months []periodMonth, users []models.UserStats, gs models.GlobalStats, ms models.MonthStats) viewmodels.AIStats {
 	topUser := ""
 	bottomUser := ""
 	if len(users) > 0 {
@@ -472,25 +473,20 @@ func buildAIStats(users []models.UserStats, gs models.GlobalStats, ms models.Mon
 		bottomUser = users[len(users)-1].Name
 	}
 
-	// Find worst/best month within the wrapped period
-	fullNames := map[string]string{
-		"Jan": "Januar", "Feb": "Februar", "Mär": "März", "Apr": "April",
-		"Mai": "Mai", "Jun": "Juni", "Jul": "Juli", "Aug": "August",
-		"Sep": "September", "Okt": "Oktober", "Nov": "November", "Dez": "Dezember",
-	}
+	// Find worst/best month within the Stammtisch year
 	var worstMonth, bestMonth string
 	var worstCount, bestCount int
 	bestCount = 999999
 
-	for _, m := range periodMonths() {
+	for _, m := range months {
 		count := ms[m.Key]
 		if count > worstCount {
 			worstCount = count
-			worstMonth = fullNames[m.Label]
+			worstMonth = m.Long
 		}
 		if count > 0 && count < bestCount {
 			bestCount = count
-			bestMonth = fullNames[m.Label]
+			bestMonth = m.Long
 		}
 	}
 	if bestCount == 999999 {
@@ -518,49 +514,6 @@ func buildAIStats(users []models.UserStats, gs models.GlobalStats, ms models.Mon
 	}
 }
 
-// buildRecycledExcuses finds messages a user sent verbatim more than once
-func buildRecycledExcuses(cancellations []models.Cancellation) []viewmodels.RecycledExcuse {
-	type key struct {
-		user string
-		msg  string
-	}
-	counts := make(map[key]int)
-	original := make(map[key]string)
-	for _, c := range cancellations {
-		msg := strings.TrimSpace(c.Message)
-		if msg == "" {
-			continue
-		}
-		k := key{user: c.UserName, msg: strings.ToLower(msg)}
-		counts[k]++
-		original[k] = msg
-	}
-
-	var result []viewmodels.RecycledExcuse
-	for k, n := range counts {
-		if n >= 2 {
-			result = append(result, viewmodels.RecycledExcuse{
-				UserName: k.user,
-				Message:  original[k],
-				Count:    n,
-			})
-		}
-	}
-	sort.Slice(result, func(i, j int) bool {
-		if result[i].Count != result[j].Count {
-			return result[i].Count > result[j].Count
-		}
-		return result[i].UserName < result[j].UserName
-	})
-	if len(result) > 3 {
-		result = result[:3]
-	}
-	for i := range result {
-		result[i].DelayClass = fmt.Sprintf("delay-%d", i*200+1200)
-	}
-	return result
-}
-
 // buildFullHouse collects Thursdays where everyone attended
 func buildFullHouse(stats []models.ThursdayStat) viewmodels.FullHouseView {
 	var dates []string
@@ -579,30 +532,6 @@ func buildFullHouse(stats []models.ThursdayStat) viewmodels.FullHouseView {
 	}
 	view.Dates = dates
 	return view
-}
-
-// buildQuiz picks one quiz question answerable from the data
-func buildQuiz(users []models.UserStats) viewmodels.QuizView {
-	for _, u := range users {
-		if u.NeverCancelled {
-			return viewmodels.QuizView{
-				Question:     "Wer hat dieses Jahr kein einziges Mal abgesagt?",
-				AnswerName:   u.Name,
-				AnswerEmoji:  u.Emoji,
-				AnswerDetail: fmt.Sprintf("%d von %d Donnerstagen da – null Absagen.", u.AttendanceCount, u.AttendanceCount+u.CancellationCount),
-			}
-		}
-	}
-	if len(users) == 0 {
-		return viewmodels.QuizView{}
-	}
-	top := users[0]
-	return viewmodels.QuizView{
-		Question:     "Wer stand dieses Jahr am häufigsten am Tisch?",
-		AnswerName:   top.Name,
-		AnswerEmoji:  top.Emoji,
-		AnswerDetail: fmt.Sprintf("%d%% Anwesenheit, %d Donnerstage.", top.AttendanceRate, top.AttendanceCount),
-	}
 }
 
 // buildShareJSON serializes the data for the client-side share card: like
@@ -672,78 +601,6 @@ func buildShareJSON(year string, gs models.GlobalStats, users []models.UserStats
 	return string(b)
 }
 
-// buildPersonalityTypes groups users by personality type
-func buildPersonalityTypes(users []models.UserStats) []viewmodels.PersonalityType {
-	types := []struct {
-		emoji       string
-		name        string
-		description string
-		filter      func(u models.UserStats) bool
-	}{
-		{
-			emoji:       "🪨",
-			name:        "Der Fels",
-			description: "Immer da, immer zuverlässig",
-			filter:      func(u models.UserStats) bool { return u.AttendanceRate >= 85 },
-		},
-		{
-			emoji:       "🎲",
-			name:        "Der Spontane",
-			description: "Kommt wenn der Vibe stimmt",
-			filter:      func(u models.UserStats) bool { return u.AttendanceRate >= 50 && u.AttendanceRate < 70 },
-		},
-		{
-			emoji:       "🎨",
-			name:        "Der Kreative",
-			description: "Hat die besten Ausreden",
-			filter:      func(u models.UserStats) bool { return u.FavoriteExcuseCategory == "kreativ" },
-		},
-		{
-			emoji:       "👻",
-			name:        "Das Phantom",
-			description: "Selten gesichtet, aber legendär",
-			filter:      func(u models.UserStats) bool { return u.AttendanceRate < 50 },
-		},
-	}
-
-	result := make([]viewmodels.PersonalityType, 0)
-	for i, t := range types {
-		// Filter users
-		matchingUsers := make([]viewmodels.PersonalityUser, 0)
-		for _, u := range users {
-			if t.filter(u) {
-				matchingUsers = append(matchingUsers, viewmodels.PersonalityUser{
-					Name:  u.Name,
-					Emoji: u.Emoji,
-				})
-			}
-		}
-
-		if len(matchingUsers) == 0 {
-			continue
-		}
-
-		pt := viewmodels.PersonalityType{
-			Emoji:       t.emoji,
-			Name:        t.name,
-			Description: t.description,
-			DelayClass:  fmt.Sprintf("delay-%d", i*150+200),
-		}
-
-		if len(matchingUsers) > 5 {
-			pt.Users = matchingUsers[:5]
-			pt.HasMore = true
-			pt.MoreCount = len(matchingUsers) - 5
-		} else {
-			pt.Users = matchingUsers
-		}
-
-		result = append(result, pt)
-	}
-
-	return result
-}
-
 // buildAwards teilt die Awards in Schmäh- und Ehrenpreise auf. Die
 // Verzögerung zählt je Slide neu, weil jede Slide für sich einblendet.
 func buildAwards(awards []models.Award) (shame, honor []viewmodels.AwardView) {
@@ -761,7 +618,7 @@ func buildAwards(awards []models.Award) (shame, honor []viewmodels.AwardView) {
 			DelayClass: fmt.Sprintf("delay-%d", len(*list)*200+200),
 		}
 		for _, w := range a.Winners {
-			view.Winners = append(view.Winners, viewmodels.AwardWinner{Name: w.Name, Emoji: w.Emoji})
+			view.Winners = append(view.Winners, viewmodels.AwardWinner{Name: w.Name})
 		}
 		*list = append(*list, view)
 	}
@@ -777,14 +634,20 @@ func awardDetail(a models.Award) string {
 		return fmt.Sprintf("%d %% Quote", n)
 	case "streak":
 		return plural(n, "Donnerstag", "Donnerstage") + " am Stück da"
-	case "kreativ":
-		return plural(n, "kreative Ausrede", "kreative Ausreden")
-	case "absagen":
-		return plural(n, "Absage", "Absagen")
 	case "comeback":
 		return "nach " + plural(n, "Donnerstag", "Donnerstagen") + " Pause"
 	case "rising":
 		return fmt.Sprintf("+%d Prozentpunkte im zweiten Halbjahr", n)
+	case "fomo":
+		return fmt.Sprintf("Bei %d der %d vollsten Abende nicht dabei", n, eval2026.FomoAbende)
+	case "spielverderber":
+		return fmt.Sprintf("%d× der einzige leere Stuhl", n)
+	case "endspurt":
+		return fmt.Sprintf("Im Endspurt nur %d von %d da", eval2026.EndspurtTage-n, eval2026.EndspurtTage)
+	case "perfekt":
+		return plural(n, "Monat", "Monate") + " ohne eine einzige Absage"
+	case "winter":
+		return fmt.Sprintf("%d %% Quote im Winter", n)
 	case "phantom":
 		return plural(n, "Donnerstag", "Donnerstage") + " am Stück weg"
 	case "strafen":
@@ -795,7 +658,7 @@ func awardDetail(a models.Award) string {
 	case "absturz":
 		return fmt.Sprintf("−%d Prozentpunkte im zweiten Halbjahr", n)
 	case "wackel":
-		return fmt.Sprintf("%d Mal abgetaucht", n)
+		return fmt.Sprintf("%d Mal weg – und jedes Mal wieder da", n)
 	}
 	return ""
 }

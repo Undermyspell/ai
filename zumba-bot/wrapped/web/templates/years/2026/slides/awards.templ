@@ -9,7 +9,7 @@ templ AwardsIntro() {
 	<section class="slide" data-tone="amber" data-duration="4000">
 		<img class="opener-art animate-on-enter delay-200" src="/static/img/emoji/1f3c5.svg" alt="" aria-hidden="true"/>
 		<div class="scene is-low">
-			<p class="chapter-no animate-on-enter in-fade">05 — Awards</p>
+			<p class="chapter-no animate-on-enter in-fade">Awards</p>
 			<h2 class="headline animate-on-enter in-up delay-150 gap-s">Und der Gewinner <em>ist …</em></h2>
 		</div>
 	</section>
@@ -25,7 +25,7 @@ templ AwardCard(award viewmodels.AwardView) {
 			<p class="award-sub">{ award.Subtitle }</p>
 			<p class="award-winners">
 				for _, w := range award.Winners {
-					<span><span aria-hidden="true">{ w.Emoji }</span> { w.Name }</span>
+					<span>{ w.Name }</span>
 				}
 			</p>
 			if award.Detail != "" {

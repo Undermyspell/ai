@@ -1,6 +1,8 @@
 package eval2026
 
 import (
+	"fmt"
+	"math"
 	"sort"
 	"time"
 
@@ -47,15 +49,6 @@ func CalculateAwards(users []models.UserStats, thursdays []time.Time, strafen mo
 	w, v := best(users, 1, func(u models.UserStats) (int, bool) { return u.MaxAttendanceStreak, true })
 	add(models.Award{ID: "streak", Emoji: "🔥", Title: "Streak-Meister", Subtitle: "Längste Anwesenheitsserie", Tone: "red"}, w, v)
 
-	w, v = best(users, 1, func(u models.UserStats) (int, bool) { return countCategory(u, "kreativ"), true })
-	add(models.Award{ID: "kreativ", Emoji: "🎨", Title: "Kreativster Absager", Subtitle: "Die besten Ausreden", Tone: "blue"}, w, v)
-	if len(w) == 0 {
-		// Ohne kreative Ausreden geht der Preis an die meisten Absagen –
-		// dann ehrlich als Schmähpreis.
-		w, v = best(users, 1, func(u models.UserStats) (int, bool) { return u.CancellationCount, true })
-		add(models.Award{ID: "absagen", Emoji: "📵", Title: "Absage-Weltmeister", Subtitle: "Die meisten Absagen", Tone: "neutral", Shame: true}, w, v)
-	}
-
 	// Phantom vorab: wer den Schmähpreis für die längste Absage-Serie
 	// bekommt, ist für dieselbe Serie nicht auch noch das Comeback.
 	phantoms, phantomLen := best(users, 3, func(u models.UserStats) (int, bool) { return u.MaxCancellationStreak, true })
@@ -77,6 +70,14 @@ func CalculateAwards(users []models.UserStats, thursdays []time.Time, strafen mo
 	w, v = best(users, 10, func(u models.UserStats) (int, bool) { d, ok := deltas[u.ID]; return d, ok })
 	add(models.Award{ID: "rising", Emoji: "🌟", Title: "Rising Star", Subtitle: "Beste Entwicklung im Jahresverlauf", Tone: "cyan"}, w, v)
 
+	perfekt := perfekteMonate(users, sorted)
+	w, v = best(users, perfektMinMonate, func(u models.UserStats) (int, bool) { return perfekt[u.ID], true })
+	add(models.Award{ID: "perfekt", Emoji: "💯", Title: "Der Perfektionist", Subtitle: "Die meisten Monate ohne eine Absage", Tone: "green"}, w, v)
+
+	winter := winterQuoten(users, sorted)
+	w, v = best(users, winterMinQuote, func(u models.UserStats) (int, bool) { q, ok := winter[u.ID]; return q, ok })
+	add(models.Award{ID: "winter", Emoji: "❄️", Title: "Der Wintersoldat", Subtitle: "Beste Quote von Dezember bis Februar", Tone: "cyan"}, w, v)
+
 	// ── Schmähpreise ──
 	add(models.Award{ID: "phantom", Emoji: "👻", Title: "Phantom des Jahres", Subtitle: "Längste Absage-Serie", Tone: "neutral", Shame: true},
 		phantoms, phantomLen)
@@ -89,9 +90,133 @@ func CalculateAwards(users []models.UserStats, thursdays []time.Time, strafen mo
 
 	runs := absenceRuns(users, sorted)
 	w, v = best(users, 3, func(u models.UserStats) (int, bool) { return runs[u.ID], true })
-	add(models.Award{ID: "wackel", Emoji: "🎢", Title: "Wackelkandidat", Subtitle: "Mal da, mal weg – nie berechenbar", Tone: "blue", Shame: true}, w, v)
+	add(models.Award{ID: "wackel", Emoji: "🎢", Title: "Der Unberechenbare", Subtitle: "Am öftesten zwischendurch weg", Tone: "blue", Shame: true}, w, v)
+
+	spielverderber := einzigeLuecke(users, sorted)
+	w, v = best(users, 1, func(u models.UserStats) (int, bool) { return spielverderber[u.ID], true })
+	add(models.Award{ID: "spielverderber", Emoji: "🧨", Title: "Der Spielverderber", Subtitle: "Fehlte, als sonst alle da waren", Tone: "red", Shame: true}, w, v)
+
+	endspurt := endspurtFehltage(users, sorted)
+	w, v = best(users, endspurtMinWeg, func(u models.UserStats) (int, bool) { n, ok := endspurt[u.ID]; return n, ok })
+	add(models.Award{ID: "endspurt", Emoji: "🏁", Title: "Der Endspurt-Verweigerer", Subtitle: fmt.Sprintf("Die schwächsten letzten %d Donnerstage", EndspurtTage), Tone: "neutral", Shame: true}, w, v)
+
+	fomo := fomoFehltage(users, sorted)
+	w, v = best(users, fomoMinWeg, func(u models.UserStats) (int, bool) { return fomo[u.ID], true })
+	add(models.Award{ID: "fomo", Emoji: "🍾", Title: "Der FOMO-Kandidat", Subtitle: "Verpasst ausgerechnet die besten Abende", Tone: "amber", Shame: true}, w, v)
 
 	return awards
+}
+
+// FOMO: die FomoAbende vollsten Donnerstage des Jahres (bei Gleichstand an
+// der Grenze zählt das frühere Datum, damit es immer genau so viele sind).
+// Den Preis gibt es ab fomoMinWeg verpassten.
+const (
+	FomoAbende = 10
+	fomoMinWeg = 3
+)
+
+// fomoFehltage zählt je User, wie viele der vollsten Abende er verpasst hat
+// (nur Abende ab seinem Eintritt).
+func fomoFehltage(users []models.UserStats, thursdays []time.Time) map[int]int {
+	weg := make(map[int]map[string]bool, len(users))
+	for _, u := range users {
+		weg[u.ID] = absentDays(u)
+	}
+	type abend struct {
+		t  time.Time
+		da int
+	}
+	abende := make([]abend, 0, len(thursdays))
+	for _, t := range thursdays {
+		a := abend{t: t}
+		for _, u := range users {
+			if !t.Before(u.Since) && !weg[u.ID][t.Format(time.DateOnly)] {
+				a.da++
+			}
+		}
+		abende = append(abende, a)
+	}
+	sort.SliceStable(abende, func(i, j int) bool {
+		if abende[i].da != abende[j].da {
+			return abende[i].da > abende[j].da
+		}
+		return abende[i].t.Before(abende[j].t)
+	})
+	if len(abende) > FomoAbende {
+		abende = abende[:FomoAbende]
+	}
+	out := make(map[int]int, len(users))
+	for _, a := range abende {
+		for _, u := range users {
+			if !a.t.Before(u.Since) && weg[u.ID][a.t.Format(time.DateOnly)] {
+				out[u.ID]++
+			}
+		}
+	}
+	return out
+}
+
+// einzigeLuecke zählt je User die Donnerstage, an denen von allen, die schon
+// dabei waren (ab Eintritt), genau er fehlte – ohne ihn wäre volle Hütte
+// gewesen.
+func einzigeLuecke(users []models.UserStats, thursdays []time.Time) map[int]int {
+	weg := make(map[int]map[string]bool, len(users))
+	for _, u := range users {
+		weg[u.ID] = absentDays(u)
+	}
+	out := make(map[int]int, len(users))
+	for _, t := range thursdays {
+		tag := t.Format(time.DateOnly)
+		aktiv, fehlend := 0, -1
+		for _, u := range users {
+			if t.Before(u.Since) {
+				continue
+			}
+			aktiv++
+			if weg[u.ID][tag] {
+				if fehlend != -1 {
+					fehlend = -2 // mehr als einer fehlte
+				} else {
+					fehlend = u.ID
+				}
+			}
+		}
+		if aktiv >= 2 && fehlend >= 0 {
+			out[fehlend]++
+		}
+	}
+	return out
+}
+
+// Endspurt: die letzten EndspurtTage gezählten Donnerstage des Jahres. Im
+// Rennen ist, wer an allen schon dabei war; den Preis gibt es ab
+// endspurtMinWeg Absagen darin.
+const (
+	EndspurtTage   = 8
+	endspurtMinWeg = 4
+)
+
+// endspurtFehltage zählt je User die Absagen im Endspurt.
+func endspurtFehltage(users []models.UserStats, thursdays []time.Time) map[int]int {
+	out := make(map[int]int, len(users))
+	if len(thursdays) < EndspurtTage {
+		return out
+	}
+	letzte := thursdays[len(thursdays)-EndspurtTage:]
+	for _, u := range users {
+		if letzte[0].Before(u.Since) {
+			continue
+		}
+		weg := absentDays(u)
+		n := 0
+		for _, t := range letzte {
+			if weg[t.Format(time.DateOnly)] {
+				n++
+			}
+		}
+		out[u.ID] = n
+	}
+	return out
 }
 
 // best liefert alle User mit dem höchsten Wert (Gleichstand teilt sich den
@@ -116,15 +241,91 @@ func best(users []models.UserStats, min int, value func(models.UserStats) (int, 
 	return winners, top
 }
 
-// countCategory zählt die Absagen eines Users in einer Ausreden-Kategorie.
-func countCategory(u models.UserStats, category string) int {
-	n := 0
-	for _, c := range u.Cancellations {
-		if c.Category == category {
-			n++
+// Perfektionist: ein Monat zählt, wenn jemand an jedem gezählten Donnerstag
+// ab Eintritt da war und es davon mindestens perfektMinTage gab – ein
+// angebrochener Monat (Eintritt, laufender Monat) zählt nicht. Den Preis gibt
+// es ab perfektMinMonate solchen Monaten.
+const (
+	perfektMinTage   = 3
+	perfektMinMonate = 2
+)
+
+// perfekteMonate zählt je User die Kalendermonate ganz ohne Absage.
+func perfekteMonate(users []models.UserStats, thursdays []time.Time) map[int]int {
+	out := make(map[int]int, len(users))
+	for _, u := range users {
+		weg := absentDays(u)
+		type monat struct {
+			tage    int
+			gefehlt bool
+		}
+		monate := make(map[string]*monat)
+		for _, t := range thursdays {
+			if t.Before(u.Since) {
+				continue
+			}
+			m := monate[t.Format("2006-01")]
+			if m == nil {
+				m = &monat{}
+				monate[t.Format("2006-01")] = m
+			}
+			m.tage++
+			if weg[t.Format(time.DateOnly)] {
+				m.gefehlt = true
+			}
+		}
+		for _, m := range monate {
+			if m.tage >= perfektMinTage && !m.gefehlt {
+				out[u.ID]++
+			}
 		}
 	}
-	return n
+	return out
+}
+
+// Wintersoldat: Quote über die Donnerstage von Dezember bis Februar ab
+// Eintritt; mindestens winterMinTage davon, den Preis gibt es ab
+// winterMinQuote Prozent.
+const (
+	winterMinTage  = 6
+	winterMinQuote = 50
+)
+
+func istWinter(t time.Time) bool {
+	m := t.Month()
+	return m == time.December || m == time.January || m == time.February
+}
+
+// winterQuoten liefert je User die Winter-Quote in Prozent (nur wer genug
+// Winter-Donnerstage hatte).
+func winterQuoten(users []models.UserStats, thursdays []time.Time) map[int]int {
+	out := make(map[int]int, len(users))
+	for _, u := range users {
+		weg := absentDays(u)
+		var tage, da int
+		for _, t := range thursdays {
+			if !istWinter(t) || t.Before(u.Since) {
+				continue
+			}
+			tage++
+			if !weg[t.Format(time.DateOnly)] {
+				da++
+			}
+		}
+		if tage >= winterMinTage {
+			out[u.ID] = int(math.Round(float64(da) / float64(tage) * 100))
+		}
+	}
+	return out
+}
+
+// absentDays: die Absage-Tage eines Users als ISO-Datum.
+func absentDays(u models.UserStats) map[string]bool {
+	weg := make(map[string]bool, len(u.Cancellations))
+	for _, c := range u.Cancellations {
+		weg[c.Date.Format(time.DateOnly)] = true
+	}
+	return weg
 }
 
 // minHalfThursdays ist die Mindestzahl gezählter Donnerstage je Halbjahr –
@@ -193,7 +394,7 @@ func absenceRuns(users []models.UserStats, thursdays []time.Time) map[int]int {
 }
 
 // strafenChamps liefert die User mit der höchsten Strafensumme (in Euro).
-// Die Strafen kennen nur den Namen – darüber kommt der User mit Emoji dazu.
+// Die Strafen kennen nur den Namen – darüber kommt der User dazu.
 func strafenChamps(users []models.UserStats, strafen models.StrafenStats) ([]models.UserStats, int) {
 	byName := make(map[string]models.UserStats, len(users))
 	for _, u := range users {

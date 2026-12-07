@@ -32,7 +32,7 @@ templ Timeline(tv viewmodels.TimelineView) {
 					for _, row := range tv.Rows {
 						<div class={ "tl-row animate-on-enter in-left", row.DelayClass }>
 							<div class="tl-who">
-								<b>{ row.Emoji } { row.Name }</b>
+								<b>{ row.Name }</b>
 								<span class="tl-nums">
 									if row.Da.Len > 0 {
 										<em class="is-da">{ fmt.Sprintf("%d×", row.Da.Len) }</em>
@@ -93,7 +93,7 @@ templ Kassensturz(kv viewmodels.KassensturzView) {
 					for _, e := range kv.Top {
 						<div class={ "item kasse-row animate-on-enter in-left", e.DelayClass }>
 							<div class="item-body">
-								<b>{ e.Emoji } { e.Name }</b>
+								<b>{ e.Name }</b>
 								<div class="kasse-bar is-small" aria-hidden="true">
 									<i class="is-strafe animate-bar" style={ "width: " + pct(e.StrafenW) }></i>
 									<i class="is-nach animate-bar" style={ "width: " + pct(e.NachW) }></i>
@@ -136,7 +136,7 @@ templ Zugkraft(zv viewmodels.ZugkraftView) {
 					<div class="zug-head animate-on-enter in-fade delay-300" aria-hidden="true"><span>unter Ø</span><span>über Ø</span></div>
 					for _, row := range zv.Rows {
 						<div class={ "zug-row animate-on-enter in-left", row.DelayClass }>
-							<span class="zug-name">{ row.Emoji } { row.Name }</span>
+							<span class="zug-name">{ row.Name }</span>
 							<div class="zug-track">
 								<i class={ "zug-bar animate-bar", templ.KV("is-plus", row.Positiv), templ.KV("is-minus", !row.Positiv) } style={ "width: " + pct(row.BarW/2) }></i>
 							</div>
@@ -164,7 +164,7 @@ templ Unzertrennliche(duos []viewmodels.DuoRow) {
 						<div class={ "item duo-row animate-on-enter in-up", templ.KV("is-first", i == 0), d.DelayClass }>
 							<span class="duo-place">{ fmt.Sprintf("%d", i+1) }</span>
 							<div class="item-body">
-								<b>{ d.EmojiA } { d.A } &amp; { d.EmojiB } { d.B }</b>
+								<b>{ d.A } &amp; { d.B }</b>
 								<div class="meter"><i class="animate-bar" style={ fmt.Sprintf("--w: %.1f", d.BarW) }></i></div>
 								<span class="meta">{ fmt.Sprintf("%d %% ihrer gemeinsamen Donnerstage", d.Quote) }</span>
 							</div>

@@ -30,9 +30,7 @@ type PageViewModel struct {
 	Unzertrennliche []DuoRow
 
 	// Excuses
-	CategoryStats   []CategoryStat
-	BestExcuses     []Excuse
-	RecycledExcuses []RecycledExcuse
+	CategoryStats []CategoryStat
 
 	// Attendance Heatmap (average attendance rate + cancellations per month)
 	AttendanceHeatmapMonths  []AttendanceHeatmapMonth
@@ -45,15 +43,15 @@ type PageViewModel struct {
 	// Full house Thursdays (everyone attended)
 	FullHouse FullHouseView
 
+	// Monatsanfang gegen Monatsende (Quote je Abschnitt des Monats)
+	Monatsvergleich MonatsvergleichView
+
 	// Fun-card slides (rendered only when non-empty)
 	DuoCards      []FunCard // Zwillinge, Wachablösung, Ping-Pong (Unzertrennliche: eigene Slide)
 	SuspectCards  []FunCard // Magnet & Schreck, Alibi-Duo, Copy-Paste-Duo, Todesduo
 	SquadCards    []FunCard // Dreamteam, Retter in der Not, Mitläufer
 	ForensikCards []FunCard // Romanautor, Minimalist, Emoji-König
 	MuffelCards   []FunCard // Sommermuffel, Wintermuffel
-
-	// Quiz (interactive reveal)
-	Quiz QuizView
 
 	// Strafen (penalties)
 	Strafen StrafenView
@@ -63,9 +61,6 @@ type PageViewModel struct {
 
 	// Share card data (JSON consumed by the canvas renderer)
 	ShareJSON string
-
-	// Personality types
-	PersonalityTypes []PersonalityType
 
 	// Awards: erst die Schmähpreise, dann die Ehrenpreise
 	ShameAwards []AwardView
@@ -89,7 +84,6 @@ type RankedUser struct {
 	Rank            int
 	RankDisplay     string // "🥇", "🥈", "🥉", or "#4" etc.
 	Name            string
-	Emoji           string
 	Title           string
 	TitleEmoji      string
 	AttendanceRate  int
@@ -103,7 +97,6 @@ type RankedUser struct {
 // StreakUser contains data for streak displays
 type StreakUser struct {
 	Name                  string
-	Emoji                 string
 	MaxAttendanceStreak   int
 	MaxCancellationStreak int
 	DateRange             string // Formatted date range like "12. Jan - 9. Feb"
@@ -117,21 +110,6 @@ type CategoryStat struct {
 	Emoji      string
 	Count      int
 	Percentage int // 0-100 relative to max
-	DelayClass string
-}
-
-// Excuse contains data for best excuses display
-type Excuse struct {
-	Message    string
-	UserName   string
-	DelayClass string
-}
-
-// RecycledExcuse is a message a user sent verbatim more than once
-type RecycledExcuse struct {
-	UserName   string
-	Message    string
-	Count      int
 	DelayClass string
 }
 
@@ -174,9 +152,9 @@ type StrafenEntryView struct {
 
 // StrafenUserView contains display data for one penalty payer
 type StrafenUserView struct {
-	RankDisplay string
+	RankDisplay string // "🥇" … "🥉", ab Platz 4 die Zahl
+	Medaille    bool
 	Name        string
-	Emoji       string
 	Total       string // e.g. "55 €"
 	TotalEuro   int    // raw euro value for counters
 	Entries     []StrafenEntryView
@@ -231,7 +209,6 @@ type TimelineMonth struct {
 // TimelineRow ist ein Mitglied im Zeitstrahl.
 type TimelineRow struct {
 	Name       string
-	Emoji      string
 	Da         TimelineRun
 	Weg        TimelineRun
 	DelayClass string
@@ -262,7 +239,6 @@ type KassensturzView struct {
 // sind Prozent des größten Gesamtbetrags.
 type KassenEintrag struct {
 	Name        string
-	Emoji       string
 	Strafen     int
 	Nachzahlung int
 	Gesamt      int
@@ -284,7 +260,6 @@ type ZugkraftView struct {
 // der Schnitt, links = weniger).
 type ZugkraftRow struct {
 	Name       string
-	Emoji      string
 	Mit        string // "7,1"
 	Ohne       string // "5,3"
 	Delta      string // "+1,8"
@@ -295,12 +270,11 @@ type ZugkraftRow struct {
 
 // DuoRow ist ein Paar der Unzertrennlichen.
 type DuoRow struct {
-	A, B           string
-	EmojiA, EmojiB string
-	Zusammen       int // gemeinsam am Tisch
-	Quote          int // Prozent der Donnerstage, an denen beide dabei sein konnten
-	BarW           float64
-	DelayClass     string
+	A, B       string
+	Zusammen   int // gemeinsam am Tisch
+	Quote      int // Prozent der Donnerstage, an denen beide dabei sein konnten
+	BarW       float64
+	DelayClass string
 }
 
 // FunCard is a generic finding card: a category label, the people/values
@@ -313,31 +287,6 @@ type FunCard struct {
 	Quote      string // optional: verbatim message, rendered italic
 	Tone       string // Farbton der Karte: blue, cyan, green, amber, red, neutral
 	DelayClass string
-}
-
-// QuizView contains one interactive quiz question with hidden answer
-type QuizView struct {
-	Question     string
-	AnswerName   string
-	AnswerEmoji  string
-	AnswerDetail string
-}
-
-// PersonalityType contains pre-grouped personality type data
-type PersonalityType struct {
-	Emoji       string
-	Name        string
-	Description string
-	Users       []PersonalityUser
-	HasMore     bool // true if more than 5 users
-	MoreCount   int  // count of users beyond 5
-	DelayClass  string
-}
-
-// PersonalityUser contains minimal user data for personality type display
-type PersonalityUser struct {
-	Name  string
-	Emoji string
 }
 
 // AwardView contains display-ready award data
@@ -353,8 +302,7 @@ type AwardView struct {
 
 // AwardWinner ist ein Gewinner; bei Gleichstand gibt es mehrere.
 type AwardWinner struct {
-	Name  string
-	Emoji string
+	Name string
 }
 
 // ConfettiParticle contains pre-computed confetti particle data for SSR
@@ -370,4 +318,31 @@ type ConfettiParticle struct {
 // ConfettiView contains all confetti particles for the finale slide
 type ConfettiView struct {
 	Particles []ConfettiParticle
+}
+
+// MonatsvergleichView: Quote je Abschnitt des Monats und die Ausreißer.
+type MonatsvergleichView struct {
+	Headline   string
+	Lede       string
+	Abschnitte []MonatsAbschnitt
+	Personen   []KalenderPerson
+}
+
+// MonatsAbschnitt ist ein Teil des Monats ("1.–7.", …, "ab 22.").
+type MonatsAbschnitt struct {
+	Label       string
+	Quote       int    // % anwesend
+	Schnitt     string // Ø am Tisch, "8,2"
+	Donnerstage int
+	Bester      bool
+	DelayClass  string
+}
+
+// KalenderPerson ist ein Ausreißer einer Kalender-Auswertung.
+type KalenderPerson struct {
+	Symbol     string // Symbol des Titels, nicht der Person
+	Titel      string
+	Name       string
+	Detail     string
+	DelayClass string
 }
