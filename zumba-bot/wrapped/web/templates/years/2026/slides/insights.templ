@@ -1,0 +1,178 @@
+package slides
+
+import (
+	"fmt"
+
+	"github.com/michael/stammtisch-wrapped/web/templates/years/2026/viewmodels"
+)
+
+// insights.templ: Serien-Zeitstrahl, Kassensturz, „Wer zieht wen mit“ und
+// die Unzertrennlichen – je eine eigene Slide.
+
+func pct(f float64) string { return fmt.Sprintf("%.1f%%", f) }
+
+// Timeline – je Mitglied die längste Serie (Gold) und die längste Pause
+// (Rubin) auf einer gemeinsamen Jahresachse.
+templ Timeline(tv viewmodels.TimelineView) {
+	if len(tv.Rows) > 0 {
+		<section class="slide" data-tone="amber" data-duration="12000">
+			<div class="scene">
+				<p class="eyebrow animate-on-enter in-fade">Serien-Zeitstrahl</p>
+				<h2 class="title animate-on-enter in-up delay-100 gap-xs">Wann jeder seinen Lauf hatte</h2>
+				<div class="tl-legend animate-on-enter in-fade delay-200 gap-s">
+					<span><i class="tl-key is-da"></i>längste Serie da</span>
+					<span><i class="tl-key is-weg"></i>längste Pause</span>
+				</div>
+				<div class="tl gap-s">
+					<div class="tl-axis animate-on-enter in-fade delay-250" aria-hidden="true">
+						for _, m := range tv.Months {
+							<span style={ "left: " + pct(m.Left) }>{ m.Label }</span>
+						}
+					</div>
+					for _, row := range tv.Rows {
+						<div class={ "tl-row animate-on-enter in-left", row.DelayClass }>
+							<div class="tl-who">
+								<b>{ row.Emoji } { row.Name }</b>
+								<span class="tl-nums">
+									if row.Da.Len > 0 {
+										<em class="is-da">{ fmt.Sprintf("%d×", row.Da.Len) }</em>
+									}
+									if row.Weg.Len > 0 {
+										<em class="is-weg">{ fmt.Sprintf("%d×", row.Weg.Len) }</em>
+									}
+								</span>
+							</div>
+							<div class="tl-track">
+								if row.Da.Len > 0 {
+									<i class="tl-bar is-da" style={ "left: " + pct(row.Da.Left) + "; width: " + pct(row.Da.Width) }></i>
+								}
+								if row.Weg.Len > 0 {
+									<i class="tl-bar is-weg" style={ "left: " + pct(row.Weg.Left) + "; width: " + pct(row.Weg.Width) }></i>
+								}
+							</div>
+							<div class="tl-dates">
+								if row.Da.Len > 0 {
+									<span class="is-da">da { row.Da.Range }</span>
+								}
+								if row.Weg.Len > 0 {
+									<span class="is-weg">weg { row.Weg.Range }</span>
+								}
+							</div>
+						</div>
+					}
+				</div>
+			</div>
+		</section>
+	}
+}
+
+// Kassensturz – Strafen plus Nachzahlung, was am Ende in die Kasse muss.
+templ Kassensturz(kv viewmodels.KassensturzView) {
+	if kv.Gesamt > 0 {
+		<section class="slide" data-tone="amber" data-duration="10000">
+			<div class="scene">
+				<p class="eyebrow animate-on-enter in-fade">Kassensturz</p>
+				<h2 class="title animate-on-enter in-up delay-100 gap-xs">Was am Ende in die Kasse muss</h2>
+				<div class="kasse-total animate-on-enter in-big delay-200 gap-m">
+					<span class="display num" data-count-to={ fmt.Sprintf("%d", kv.Gesamt) } data-count-suffix=" €">{ fmt.Sprintf("%d €", kv.Gesamt) }</span>
+					<span class="kasse-mass">= { fmt.Sprintf("%d", kv.Mass) } Maß 🍺</span>
+				</div>
+				<div class="kasse-split animate-on-enter in-fade delay-400 gap-s">
+					<div class="kasse-bar" aria-hidden="true">
+						<i class="is-strafe animate-bar" style={ "width: " + pct(kv.StrafenPct) }></i>
+						<i class="is-nach"></i>
+					</div>
+					<div class="kasse-legend">
+						<span><i class="tl-key is-weg"></i>Strafen <b>{ fmt.Sprintf("%d €", kv.Strafen) }</b></span>
+						<span><i class="tl-key is-da"></i>Nachzahlung <b>{ fmt.Sprintf("%d €", kv.Nachzahlung) }</b></span>
+					</div>
+					<p class="meta gap-xs">Nachzahlung: { fmt.Sprintf("%d €", kv.Beitrag) } je Absage über den Anwesenheiten</p>
+				</div>
+				<p class="section-label animate-on-enter in-fade delay-600">Die größten Beiträge</p>
+				<div class="list">
+					for _, e := range kv.Top {
+						<div class={ "item kasse-row animate-on-enter in-left", e.DelayClass }>
+							<div class="item-body">
+								<b>{ e.Emoji } { e.Name }</b>
+								<div class="kasse-bar is-small" aria-hidden="true">
+									<i class="is-strafe animate-bar" style={ "width: " + pct(e.StrafenW) }></i>
+									<i class="is-nach animate-bar" style={ "width: " + pct(e.NachW) }></i>
+								</div>
+								<span class="meta">
+									if e.Strafen > 0 {
+										{ fmt.Sprintf("%d € Strafen", e.Strafen) }
+									}
+									if e.Strafen > 0 && e.Nachzahlung > 0 {
+										{ " · " }
+									}
+									if e.Nachzahlung > 0 {
+										{ fmt.Sprintf("%d € Nachzahlung", e.Nachzahlung) }
+									}
+								</span>
+							</div>
+							<span class="item-num">{ fmt.Sprintf("%d", e.Gesamt) }<small>€</small></span>
+						</div>
+					}
+				</div>
+			</div>
+		</section>
+	}
+}
+
+// Zugkraft – wer die Runde mitzieht: andere am Tisch, wenn er da ist,
+// gegen die Donnerstage, an denen er fehlt.
+templ Zugkraft(zv viewmodels.ZugkraftView) {
+	if len(zv.Rows) > 0 {
+		<section class="slide" data-tone="amber" data-duration="11000">
+			<div class="scene">
+				<p class="eyebrow animate-on-enter in-fade">Wer zieht wen mit?</p>
+				if zv.Headline != "" {
+					<h2 class="title animate-on-enter in-up delay-100 gap-xs">{ zv.Headline }</h2>
+				} else {
+					<h2 class="title animate-on-enter in-up delay-100 gap-xs">Die Zugpferde des Jahres</h2>
+				}
+				<p class="lede animate-on-enter in-fade delay-200 gap-xs">Andere am Tisch, wenn jemand da ist – verglichen mit den Donnerstagen, an denen er fehlt.</p>
+				<div class="zug gap-m">
+					<div class="zug-head animate-on-enter in-fade delay-300" aria-hidden="true"><span>unter Ø</span><span>über Ø</span></div>
+					for _, row := range zv.Rows {
+						<div class={ "zug-row animate-on-enter in-left", row.DelayClass }>
+							<span class="zug-name">{ row.Emoji } { row.Name }</span>
+							<div class="zug-track">
+								<i class={ "zug-bar animate-bar", templ.KV("is-plus", row.Positiv), templ.KV("is-minus", !row.Positiv) } style={ "width: " + pct(row.BarW/2) }></i>
+							</div>
+							<span class={ "zug-delta", templ.KV("is-plus", row.Positiv) }>{ row.Delta }</span>
+							<span class="zug-detail">{ row.Mit } mit · { row.Ohne } ohne</span>
+						</div>
+					}
+					<p class="meta gap-s">Mitte = Schnitt aller ({ zv.Schnitt }). Zahl rechts: so viele mehr am Tisch, wenn er kommt.</p>
+				</div>
+			</div>
+		</section>
+	}
+}
+
+// Unzertrennliche – die fünf Paare, die am häufigsten gemeinsam am Tisch
+// saßen.
+templ Unzertrennliche(duos []viewmodels.DuoRow) {
+	if len(duos) > 0 {
+		<section class="slide" data-tone="amber" data-duration="9000">
+			<div class="scene">
+				<p class="eyebrow animate-on-enter in-fade">🤜🤛 Die Unzertrennlichen</p>
+				<h2 class="title animate-on-enter in-up delay-100 gap-xs">Wer am häufigsten gemeinsam am Tisch saß</h2>
+				<div class="list gap-m">
+					for i, d := range duos {
+						<div class={ "item duo-row animate-on-enter in-up", templ.KV("is-first", i == 0), d.DelayClass }>
+							<span class="duo-place">{ fmt.Sprintf("%d", i+1) }</span>
+							<div class="item-body">
+								<b>{ d.EmojiA } { d.A } &amp; { d.EmojiB } { d.B }</b>
+								<div class="meter"><i class="animate-bar" style={ fmt.Sprintf("--w: %.1f", d.BarW) }></i></div>
+								<span class="meta">{ fmt.Sprintf("%d %% ihrer gemeinsamen Donnerstage", d.Quote) }</span>
+							</div>
+							<span class="item-num">{ fmt.Sprintf("%d", d.Zusammen) }<small>×</small></span>
+						</div>
+					}
+				</div>
+			</div>
+		</section>
+	}
+}

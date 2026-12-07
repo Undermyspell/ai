@@ -22,6 +22,9 @@ type presenceData struct {
 	thursdays   []string // ISO dates ascending
 	absent      map[string]map[string]bool
 	presentDays map[string][]string // per user: ISO dates present
+	// since: ISO-Datum, ab dem ein User zählt ("" = ganzes Jahr). Die neuen
+	// Auswertungen (insights.go) zählen nur Donnerstage ab diesem Tag.
+	since map[string]string
 }
 
 func buildPresence(cancellations []models.Cancellation, users []models.UserStats, thursdayStats []models.ThursdayStat) presenceData {
@@ -29,10 +32,14 @@ func buildPresence(cancellations []models.Cancellation, users []models.UserStats
 		emoji:       make(map[string]string, len(users)),
 		absent:      make(map[string]map[string]bool),
 		presentDays: make(map[string][]string),
+		since:       make(map[string]string, len(users)),
 	}
 	for _, u := range users {
 		p.emoji[u.Name] = u.Emoji
 		p.names = append(p.names, u.Name)
+		if !u.Since.IsZero() {
+			p.since[u.Name] = u.Since.Format("2006-01-02")
+		}
 	}
 	sort.Strings(p.names)
 
@@ -74,8 +81,6 @@ func buildDuoCards(p presenceData, cancellations []models.Cancellation, thursday
 	bestShared, na, nb := 0, "", ""
 	// Wachablösung: both absent often, never together
 	bestCombined, wa, wb := 0, "", ""
-	// Unzertrennliche: most shared presence Thursdays
-	bestTogether, ua, ub := 0, "", ""
 
 	for i := 0; i < len(p.names); i++ {
 		for j := i + 1; j < len(p.names); j++ {
@@ -93,26 +98,10 @@ func buildDuoCards(p presenceData, cancellations []models.Cancellation, thursday
 				len(p.absent[a])+len(p.absent[b]) > bestCombined {
 				bestCombined, wa, wb = len(p.absent[a])+len(p.absent[b]), a, b
 			}
-			together := 0
-			for _, d := range p.presentDays[a] {
-				if !p.absent[b][d] {
-					together++
-				}
-			}
-			if together > bestTogether {
-				bestTogether, ua, ub = together, a, b
-			}
 		}
 	}
 
-	if bestTogether > 0 {
-		cards = append(cards, viewmodels.FunCard{
-			Emoji: "🤜🤛", Title: "Die Unzertrennlichen",
-			Headline: pairHeadline(p, ua, ub),
-			Detail:   fmt.Sprintf("%d× gemeinsam am Tisch – öfter als alle anderen", bestTogether),
-			Tone:     "amber",
-		})
-	}
+	// Die Unzertrennlichen haben eine eigene Slide (buildUnzertrennliche).
 	if bestShared > 0 {
 		cards = append(cards, viewmodels.FunCard{
 			Emoji: "👯", Title: "Die Absage-Zwillinge",

@@ -17,6 +17,7 @@ templ Page(vm viewmodels.PageViewModel) {
 		@slides.MidRanking(vm.MidRankings)
 		@slides.BottomRanking(vm.BottomRankings)
 		@slides.Streaks(vm.AttendanceStreaks, vm.CancellationStreaks)
+		@slides.Timeline(vm.Timeline)
 		@slides.ExcuseCategories(vm.CategoryStats)
 		@slides.BestExcuses(vm.BestExcuses, vm.RecycledExcuses)
 		if len(vm.ForensikCards) > 0 {
@@ -28,9 +29,11 @@ templ Page(vm viewmodels.PageViewModel) {
 		}
 		@slides.Thursdays(vm.BestThursdays, vm.WorstThursdays)
 		@slides.FullHouse(vm.FullHouse)
+		@slides.Unzertrennliche(vm.Unzertrennliche)
 		if len(vm.DuoCards) > 0 {
 			@slides.FunCards("👯", "Dynamische Duos", "Wer hängt mit wem zusammen?", vm.DuoCards)
 		}
+		@slides.Zugkraft(vm.Zugkraft)
 		if len(vm.SuspectCards) > 0 {
 			@slides.FunCards("🚨", "Verdächtige Duos", "Die Ermittlungsakte", vm.SuspectCards)
 		}
@@ -42,6 +45,7 @@ templ Page(vm viewmodels.PageViewModel) {
 		@slides.Quiz(vm.Quiz)
 		@slides.StrafenIntro()
 		@slides.Strafen(vm.Strafen)
+		@slides.Kassensturz(vm.Kassensturz)
 		@slides.AwardsIntro()
 		if len(vm.ShameAwards) > 0 {
 			@slides.Awards("red", "Erst die Schande …", "Die Schmähpreise", vm.ShameAwards)

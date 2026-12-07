@@ -13,6 +13,7 @@ import (
 	"github.com/michael/stammtisch-wrapped/web/templates/years/2026/viewmodels"
 
 	"github.com/michael/zumba-shared/domain"
+	"github.com/michael/zumba-shared/serien"
 )
 
 // EvalData contains the raw evaluation data to transform
@@ -42,8 +43,9 @@ func Build(data *EvalData, year string) viewmodels.PageViewModel {
 	vm.MidRankings = buildRankings(data.UserStats, 5, 10, "mid")
 	vm.BottomRankings = buildRankings(data.UserStats, 10, 15, "bottom")
 
-	// Build Streaks
+	// Build Streaks + Zeitstrahl der Rekord-Serien
 	vm.AttendanceStreaks, vm.CancellationStreaks = buildStreaks(data.UserStats)
+	vm.Timeline = buildTimeline(data.UserStats, data.ThursdayStats)
 
 	// Build Excuse Categories
 	vm.CategoryStats = buildCategoryStats(data.CategoryStats)
@@ -66,6 +68,8 @@ func Build(data *EvalData, year string) viewmodels.PageViewModel {
 	presence := buildPresence(data.Cancellations, data.UserStats, data.ThursdayStats)
 	vm.DuoCards, vm.SuspectCards = buildDuoCards(presence, data.Cancellations, data.ThursdayStats)
 	vm.SquadCards = buildSquadCards(presence, data.ThursdayStats)
+	vm.Zugkraft = buildZugkraft(presence, data.ThursdayStats)
+	vm.Unzertrennliche = buildUnzertrennliche(presence)
 	vm.ForensikCards = buildForensikCards(data.Cancellations, data.UserStats)
 	vm.MuffelCards = buildMuffelCards(data.Cancellations, data.UserStats)
 
@@ -74,12 +78,13 @@ func Build(data *EvalData, year string) viewmodels.PageViewModel {
 
 	// Build Strafen
 	vm.Strafen = buildStrafen(data.StrafenStats, data.UserStats)
+	vm.Kassensturz = buildKassensturz(data.StrafenStats, data.UserStats)
 
 	// Build AI Stats for client-side randomization
 	vm.AIStats = buildAIStats(data.UserStats, data.GlobalStats, data.MonthStats)
 
 	// Build share card payload
-	vm.ShareJSON = buildShareJSON(year, data.GlobalStats, data.UserStats, data.StrafenStats)
+	vm.ShareJSON = buildShareJSON(year, data.GlobalStats, data.UserStats, vm.CategoryStats, vm.Kassensturz)
 
 	// Build Personality Types
 	vm.PersonalityTypes = buildPersonalityTypes(data.UserStats)
@@ -592,19 +597,65 @@ func buildQuiz(users []models.UserStats) viewmodels.QuizView {
 	}
 }
 
-// buildShareJSON serializes the key numbers for the client-side share card
-func buildShareJSON(year string, gs models.GlobalStats, users []models.UserStats, strafen models.StrafenStats) string {
-	topName := ""
-	if len(users) > 0 {
-		topName = users[0].Emoji + " " + users[0].Name
+// buildShareJSON serializes the data for the client-side share card: like
+// Spotify Wrapped two top-5 lists (Stammtischler, längste Anwesenheits-Serien
+// mit Zeitraum) plus key numbers (Absagen mit Top-Ausrede, Kasse,
+// Donnerstage, Besuche).
+func buildShareJSON(year string, gs models.GlobalStats, users []models.UserStats, cats []viewmodels.CategoryStat, kasse viewmodels.KassensturzView) string {
+	type shareUser struct {
+		Name string `json:"name"`
+		Rate int    `json:"rate"`
+	}
+	type shareExcuse struct {
+		Emoji string `json:"emoji"`
+		Label string `json:"label"`
+		Count int    `json:"count"`
+	}
+	type shareStreak struct {
+		Name  string `json:"name"`
+		Len   int    `json:"len"`
+		Range string `json:"range"` // "18.6.–5.11.26"
+	}
+	var top []shareUser
+	for i := 0; i < len(users) && i < 5; i++ {
+		top = append(top, shareUser{Name: users[i].Name, Rate: users[i].AttendanceRate})
+	}
+	var excuses []shareExcuse
+	for i := 0; i < len(cats) && i < 5; i++ {
+		excuses = append(excuses, shareExcuse{Emoji: cats[i].Emoji, Label: cats[i].Label, Count: cats[i].Count})
+	}
+	// Top 5 Serien: längste Anwesenheits-Serie je Mitglied, bei gleicher
+	// Länge die frühere zuerst. Zeitraum im Format des Bots (shared/serien).
+	byStreak := make([]models.UserStats, 0, len(users))
+	for _, u := range users {
+		if u.MaxAttendanceStreak > 0 {
+			byStreak = append(byStreak, u)
+		}
+	}
+	sort.SliceStable(byStreak, func(i, j int) bool {
+		if byStreak[i].MaxAttendanceStreak != byStreak[j].MaxAttendanceStreak {
+			return byStreak[i].MaxAttendanceStreak > byStreak[j].MaxAttendanceStreak
+		}
+		return byStreak[i].MaxAttendanceStreakStart.Before(byStreak[j].MaxAttendanceStreakStart)
+	})
+	var streaks []shareStreak
+	for i := 0; i < len(byStreak) && i < 5; i++ {
+		u := byStreak[i]
+		lauf := serien.Lauf{Laenge: u.MaxAttendanceStreak, Von: u.MaxAttendanceStreakStart, Bis: u.MaxAttendanceStreakEnd}
+		streaks = append(streaks, shareStreak{Name: u.Name, Len: u.MaxAttendanceStreak, Range: lauf.Zeitraum()})
 	}
 	payload := map[string]any{
 		"year":       year,
 		"thursdays":  gs.TotalThursdays,
 		"users":      gs.TotalUsers,
+		"visits":     gs.TotalAttendances,
 		"avgRate":    gs.AverageAttendanceRate,
-		"topUser":    topName,
-		"strafenSum": strafen.TotalSum,
+		"topUsers":   top,
+		"topExcuses": excuses,
+		"topStreaks": streaks,
+		"absagen":    gs.TotalCancellations,
+		"kasse":      kasse.Gesamt,
+		"mass":       kasse.Mass,
 	}
 	b, err := json.Marshal(payload)
 	if err != nil {
@@ -751,9 +802,9 @@ func plural(n int, one, many string) string {
 
 // buildConfetti creates pre-generated confetti particles for SSR
 func buildConfetti() viewmodels.ConfettiView {
-	// Admin-Palette; als CSS-Variablen, damit das Konfetti im Hell- und
-	// Dunkelmodus dieselben Töne hat wie der Rest der Seite.
-	colors := []string{"var(--amber)", "var(--blue)", "var(--cyan)", "var(--green)", "var(--amber)", "var(--red)"}
+	// Goldregen der Gala: überwiegend Gold, etwas Champagner und Rubin
+	// (CSS-Variablen, siehe styles.css).
+	colors := []string{"var(--gold)", "var(--gold-hell)", "var(--gold)", "var(--champagne)", "var(--gold-hell)", "var(--rubin)"}
 	confettiCount := 50
 
 	particles := make([]viewmodels.ConfettiParticle, confettiCount)

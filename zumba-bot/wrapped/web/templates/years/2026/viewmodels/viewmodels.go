@@ -18,6 +18,12 @@ type PageViewModel struct {
 	// Streaks
 	AttendanceStreaks   []StreakUser
 	CancellationStreaks []StreakUser
+	Timeline            TimelineView
+
+	// Kassensturz (Strafen + Nachzahlung), Zugkraft, Unzertrennliche
+	Kassensturz     KassensturzView
+	Zugkraft        ZugkraftView
+	Unzertrennliche []DuoRow
 
 	// Excuses
 	CategoryStats   []CategoryStat
@@ -36,7 +42,7 @@ type PageViewModel struct {
 	FullHouse FullHouseView
 
 	// Fun-card slides (rendered only when non-empty)
-	DuoCards      []FunCard // Unzertrennliche, Zwillinge, Wachablösung, Ping-Pong
+	DuoCards      []FunCard // Zwillinge, Wachablösung, Ping-Pong (Unzertrennliche: eigene Slide)
 	SuspectCards  []FunCard // Magnet & Schreck, Alibi-Duo, Copy-Paste-Duo, Todesduo
 	SquadCards    []FunCard // Dreamteam, Retter in der Not, Mitläufer
 	ForensikCards []FunCard // Romanautor, Minimalist, Emoji-König
@@ -194,6 +200,94 @@ type FullHouseView struct {
 	Count  int
 	Dates  []string // formatted, at most 5
 	More   int      // dates beyond the shown ones
+}
+
+// TimelineView ist der Serien-Zeitstrahl: je Mitglied die längste
+// Anwesenheits- und die längste Absage-Serie als Balken über das Jahr.
+type TimelineView struct {
+	Months []TimelineMonth
+	Rows   []TimelineRow
+}
+
+// TimelineMonth ist eine Monatsmarke der Achse (Left in Prozent).
+type TimelineMonth struct {
+	Label string
+	Left  float64
+}
+
+// TimelineRow ist ein Mitglied im Zeitstrahl.
+type TimelineRow struct {
+	Name       string
+	Emoji      string
+	Da         TimelineRun
+	Weg        TimelineRun
+	DelayClass string
+}
+
+// TimelineRun ist eine Serie: Länge, Lage (Left/Width in Prozent der
+// Jahresachse) und Zeitraum als Text. Len 0 = keine.
+type TimelineRun struct {
+	Len   int
+	Left  float64
+	Width float64
+	Range string
+}
+
+// KassensturzView zählt zusammen, was in die Kasse muss: Strafen plus
+// Nachzahlung des Beitrags (2 € je Absage über den Anwesenheiten).
+type KassensturzView struct {
+	Strafen     int
+	Nachzahlung int
+	Gesamt      int
+	StrafenPct  float64 // Anteil der Strafen am Gesamtbetrag (Balken)
+	Mass        int
+	Beitrag     int
+	Top         []KassenEintrag
+}
+
+// KassenEintrag ist ein Mitglied mit seinem Beitrag zur Kasse; die Breiten
+// sind Prozent des größten Gesamtbetrags.
+type KassenEintrag struct {
+	Name        string
+	Emoji       string
+	Strafen     int
+	Nachzahlung int
+	Gesamt      int
+	StrafenW    float64
+	NachW       float64
+	DelayClass  string
+}
+
+// ZugkraftView: wie viele andere im Schnitt kommen, wenn jemand da ist –
+// verglichen mit den Donnerstagen, an denen er fehlt.
+type ZugkraftView struct {
+	Headline string // "Kommt Tobi, kommen 1,8 mehr."
+	Schnitt  string // Ø-Delta aller ("+2,3") – die Mitte der Balken
+	Rows     []ZugkraftRow
+}
+
+// ZugkraftRow ist ein Mitglied; BarW ist der Abstand seines Deltas zum
+// Schnitt aller in Prozent des größten Abstands (rechts = zieht mehr mit als
+// der Schnitt, links = weniger).
+type ZugkraftRow struct {
+	Name       string
+	Emoji      string
+	Mit        string // "7,1"
+	Ohne       string // "5,3"
+	Delta      string // "+1,8"
+	Positiv    bool
+	BarW       float64
+	DelayClass string
+}
+
+// DuoRow ist ein Paar der Unzertrennlichen.
+type DuoRow struct {
+	A, B           string
+	EmojiA, EmojiB string
+	Zusammen       int // gemeinsam am Tisch
+	Quote          int // Prozent der Donnerstage, an denen beide dabei sein konnten
+	BarW           float64
+	DelayClass     string
 }
 
 // FunCard is a generic finding card: a category label, the people/values

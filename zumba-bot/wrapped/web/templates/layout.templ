@@ -1,32 +1,31 @@
 package templates
 
 // SlideNavigation steuert die Story: eine Slide zur Zeit, Fortschritt oben in
-// Segmenten, Tippen rechts = weiter, links = zurück, Halten = Pause.
+// Segmenten. Kein Autoplay – weiter geht es mit dem hüpfenden Pfeil nach
+// unten, zurück mit dem Pfeil nach oben; Tippen rechts/links, Wischen und die
+// Pfeiltasten gehen auch.
 templ SlideNavigation() {
 	<script>
-		// Stammtisch Wrapped – Story-Navigation
-		// =====================================
+		// Stammtisch Wrapped – Story-Navigation (manuell)
+		// ================================================
 		class StammtischWrapped {
 			constructor() {
 				this.currentSlide = 0;
 				this.slides = [];
-				this.progressInterval = null;
-				this.elapsed = 0;
-				this.isPaused = false;
-				this.slideDuration = 5000;
-				this.holdTimer = null;
-				this.isHolding = false;
 				this.suppressClick = false;
 				this.init();
 			}
 
 			init() {
+				this.container = document.getElementById("slides-container");
+				this.leaveTimer = null;
 				this.slides = document.querySelectorAll(".slide");
 				this.totalSlides = this.slides.length;
+				this.prevBtn = document.getElementById("nav-prev");
+				this.nextBtn = document.getElementById("nav-next");
 				this.buildSegments();
 				this.setupEventListeners();
 				this.showSlide(0);
-				this.startAutoNavigation();
 			}
 
 			buildSegments() {
@@ -40,23 +39,22 @@ templ SlideNavigation() {
 				this.segments = bar.querySelectorAll("span");
 			}
 
+			// Ohne Timer: bis zur aktuellen Slide gefüllt, die aktuelle hell.
 			updateSegments() {
 				this.segments.forEach((seg, i) => {
 					seg.classList.toggle("done", i < this.currentSlide);
-					if (i >= this.currentSlide) seg.firstChild.style.width = "0%";
+					seg.classList.toggle("current", i === this.currentSlide);
 				});
 			}
 
-			setProgress(pct) {
-				const seg = this.segments[this.currentSlide];
-				if (seg) seg.firstChild.style.width = `${Math.min(pct, 100)}%`;
-			}
-
 			isControl(target) {
-				return target.closest("button, a, .top-actions");
+				return target.closest("button, a, .top-actions, .story-nav");
 			}
 
 			setupEventListeners() {
+				this.nextBtn.addEventListener("click", (e) => { e.stopPropagation(); this.nextSlide(); });
+				this.prevBtn.addEventListener("click", (e) => { e.stopPropagation(); this.prevSlide(); });
+
 				// Tippen: linkes Drittel zurück, sonst weiter (wie Instagram)
 				document.addEventListener("click", (e) => {
 					if (this.suppressClick) {
@@ -71,69 +69,67 @@ templ SlideNavigation() {
 					}
 				});
 
-				// Halten pausiert, Loslassen setzt fort; ein Halten ist kein Tippen.
-				document.addEventListener("pointerdown", (e) => {
-					if (this.isControl(e.target)) return;
-					this.holdTimer = setTimeout(() => {
-						this.isHolding = true;
-						this.pauseProgress();
-					}, 200);
-				});
-				const endHold = () => {
-					clearTimeout(this.holdTimer);
-					this.holdTimer = null;
-					if (this.isHolding) {
-						this.isHolding = false;
-						this.suppressClick = true;
-						setTimeout(() => { this.suppressClick = false; }, 350);
-						this.resumeProgress();
-					}
-				};
-				document.addEventListener("pointerup", endHold);
-				document.addEventListener("pointercancel", endHold);
-				document.addEventListener("contextmenu", (e) => {
-					if (this.isHolding) e.preventDefault();
-				});
-
 				document.addEventListener("keydown", (e) => {
 					switch (e.key) {
 						case "ArrowRight":
+						case "ArrowDown":
+						case "PageDown":
 						case " ":
 							e.preventDefault();
 							this.nextSlide();
 							break;
 						case "ArrowLeft":
+						case "ArrowUp":
+						case "PageUp":
+							e.preventDefault();
 							this.prevSlide();
-							break;
-						case "Escape":
-							this.togglePause();
 							break;
 					}
 				});
 
-				let touchStartX = 0;
+				// Waagerecht wischen; senkrecht bleibt zum Scrollen langer Slides.
+				let touchStartX = 0, touchStartY = 0;
 				document.addEventListener("touchstart", (e) => {
 					touchStartX = e.changedTouches[0].screenX;
+					touchStartY = e.changedTouches[0].screenY;
 				}, { passive: true });
 				document.addEventListener("touchend", (e) => {
-					const diff = touchStartX - e.changedTouches[0].screenX;
-					if (Math.abs(diff) > 50) {
+					const dx = touchStartX - e.changedTouches[0].screenX;
+					const dy = touchStartY - e.changedTouches[0].screenY;
+					if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
 						this.suppressClick = true;
 						setTimeout(() => { this.suppressClick = false; }, 350);
-						diff > 0 ? this.nextSlide() : this.prevSlide();
+						dx > 0 ? this.nextSlide() : this.prevSlide();
 					}
 				}, { passive: true });
 			}
 
-			showSlide(index) {
+			// dir: "next" | "prev" | undefined (Start ohne Übergang). Weiter:
+			// die alte Slide sinkt nach unten weg, die neue kommt von oben;
+			// zurück umgekehrt (Klassen siehe styles.css, „Seitenwechsel“).
+			showSlide(index, dir) {
 				if (index < 0 || index >= this.totalSlides) return;
-				this.slides.forEach((slide) => slide.classList.remove("active"));
+				const prev = this.slides[this.currentSlide];
+				clearTimeout(this.leaveTimer);
+				this.slides.forEach((slide) => slide.classList.remove("active", "is-leaving"));
+				if (dir) {
+					this.container.dataset.dir = dir;
+				} else {
+					delete this.container.dataset.dir;
+				}
+				if (dir && prev && index !== this.currentSlide) {
+					prev.classList.add("is-leaving");
+					this.leaveTimer = setTimeout(() => prev.classList.remove("is-leaving"), 480);
+				}
 				this.currentSlide = index;
 				const el = this.slides[index];
 				el.classList.add("active");
+				const scene = el.querySelector(".scene");
+				if (scene) scene.scrollTop = 0;
 				this.triggerAnimations(el);
 				this.updateSegments();
-				this.slideDuration = parseInt(el.dataset.duration, 10) || 5000;
+				this.prevBtn.classList.toggle("is-hidden", index === 0);
+				this.nextBtn.classList.toggle("is-hidden", index === this.totalSlides - 1);
 			}
 
 			triggerAnimations(slideEl) {
@@ -165,155 +161,50 @@ templ SlideNavigation() {
 				requestAnimationFrame(tick);
 			}
 
-			hideTapHint() {
-				const hint = document.getElementById("tap-hint");
-				if (hint) hint.style.opacity = "0";
-			}
-
 			nextSlide() {
-				this.hideTapHint();
-				this.resetTimer();
-				if (this.currentSlide < this.totalSlides - 1) {
-					this.showSlide(this.currentSlide + 1);
-					this.startAutoNavigation();
-				} else {
-					this.setProgress(100);
-				}
+				if (this.currentSlide < this.totalSlides - 1) this.showSlide(this.currentSlide + 1, "next");
 			}
 
 			prevSlide() {
-				this.resetTimer();
-				if (this.currentSlide > 0) {
-					this.showSlide(this.currentSlide - 1);
-				}
-				this.startAutoNavigation();
-			}
-
-			startAutoNavigation() {
-				if (this.isPaused) return;
-				this.resetTimer();
-				this.runProgress();
-			}
-
-			runProgress() {
-				this.progressInterval = setInterval(() => {
-					this.elapsed += 100;
-					this.setProgress((this.elapsed / this.slideDuration) * 100);
-					if (this.elapsed >= this.slideDuration) this.nextSlide();
-				}, 100);
-			}
-
-			pauseProgress() {
-				if (this.progressInterval) {
-					clearInterval(this.progressInterval);
-					this.progressInterval = null;
-				}
-			}
-
-			resumeProgress() {
-				if (!this.progressInterval && !this.isPaused) this.runProgress();
-			}
-
-			resetTimer() {
-				this.pauseProgress();
-				this.elapsed = 0;
-				this.setProgress(0);
-			}
-
-			togglePause() {
-				this.isPaused = !this.isPaused;
-				document.body.classList.toggle("is-paused", this.isPaused);
-				if (this.isPaused) {
-					this.pauseProgress();
-				} else {
-					this.resumeProgress();
-				}
+				if (this.currentSlide > 0) this.showSlide(this.currentSlide - 1, "prev");
 			}
 		}
 
-		// Quiz: Antwort zeigen und dem Lesen Zeit geben
+		// Quiz: Antwort zeigen
 		function revealQuizAnswer(btn) {
 			const answer = btn.parentElement.querySelector(".quiz-answer");
 			if (!answer) return;
 			btn.classList.add("hidden");
 			answer.classList.remove("hidden");
 			answer.classList.add("animate-on-enter", "in-pop");
-			if (window.app) window.app.startAutoNavigation();
 		}
 
-		// Share-Bild: Eckdaten im aktuellen Theme auf ein Canvas, dann
-		// Web Share oder Download.
+		// Share-Bild im Gala-Stil, aufgebaut wie Spotify Wrapped: Top 5
+		// Stammtischler und Top 5 Ausreden nebeneinander, darunter die
+		// Kennzahlen. Hochformat 1080×1920 (Status/Story), dann Web Share
+		// oder Download.
 		async function shareWrapped() {
 			const dataEl = document.getElementById("share-data");
 			if (!dataEl) return;
-			const stats = JSON.parse(dataEl.dataset.share);
-			const css = getComputedStyle(document.documentElement);
-			const v = (name) => css.getPropertyValue(name).trim();
-			const font = '"Plus Jakarta Sans", sans-serif';
-			try { await document.fonts.load(`800 120px ${font}`); } catch (e) { /* Systemschrift */ }
-
-			const w = 1080, h = 1350;
-			const canvas = document.createElement("canvas");
-			canvas.width = w;
-			canvas.height = h;
-			const ctx = canvas.getContext("2d");
-
-			ctx.fillStyle = v("--bg");
-			ctx.fillRect(0, 0, w, h);
-			const glow = (x, y, r, color) => {
-				const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-				g.addColorStop(0, color);
-				g.addColorStop(1, "transparent");
-				ctx.fillStyle = g;
-				ctx.fillRect(0, 0, w, h);
-			};
-			glow(120, 80, 820, v("--glow-1"));
-			glow(w, h, 760, "rgba(255, 181, 71, .28)");
-
-			const pad = 96;
-			const logo = new Image();
-			logo.src = "/static/img/logo.png";
-			try { await logo.decode(); ctx.drawImage(logo, pad, pad, 104, 104); } catch (e) { /* ohne Logo */ }
-
-			ctx.textBaseline = "alphabetic";
-			ctx.fillStyle = v("--ink-amber");
-			ctx.font = `800 30px ${font}`;
-			ctx.fillText("STAMMTISCH WRAPPED", pad, 300);
-			ctx.fillStyle = v("--text");
-			ctx.font = `800 220px ${font}`;
-			ctx.fillText(String(stats.year), pad - 10, 500);
-
-			const rows = [
-				[String(stats.thursdays), "Donnerstage"],
-				[String(stats.users), "Stammtischler"],
-				[stats.avgRate + "%", "Ø Teilnahme"],
-				[stats.strafenSum + " €", "Strafenkasse"],
-			];
-			let y = 640;
-			for (const [num, label] of rows) {
-				ctx.strokeStyle = v("--line-strong");
-				ctx.lineWidth = 2;
-				ctx.beginPath(); ctx.moveTo(pad, y - 70); ctx.lineTo(w - pad, y - 70); ctx.stroke();
-				ctx.fillStyle = v("--text");
-				ctx.font = `800 72px ${font}`;
-				ctx.fillText(num, pad, y);
-				ctx.fillStyle = v("--muted");
-				ctx.font = `600 36px ${font}`;
-				ctx.fillText(label, pad + 330, y - 8);
-				y += 120;
-			}
-			ctx.fillStyle = v("--ink-amber");
-			ctx.font = `800 40px ${font}`;
-			ctx.fillText("👑 " + stats.topUser, pad, y + 20);
-			ctx.fillStyle = v("--faint");
-			ctx.font = `600 30px ${font}`;
-			ctx.fillText("Prost auf euch alle! 🍻", pad, h - pad);
+			const s = JSON.parse(dataEl.dataset.share);
+			const serif = '"Playfair Display", Georgia, serif';
+			const zahl = '"Anton", Impact, sans-serif';
+			const sans = '"Jost", "Segoe UI", sans-serif';
+			try {
+				await Promise.all([
+					document.fonts.load(`italic 700 80px ${serif}`),
+					document.fonts.load(`400 200px ${zahl}`),
+					document.fonts.load(`600 40px ${sans}`),
+					document.fonts.load(`500 40px ${sans}`),
+				]);
+			} catch (e) { /* Systemschrift */ }
+			const canvas = await drawShareCard(s, serif, zahl, sans);
 
 			const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-			const file = new File([blob], `stammtisch-wrapped-${stats.year}.png`, { type: "image/png" });
+			const file = new File([blob], `stammtisch-wrapped-${s.year}.png`, { type: "image/png" });
 			if (navigator.canShare && navigator.canShare({ files: [file] })) {
 				try {
-					await navigator.share({ files: [file], title: "Stammtisch Wrapped " + stats.year });
+					await navigator.share({ files: [file], title: "Stammtisch Wrapped " + s.year });
 					return;
 				} catch (e) {
 					if (e.name === "AbortError") return;
@@ -326,59 +217,233 @@ templ SlideNavigation() {
 			URL.revokeObjectURL(a.href);
 		}
 
+		// drawShareCard zeichnet die Karte (eigene Funktion, damit sie sich
+		// auch ohne Teilen-Dialog prüfen lässt).
+		async function drawShareCard(s, serif, zahl, sans) {
+			const GOLD = "#d9b45b", HELL = "#f1d892", CHAMP = "#efe3c4", SEKT = "#b9ab8a", BG = "#0d0b08";
+			const w = 1080, h = 1920, cx = w / 2;
+			const canvas = document.createElement("canvas");
+			canvas.width = w;
+			canvas.height = h;
+			const ctx = canvas.getContext("2d");
+			const spacing = (px) => { if ("letterSpacing" in ctx) ctx.letterSpacing = px + "px"; };
+
+			// Grund und Licht
+			ctx.fillStyle = BG;
+			ctx.fillRect(0, 0, w, h);
+			const glow = (x, y, r, color) => {
+				const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+				g.addColorStop(0, color);
+				g.addColorStop(1, "rgba(13, 11, 8, 0)");
+				ctx.fillStyle = g;
+				ctx.fillRect(0, 0, w, h);
+			};
+			glow(cx, 300, 900, "rgba(217, 180, 91, .30)");
+			glow(w, h, 800, "rgba(120, 82, 30, .30)");
+
+			// Art-déco-Fächer hinter dem Emblem
+			const ey = 340;
+			const fan = ctx.createRadialGradient(cx, ey, 120, cx, ey, 980);
+			fan.addColorStop(0, "rgba(217, 180, 91, .55)");
+			fan.addColorStop(1, "rgba(217, 180, 91, 0)");
+			ctx.strokeStyle = fan;
+			ctx.lineWidth = 3;
+			for (let a = 180; a <= 360; a += 4.5) {
+				const r = a * Math.PI / 180;
+				ctx.beginPath();
+				ctx.moveTo(cx + Math.cos(r) * 150, ey + Math.sin(r) * 150);
+				ctx.lineTo(cx + Math.cos(r) * 980, ey + Math.sin(r) * 980);
+				ctx.stroke();
+			}
+			for (const rr of [190, 250]) {
+				ctx.strokeStyle = "rgba(217, 180, 91, .35)";
+				ctx.lineWidth = 1.5;
+				ctx.beginPath();
+				ctx.arc(cx, ey, rr, Math.PI, 2 * Math.PI);
+				ctx.stroke();
+			}
+
+			// Goldfeuerwerk in den oberen Ecken
+			const burst = (x, y, r) => {
+				const kern = ctx.createRadialGradient(x, y, 0, x, y, r * .45);
+				kern.addColorStop(0, "rgba(255, 240, 200, .95)");
+				kern.addColorStop(.35, "rgba(241, 216, 146, .45)");
+				kern.addColorStop(1, "rgba(241, 216, 146, 0)");
+				ctx.fillStyle = kern;
+				ctx.beginPath(); ctx.arc(x, y, r * .45, 0, Math.PI * 2); ctx.fill();
+				for (let i = 0; i < 40; i++) {
+					const a = (i / 40) * Math.PI * 2;
+					const g = ctx.createLinearGradient(x, y, x + Math.cos(a) * r, y + Math.sin(a) * r);
+					g.addColorStop(0, "rgba(241, 216, 146, 0)");
+					g.addColorStop(1, "rgba(241, 216, 146, .85)");
+					ctx.strokeStyle = g;
+					ctx.lineWidth = 2;
+					ctx.beginPath();
+					ctx.moveTo(x + Math.cos(a) * r * .3, y + Math.sin(a) * r * .3);
+					ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+					ctx.stroke();
+					ctx.fillStyle = "rgba(241, 216, 146, .9)";
+					ctx.beginPath();
+					ctx.arc(x + Math.cos(a) * r * 1.1, y + Math.sin(a) * r * 1.1, 2.4, 0, Math.PI * 2);
+					ctx.fill();
+				}
+			};
+			burst(170, 190, 95);
+			burst(w - 160, 160, 110);
+			burst(250, 470, 45);
+			burst(w - 230, 450, 55);
+
+			// Doppelter Rahmen mit Rauten
+			ctx.strokeStyle = GOLD;
+			ctx.lineWidth = 2;
+			ctx.strokeRect(36, 36, w - 72, h - 72);
+			ctx.strokeStyle = "rgba(217, 180, 91, .45)";
+			ctx.lineWidth = 1;
+			ctx.strokeRect(50, 50, w - 100, h - 100);
+			const raute = (x, y, r) => {
+				ctx.fillStyle = GOLD;
+				ctx.beginPath();
+				ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y);
+				ctx.closePath();
+				ctx.fill();
+			};
+			for (const [x, y] of [[36, 36], [w - 36, 36], [36, h - 36], [w - 36, h - 36]]) raute(x, y, 11);
+
+			// Emblem mit Goldring
+			const logo = new Image();
+			logo.src = "/static/img/logo.png";
+			try {
+				await logo.decode();
+				ctx.save();
+				ctx.beginPath();
+				ctx.arc(cx, ey, 118, 0, Math.PI * 2);
+				ctx.clip();
+				ctx.drawImage(logo, cx - 118, ey - 118, 236, 236);
+				ctx.restore();
+			} catch (e) { /* ohne Logo */ }
+			ctx.strokeStyle = GOLD;
+			ctx.lineWidth = 4;
+			ctx.beginPath(); ctx.arc(cx, ey, 122, 0, Math.PI * 2); ctx.stroke();
+			ctx.strokeStyle = "rgba(217, 180, 91, .5)";
+			ctx.lineWidth = 1.5;
+			ctx.beginPath(); ctx.arc(cx, ey, 136, 0, Math.PI * 2); ctx.stroke();
+
+			// Titel
+			ctx.textAlign = "center";
+			ctx.textBaseline = "alphabetic";
+			spacing(14);
+			ctx.fillStyle = GOLD;
+			ctx.font = `600 32px ${sans}`;
+			ctx.fillText("STAMMTISCH WRAPPED", cx + 7, 560);
+			spacing(4);
+			ctx.fillStyle = HELL;
+			ctx.shadowColor = "rgba(217, 180, 91, .55)";
+			ctx.shadowBlur = 40;
+			ctx.font = `400 230px ${zahl}`;
+			ctx.fillText(String(s.year), cx, 790);
+			ctx.shadowBlur = 0;
+			spacing(0);
+			ctx.fillStyle = CHAMP;
+			ctx.font = `italic 700 54px ${serif}`;
+			ctx.fillText("Die Goldene Halbe", cx, 872);
+
+			// Trenner ─── ◆ ───
+			const trenner = (y) => {
+				const g = ctx.createLinearGradient(110, y, w - 110, y);
+				g.addColorStop(0, "rgba(217, 180, 91, 0)");
+				g.addColorStop(.5, GOLD);
+				g.addColorStop(1, "rgba(217, 180, 91, 0)");
+				ctx.strokeStyle = g;
+				ctx.lineWidth = 1.5;
+				ctx.beginPath(); ctx.moveTo(110, y); ctx.lineTo(w - 110, y); ctx.stroke();
+				raute(cx, y, 9);
+			};
+			trenner(930);
+
+			// Zwei Top-5-Listen wie bei Spotify
+			const fit = (text, maxW, size, weight, family) => {
+				let px = size;
+				ctx.font = `${weight} ${px}px ${family}`;
+				while (ctx.measureText(text).width > maxW && px > 24) {
+					px -= 2;
+					ctx.font = `${weight} ${px}px ${family}`;
+				}
+				let t = text;
+				while (ctx.measureText(t).width > maxW && t.length > 2) t = t.slice(0, -2) + "…";
+				return t;
+			};
+			// rows: { main, sub } – sub (optional) steht klein unter main.
+			const liste = (x, titel, rows) => {
+				ctx.textAlign = "left";
+				spacing(8);
+				ctx.fillStyle = GOLD;
+				ctx.font = `600 25px ${sans}`;
+				ctx.fillText(titel, x, 1010);
+				spacing(0);
+				rows.slice(0, 5).forEach((r, i) => {
+					const y = 1092 + i * 86;
+					ctx.fillStyle = i === 0 ? HELL : GOLD;
+					ctx.font = `400 54px ${zahl}`;
+					ctx.fillText(String(i + 1), x, y);
+					ctx.fillStyle = CHAMP;
+					const t = fit(r.main, 360, i === 0 ? 42 : 38, i === 0 ? 600 : 500, sans);
+					ctx.fillText(t, x + 52, r.sub ? y - 16 : y - 4);
+					if (r.sub) {
+						ctx.fillStyle = SEKT;
+						ctx.fillText(fit(r.sub, 360, 26, 500, sans), x + 54, y + 16);
+					}
+				});
+			};
+			liste(100, "TOP STAMMTISCHLER", (s.topUsers || []).map((u) => ({ main: `${u.name} · ${u.rate}%` })));
+			liste(574, "TOP SERIEN", (s.topStreaks || []).map((st) => ({ main: `${st.name} · ${st.len}×`, sub: st.range })));
+
+			trenner(1490);
+
+			// Kennzahlen 2×2
+			const box = (x, y, label, wert, unter) => {
+				ctx.strokeStyle = "rgba(217, 180, 91, .45)";
+				ctx.lineWidth = 1.5;
+				ctx.strokeRect(x, y, 420, 150);
+				ctx.textAlign = "left";
+				spacing(6);
+				ctx.fillStyle = GOLD;
+				ctx.font = `600 22px ${sans}`;
+				ctx.fillText(label, x + 26, y + 42);
+				spacing(0);
+				ctx.fillStyle = HELL;
+				ctx.font = `400 66px ${zahl}`;
+				ctx.fillText(wert, x + 24, y + 120);
+				const wb = ctx.measureText(wert).width;
+				ctx.fillStyle = SEKT;
+				const t = fit(unter, 400 - wb - 40, 30, 500, sans);
+				ctx.fillText(t, x + 24 + wb + 16, y + 116);
+			};
+			const top = (s.topExcuses || [])[0];
+			box(100, 1530, "ABSAGEN", String(s.absagen || 0), top ? `meist ${top.emoji} ${top.label}` : "");
+			box(560, 1530, "KASSE", `${s.kasse || 0} €`, `≈ ${s.mass || 0} Maß`);
+			box(100, 1696, "DONNERSTAGE", String(s.thursdays), `Ø ${s.avgRate} % da`);
+			box(560, 1696, "BESUCHE", String(s.visits), `${s.users} Leute`);
+			return canvas;
+		}
+
 		document.addEventListener("DOMContentLoaded", () => {
 			window.app = new StammtischWrapped();
 		});
 	</script>
 }
 
-// themeScript setzt Hell/Dunkel vor dem ersten Zeichnen (kein Aufblitzen):
-// gemerkte Wahl, sonst Systemeinstellung – wie im Admin-Portal.
-templ themeScript() {
-	<script>
-		(function () {
-			var KEY = "zumba-wrapped-theme";
-			var root = document.documentElement;
-			function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-			function effective(s) {
-				if (s === "light" || s === "dark") return s;
-				return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-			}
-			function apply(theme) {
-				root.setAttribute("data-theme", theme);
-				document.querySelectorAll(".theme-toggle").forEach(function (el) {
-					el.textContent = theme === "dark" ? "☾" : "☀";
-				});
-			}
-			apply(effective(stored()));
-			document.addEventListener("DOMContentLoaded", function () {
-				apply(effective(stored()));
-				document.addEventListener("click", function (e) {
-					if (!e.target.closest(".theme-toggle")) return;
-					var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-					try { localStorage.setItem(KEY, next); } catch (err) { /* privates Fenster */ }
-					apply(next);
-				});
-				window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", function (e) {
-					if (!stored()) apply(e.matches ? "light" : "dark");
-				});
-			});
-		})();
-	</script>
-}
-
 // Layout ist das Grundgerüst aller Jahrgänge.
 templ Layout(title string, year string) {
 	<!DOCTYPE html>
-	<html lang="de" data-theme="dark">
+	<html lang="de">
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+			<meta name="theme-color" content="#0d0b08"/>
 			<title>{ title }</title>
-			@themeScript()
 			<link rel="preconnect" href="https://fonts.googleapis.com"/>
 			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-			<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"/>
+			<link href="https://fonts.googleapis.com/css2?family=Anton&family=Jost:wght@400;500;600&family=Playfair+Display:ital,wght@0,700;1,400;1,700&display=swap" rel="stylesheet"/>
 			<link rel="stylesheet" href="/static/css/styles.css"/>
 			<link rel="icon" href="/static/img/logo.png"/>
 		</head>
@@ -389,12 +454,16 @@ templ Layout(title string, year string) {
 					<img src="/static/img/logo.png" alt=""/>
 					<span>Stammtisch <b>Wrapped { year }</b></span>
 				</div>
-				<div class="top-actions">
-					<span class="pause-flag">PAUSE</span>
-					<button class="icon-btn theme-toggle" type="button" title="Hell/Dunkel umschalten" aria-label="Hell/Dunkel umschalten">☾</button>
-				</div>
 			</div>
-			<div id="tap-hint">Tippen zum Weiter · links zurück</div>
+			<div class="gala-rahmen" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+			<nav class="story-nav" aria-label="Slides">
+				<button id="nav-prev" class="nav-btn nav-prev is-hidden" type="button" aria-label="Zurück">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg>
+				</button>
+				<button id="nav-next" class="nav-btn nav-next" type="button" aria-label="Weiter">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+				</button>
+			</nav>
 			<div id="slides-container">
 				{ children... }
 			</div>

@@ -159,9 +159,9 @@ Jede Slide hat ein `data-duration` Attribut (in Millisekunden):
 
 ### Gestaltung
 
-Farben, Schriften und Glas-Flächen kommen 1:1 aus dem Admin-Portal (dieselben
-CSS-Variablen), hell und dunkel mit Umschalter (folgt sonst der
-Systemeinstellung, Wahl wird gemerkt). Jede Slide trägt einen Ton
+Gala-Stil des Jahresberichts („Die Goldene Halbe“): Schwarz und Gold, Art-déco-
+Rahmen (`.gala-rahmen`), Goldstrahlen hinter jeder Slide, Playfair Display /
+Anton / Jost (Google Fonts). Ein Nacht-Look, kein Hell/Dunkel. Jede Slide trägt einen Ton
 (`data-tone="blue|cyan|green|amber|red|neutral"`), der Glow, Akzente und
 Zahlenfarbe der Szene bestimmt. Der Go-Code liefert nur semantische Werte
 (`Tone`, `BarTone` = `is-good|is-ok|is-warn|is-bad`, Heatmap-`Level`
@@ -169,8 +169,10 @@ Zahlenfarbe der Szene bestimmt. Der Go-Code liefert nur semantische Werte
 Auftritte über `delay-0 … delay-3000` (50-ms-Schritte). Design-Kontext:
 `.impeccable.md` im Repo-Root.
 
-Bedienung wie bei Stories: Tippen rechts = weiter, links = zurück, Wischen,
-Halten = Pause, Esc = Pause an/aus.
+Bedienung ohne Autoplay: der hüpfende Goldpfeil unten = weiter, der kleine
+Pfeil darüber = zurück; Tippen rechts/links, waagerecht Wischen und die
+Pfeiltasten gehen auch. Der Wechsel läuft senkrecht (weiter: neue Slide von
+oben, alte sinkt nach unten weg; zurück umgekehrt).
 
 ## Mock-Daten
 

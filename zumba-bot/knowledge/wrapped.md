@@ -20,22 +20,26 @@ ersetzt es nicht) — nur der Zeitraum ist geteilt.
 
 ## Bedienung (Story-Mechanik)
 
-- Slides laufen automatisch weiter (pro Slide eigene Anzeigedauer),
-  Fortschritt oben als ein Segment je Slide (wie Instagram-Stories).
-- Tippen rechts = weiter, **links = zurück**, Swipe = vor/zurück,
-  Pfeiltasten am Desktop, Esc = Pause an/aus.
-- **Gedrückt halten = Pause** (wie Instagram-Stories), Loslassen läuft
-  weiter; ein Hold zählt nicht als Weiter-Tipp.
+- **Kein Autoplay** (seit 12/2026): jede Slide bleibt stehen, bis man
+  weiterschaltet. Unten hüpft ein goldener Pfeil nach unten = weiter,
+  darüber ein kleiner Pfeil nach oben = zurück (auf der ersten bzw. letzten
+  Slide ausgeblendet). Fortschritt oben als ein Segment je Slide.
+- Der Seitenwechsel läuft senkrecht wie der Pfeil: weiter = die alte Slide
+  sinkt nach unten weg, die neue kommt von oben; zurück umgekehrt. Auch die
+  Inhalte einer Slide kommen von oben herein.
+- Außerdem: Tippen rechts = weiter, **links = zurück**, waagerecht wischen
+  (senkrecht scrollt lange Slides), Pfeiltasten am Desktop.
 - Reduzierte Bewegung des Betriebssystems wird respektiert (Animationen aus).
-- **Hell/Dunkel** wie im Admin-Portal: folgt der Systemeinstellung, Umschalter
-  oben rechts, die Wahl wird gemerkt.
 
 ## Gestaltung
 
-Seit 10/2026 im Look des Admin-Portals (gleiche Farben, Schriften,
-Glas-Flächen), aber als Show inszeniert: große Zahlen, gestaffelte Auftritte,
-Konfetti im Finale. Jedes Kapitel hat einen Farbton – Rangliste und Awards
-Gold, Serien heiß/kalt, Ausreden Blau, Donnerstage Grün, Strafen Rot.
+Seit 12/2026 im **Gala-Stil des Jahresberichts** („Die Goldene Halbe“):
+Schwarz und Gold, Art-déco-Rahmen mit Rauten um die ganze Story, feine
+Goldstrahlen hinter jeder Slide, Playfair Display für Titel, Anton für Zahlen,
+Jost für Text. Ein Nacht-Look ohne Hell/Dunkel-Umschalter. Inszeniert als Show:
+große Zahlen, gestaffelte Auftritte, Goldregen im Finale. Die Kapitel tragen
+Töne aus der Gala-Palette – Gold, Hellgold, Saphir (kühl, „weg“), Smaragd,
+Rubin, Sekt.
 
 **Plätze wie im Sport:** Gleichplatzierte teilen sich den Platz, danach
 entfallen Plätze (1, 2, 2, **4**) – in der Rangliste (gleiche Quote und gleich
@@ -43,7 +47,7 @@ viele Anwesenheiten), bei den Donnerstagen (gleich viele am Tisch) und bei den
 Top-Zahlern der Strafenkasse (gleicher Betrag). Dieselbe Regel wie in Bot und
 Admin-UI.
 
-## Die Slides (Stand 08/2026, 25 Stück)
+## Die Slides (Stand 12/2026, 30 Stück)
 
 1. **Intro** — Titel
 2. **Jahreszahlen** — Donnerstage, Mitglieder, Zusagen, Absagen, Ø-Quote
@@ -52,6 +56,9 @@ Admin-UI.
    Fünfergruppen (Plätze wie im Sport), mit Titel (z. B. „Stammtisch-König", „Der Spontane"),
    FunFact und Spruch pro Person
 4. **Streaks** — Top 3 längste Anwesenheits- und Absage-Serien, mit Zeitraum
+   **Serien-Zeitstrahl** — je Mitglied die längste Serie (Gold) und die
+   längste Pause (Rubin) als Balken auf einer gemeinsamen Jahresachse mit
+   Monatsmarken, dazu Länge und Zeitraum
 5. **Ausreden nach Kategorie** — Balkenstatistik (Arbeit, Familie,
    Gesundheit, Müdigkeit, Wetter, Freizeit, Kreativ, Keine Lust)
 6. **Kreativste Ausreden** — die besten Original-Nachrichten, plus
@@ -66,14 +73,21 @@ Admin-UI.
     Anwesenden, mit Datum
 11. **Volle Hütte** — wie oft waren ALLE da (mit Datumsliste; Empty-State,
     falls nie)
-12. **Dynamische Duos** — 🤜🤛 Unzertrennliche (meiste gemeinsame
-    Anwesenheiten), 👯 Absage-Zwillinge (meiste gemeinsame Fehltage),
+12. **Die Unzertrennlichen** (eigene Slide) — die fünf Paare, die am
+    häufigsten gemeinsam am Tisch saßen, mit Anteil an den Donnerstagen, an
+    denen beide schon dabei sein konnten
+    **Dynamische Duos** — 👯 Absage-Zwillinge (meiste gemeinsame Fehltage),
     🔄 Wachablösung (viele Absagen, nie am selben Tag), 🏓 Ping-Pong-Duo
     (längste strikte Wechsel-Serie)
 13. **Verdächtige Duos („Ermittlungsakte")** — 🧲 Magnet & Schreck (B fehlt
     auffällig oft, wenn A da ist), 🕵️ Alibi-Duo (gleicher Tag, gleiche
     Ausreden-Kategorie), 📋 Copy-Paste-Duo (wortgleiche Ausrede zweier
     Personen), ☠️ Todesduo (fehlen beide, bricht der Abend messbar ein)
+    **Wer zieht wen mit?** — je Mitglied: wie viele andere im Schnitt am
+    Tisch saßen, wenn es da war, gegen die Donnerstage, an denen es fehlte
+    (ab Eintritt, je mindestens 3). Die Balken zeigen den Abstand zum
+    Schnitt aller – in Ferienwochen fehlen viele gemeinsam, das rohe Plus
+    ist deshalb fast immer positiv.
 14. **Einsatz-Typen** — 🏛️ Dreamteam (bestes Trio), 🦸 Retter in der Not
     (kommt bei leerer Bude), 🐑 Mitläufer (kommt nur bei voller)
 15. **KI-Zusammenfassung** — einer von drei vorformulierten Jahres-Absätzen
@@ -83,6 +97,9 @@ Admin-UI.
     abgesagt?")
 18. **Strafenkasse** (Intro + Slide) — Kassenstand mit Zähler,
     Maß-Umrechnung (5 €/Maß), Top-3-Zahler mit Einzelstrafen und Zeiträumen
+    **Kassensturz** — Strafen plus Nachzahlung des Beitrags
+    (`shared/beitrag`, wie im Jahresbericht: (gefehlt − da) × 2 €) als
+    Gesamtsumme in € und Maß, Anteil der Strafen, die fünf größten Beiträge
 19. **Awards** (Intro + zwei Slides) — erst die **Schmähpreise**, dann die
     **Ehrenpreise**. Jede Karte zeigt Gewinner *und* Wert („14 Donnerstage
     am Stück da", „50 € · 10 Maß"); bei Gleichstand teilen sich alle den
@@ -101,9 +118,13 @@ Admin-UI.
     - Halbjahresvergleich zählt nur Donnerstage ab Eintritt und braucht je
       Halbjahr mindestens 4 – ein Späteinsteiger stürzt nicht ab, weil er
       im ersten Halbjahr noch gar nicht dabei war.
-20. **Finale** — Konfetti + **„Als Bild teilen"**: rendert die Kernzahlen
-    als Bild für die WhatsApp-Gruppe (am Handy direkt über den
-    System-Share-Dialog, am Desktop als Download)
+20. **Finale** — Goldregen + **„Als Bild teilen"**: ein Hochformat-Bild
+    (1080×1920, für Status/Story) im Gala-Stil, aufgebaut wie Spotify
+    Wrapped: Top 5 Stammtischler (mit Quote) und Top 5 Serien (längste
+    Anwesenheits-Serie je Mitglied, mit Zeitraum) nebeneinander, darunter
+    Absagen mit der häufigsten Ausrede, Kasse (Strafen + Nachzahlung),
+    Donnerstage mit Ø-Quote und Besuche. Am Handy über den
+    System-Share-Dialog, am Desktop als Download.
 
 ## Signal-Gates statt erfundener Stories
 
