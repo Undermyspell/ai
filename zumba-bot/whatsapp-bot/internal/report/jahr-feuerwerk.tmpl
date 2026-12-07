@@ -88,7 +88,6 @@
     border-radius: 999px;
     padding: 5px 14px;
   }
-  .badge.zwischen { color: var(--rose); border-color: rgba(247, 161, 184, .55); }
   .emblem {
     position: absolute; left: 50%; top: 150px;
     width: 118px; height: 118px;
@@ -224,7 +223,7 @@
   <div class="burst" style="left: 71%; top: 206px; width: 96px; height: 96px; --c: #FCD34D; opacity: .5; --dreh: 5deg"><i class="strahlen"></i><i class="funken"></i></div>
   <div class="burst" style="left: 50%; top: 150px; width: 340px; height: 340px; --c: #F59E0B; --c2: #FEF3C7"><i class="strahlen"></i><i class="funken"></i></div>
   <img class="emblem" src="{{.Logo}}" alt="Stammtisch Zumba">
-  {{if .Zwischenstand}}<div class="badge zwischen">Zwischenstand · Abschluss am {{.Termin}}</div>{{else}}<div class="badge">🎆 Automatischer Jahresbericht</div>{{end}}
+  <div class="badge">🎆 Automatischer Jahresbericht</div>
   <div class="titel">
     <div class="eyebrow">Weihnachtsfeier → Weihnachtsfeier</div>
     <h1 class="anton">JAHRESBERICHT <span class="jahr">{{.Year}}</span></h1>
@@ -262,10 +261,10 @@
   {{end}}
 
   <div class="abschnitt"><div class="linie"></div><div class="kopf anton">💶 NACHZAHLUNG</div><div class="linie"></div></div>
-  <p class="regel"><b>{{.Beitrag}} € je verpasstem Stammtisch</b> – nur wer öfter gefehlt hat als da war.</p>
+  <p class="regel"><b>{{.Beitrag}} € je Absage über den Anwesenheiten</b> – gezahlt wird nur der Überhang (gefehlt − da).</p>
   {{if .Nachzahler}}
     {{range .Nachzahler}}
-    <div class="posten"><span class="pname">{{.Name}}</span><span class="grund">{{.Away}}x gefehlt · {{.Attendance}}x da</span><span class="betrag anton">{{.Nachzahlung}} €</span></div>
+    <div class="posten"><span class="pname">{{.Name}}</span><span class="grund">{{.Away}}x gefehlt · {{.Attendance}}x da · {{.Ueberhang}} zu viel</span><span class="betrag anton">{{.Nachzahlung}} €</span></div>
     {{end}}
     <div class="summe"><span>Für die Kasse</span><span class="betrag anton">{{.NachzahlSumme}} €</span></div>
   {{else}}

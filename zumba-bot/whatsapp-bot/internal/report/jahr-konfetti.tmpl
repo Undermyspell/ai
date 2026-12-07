@@ -67,7 +67,6 @@
     font-size: 13px; font-weight: 700; letter-spacing: .04em;
     padding: 6px 14px; border-radius: 999px;
   }
-  .sticker.zwischen { background: var(--pink); color: var(--karte); }
 
   .inhalt { padding: 6px 38px 30px; }
 
@@ -182,7 +181,7 @@
     <path d="M-10 300 C 40 270, 80 330, 130 300 S 210 280, 250 320" stroke="#7b5cff" stroke-width="5"/>
     <path d="M470 330 C 500 300, 540 340, 580 310 S 650 290, 730 320" stroke="#ffc93c" stroke-width="5"/>
   </svg>
-  {{if .Zwischenstand}}<div class="sticker zwischen">Zwischenstand · gefeiert wird am {{.Termin}}</div>{{else}}<div class="sticker">🎆 Automatischer Jahresbericht</div>{{end}}
+  <div class="sticker">🎆 Automatischer Jahresbericht</div>
   <div class="kopf">
     <div class="emblem-ring"><img src="{{.Logo}}" alt="Stammtisch Zumba"></div>
     <div>
@@ -227,10 +226,10 @@
 
   <div class="zettel hand">
     <h2>Kassensturz!</h2>
-    <div class="regel">{{.Beitrag}} € je verpasstem Stammtisch – aber nur, wer öfter weg als da war:</div>
+    <div class="regel">{{.Beitrag}} € für jede Absage mehr als Anwesenheiten:</div>
     {{if .Nachzahler}}
       {{range .Nachzahler}}
-      <div class="posten"><span>{{.Name}} <span class="klein">({{.Away}}x weg, {{.Attendance}}x da)</span></span><span class="punkte"></span><span>{{.Nachzahlung}} €</span></div>
+      <div class="posten"><span>{{.Name}} <span class="klein">({{.Away}}x weg, {{.Attendance}}x da → {{.Ueberhang}} zu viel)</span></span><span class="punkte"></span><span>{{.Nachzahlung}} €</span></div>
       {{end}}
       <div class="summe"><span>= für die Kasse</span><span class="betrag">{{.NachzahlSumme}} €</span></div>
     {{else}}

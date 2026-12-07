@@ -77,7 +77,6 @@
     background: var(--tinte); color: var(--gelb);
     padding: 4px 12px;
   }
-  .hinweis.zwischen { background: var(--gelb); color: var(--tinte); }
 
   /* ── Abschuss: je Mitglied eine Rakete, Steighöhe = Quote ──────────── */
   .abschuss {
@@ -230,7 +229,7 @@
     </div>
     <div class="stern"><span class="n anton">{{.Total}}</span><span class="t">SCHUSS</span></div>
   </header>
-  {{if .Zwischenstand}}<div class="hinweis zwischen">Zwischenstand · Abschluss am {{.Termin}}</div>{{else}}<div class="hinweis">🎆 Automatischer Jahresbericht · Nur für den Stammtisch</div>{{end}}
+  <div class="hinweis">🎆 Automatischer Jahresbericht · Nur für den Stammtisch</div>
 
   {{if .Users}}
   <div class="abschuss">
@@ -272,10 +271,10 @@
     <div class="warnband"></div>
     <div class="innen">
       <h2 class="anton">⚠ ACHTUNG · NACHZAHLUNG</h2>
-      <p class="regel">Blindgänger zahlen nach: {{.Beitrag}} € je verpasstem Stammtisch – nur wer öfter gefehlt hat als da war.</p>
+      <p class="regel">Blindgänger zahlen nach: {{.Beitrag}} € je Absage über den Anwesenheiten (gefehlt − da).</p>
       {{if .Nachzahler}}
         {{range .Nachzahler}}
-        <div class="posten"><span class="nm">{{.Name}}</span><span class="grund">{{.Away}}x gefehlt · {{.Attendance}}x da</span><span class="betrag anton">{{.Nachzahlung}} €</span></div>
+        <div class="posten"><span class="nm">{{.Name}}</span><span class="grund">{{.Away}}x gefehlt · {{.Attendance}}x da · {{.Ueberhang}} zu viel</span><span class="betrag anton">{{.Nachzahlung}} €</span></div>
         {{end}}
         <div class="summe"><span>Für die Kasse</span><span class="betrag anton">{{.NachzahlSumme}} €</span></div>
       {{else}}

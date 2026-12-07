@@ -59,8 +59,8 @@ var botTestNow = time.Now
 
 // jahrOptionen sind die Stammtischjahre für das Szenario „Jahresbericht"
 // (Reihenfolge wie ListSeasons, neuestes zuerst). Vorgewählt ist das jüngste
-// Jahr, dessen letzter Donnerstag schon war – sein Bericht ist der
-// interessanteste Test; gibt es keines, das neueste.
+// Jahr, dessen letzter Donnerstag schon war – es hat die meisten Daten; gibt
+// es keines, das neueste. Gerechnet wird immer mit den Daten bis heute.
 func jahrOptionen(seasons []store.Season, now time.Time) ([]bottest.JahrOption, string) {
 	heute := timeutil.StartOfDay(now)
 	var (
@@ -68,13 +68,10 @@ func jahrOptionen(seasons []store.Season, now time.Time) ([]bottest.JahrOption, 
 		def string
 	)
 	for _, sn := range seasons {
-		lt := sn.LastThursday()
-		text := sn.Label + " · Abschluss " + lt.Format("02.01.2006")
-		if tagVor(heute, lt) {
-			text = sn.Label + " · Zwischenstand (Abschluss " + lt.Format("02.01.2006") + ")"
-		} else if def == "" {
+		if def == "" && !tagVor(heute, sn.LastThursday()) {
 			def = sn.Label
 		}
+		text := sn.Label + " · " + sn.Start.Format("02.01.2006") + " – " + sn.End.Format("02.01.2006")
 		out = append(out, bottest.JahrOption{Label: sn.Label, Text: text})
 	}
 	if def == "" && len(out) > 0 {

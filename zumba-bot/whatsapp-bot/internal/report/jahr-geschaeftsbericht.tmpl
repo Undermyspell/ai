@@ -63,7 +63,6 @@
     color: var(--gold-hell); border: 1px solid rgba(233, 207, 116, .55);
     padding: 3px 10px;
   }
-  .stempel.zwischen { color: #ffb4a3; border-color: rgba(255, 180, 163, .6); }
   .titel { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 26px; }
   h1 { font-size: 66px; font-weight: 800; line-height: .9; letter-spacing: .01em; text-transform: uppercase; }
   .titel .jahr { font-size: 128px; font-weight: 800; line-height: .78; color: var(--gold); }
@@ -139,7 +138,7 @@
   .pflicht { border: 1.5px solid var(--navy); padding: 14px 16px 12px; background: var(--blatt); }
   .pflicht .satz { font-family: "Noto Serif", serif; font-size: 14px; line-height: 1.5; color: #2a3550; margin-bottom: 8px; }
   .pflicht .satz b { font-family: "Noto Sans", sans-serif; }
-  .posten { display: grid; grid-template-columns: 1fr 120px 96px; gap: 10px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--linie); }
+  .posten { display: grid; grid-template-columns: 1fr 190px 96px; gap: 10px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--linie); }
   .posten .nm { font-size: 18px; font-weight: 600; }
   .posten .r { text-align: right; font-size: 13px; color: var(--grau); }
   .posten .betrag { text-align: right; font-size: 15px; font-weight: 700; color: var(--rot); }
@@ -175,7 +174,7 @@
       <div class="sub bc">Weihnachtsfeier → Weihnachtsfeier</div>
     </div>
     <div class="rechts">
-      {{if .Zwischenstand}}<span class="stempel bc zwischen">Vorläufige Zahlen · Abschluss {{.Termin}}</span>{{else}}<span class="stempel bc">🎆 Automatischer Jahresbericht</span>{{end}}
+      <span class="stempel bc">🎆 Automatischer Jahresbericht</span>
     </div>
   </div>
   <div class="titel">
@@ -246,10 +245,10 @@
   <section>
     <h2 class="bc"><span class="nr">04</span>Nachschusspflicht</h2>
     <div class="pflicht">
-      <p class="satz"><b>§ 2 Stammtischsatzung:</b> Je versäumtem Stammtisch sind {{.Beitrag}},00 € nachzuschießen – fällig nur, wenn ein Anteilseigner öfter gefehlt hat, als er da war.</p>
+      <p class="satz"><b>§ 2 Stammtischsatzung:</b> Für jede Absage über den Anwesenheiten sind {{.Beitrag}},00 € nachzuschießen – maßgeblich ist allein der Überhang (Absagen − Anwesenheiten).</p>
       {{if .Nachzahler}}
         {{range .Nachzahler}}
-        <div class="posten"><span class="nm bc">{{.Name}}</span><span class="r mono">{{.Away}} weg · {{.Attendance}} da</span><span class="betrag mono">{{.Nachzahlung}},00 €</span></div>
+        <div class="posten"><span class="nm bc">{{.Name}}</span><span class="r mono">{{.Away}} weg · {{.Attendance}} da · +{{.Ueberhang}}</span><span class="betrag mono">{{.Nachzahlung}},00 €</span></div>
         {{end}}
         <div class="summe"><span class="t bc">Summe Nachschüsse</span><span class="betrag mono">{{.NachzahlSumme}},00 €</span></div>
       {{else}}

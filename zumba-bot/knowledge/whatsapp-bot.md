@@ -92,11 +92,12 @@ Inhalt:
 4. STRAFEN-Block wie im Wochenreport
 5. Footer
 
-**Nachzahlung:** Jeder Stammtisch kostet 2 €. Wer an einem Stammtisch fehlt,
-zahlt dessen 2 € am Jahresende nach – aber nur, wer im Stammtischjahr
-**öfter gefehlt hat, als er da war** (Gleichstand: nichts). Betrag = Absagen
-× 2 €; Absagen und Anwesenheiten wie in der Rangliste (ab dem Startdatum,
-ohne Sperrtage). Die Regel lebt einmal in `shared/beitrag`.
+**Nachzahlung:** Jeder Stammtisch kostet 2 €. Nachzahlen muss nur, wer im
+Stammtischjahr **öfter gefehlt hat, als er da war** – und zwar 2 € je Absage
+über den Anwesenheiten, also **(gefehlt − da) × 2 €** (23 da, 25 gefehlt →
+2 × 2 € = 4 €; Gleichstand: nichts). Absagen und Anwesenheiten wie in der
+Rangliste (ab dem Startdatum, ohne Sperrtage). Die Regel lebt einmal in
+`shared/beitrag`.
 
 **Format:** Standard ist das **Bild**, auch wenn der Wochenreport als Text
 läuft; ohne Renderer oder bei einem Render-/Versandfehler geht er als Text
@@ -118,8 +119,8 @@ mit Emblem und Zumba-Bot im Fuß:
 nur ein Testweg: ohne Parameter Dry-Run, `?preview=true[&previewTarget=group]`
 an die Vorschau-Nummer bzw. Testgruppe – nie an die Stammtisch-Gruppe, und
 geschrieben wird nichts. `?date=` wählt Stichtag und damit das
-Stammtischjahr (höchstens heute; vor dem letzten Donnerstag ist es ein
-**Zwischenstand**, die Karte sagt das dazu), `?format=image|text` und
+Stammtischjahr (höchstens heute – gerechnet wird mit den Daten bis dahin,
+der Bericht lässt sich also jederzeit testen), `?format=image|text` und
 `?cardStyle=` überschreiben die Einstellung. Auch „Wochenreport testen" mit
 dem letzten Donnerstag als Stichtag zeigt den Jahresbericht – so, wie er
 dann rausginge.

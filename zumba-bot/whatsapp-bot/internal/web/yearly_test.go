@@ -26,7 +26,7 @@ var (
 	vorletzterDonnerstag = time.Date(2026, 11, 19, 21, 0, 0, 0, time.UTC)
 )
 
-// Börni fehlte öfter als er da war: 2 € je Absage.
+// Börni fehlte öfter als er da war: 3 Absagen zu viel → 6 €.
 var jahresStats = []store.Stat{
 	{Name: "Anna", Attendance: 40, Away: 3, Percent: 93.02, Streak: 6},
 	{Name: "Börni", Attendance: 20, Away: 23, Percent: 46.51, Streak: -2},
@@ -75,7 +75,7 @@ func TestWeeklyAmLetztenDonnerstagSendetJahresbericht(t *testing.T) {
 	if !snd.imageCalled || snd.imageNumber != testGroup || !strings.Contains(snd.imageCaption, "Jahresbericht 2026") {
 		t.Errorf("Bild an Gruppe erwartet: %+v", snd)
 	}
-	if !strings.Contains(r.html, "JAHRESBERICHT") || !strings.Contains(r.html, "46 €") {
+	if !strings.Contains(r.html, "JAHRESBERICHT") || !strings.Contains(r.html, "3 zu viel") {
 		t.Error("gerendert wurde nicht die Jahresbericht-Karte mit Nachzahlung")
 	}
 	if len(cs.advanced) != 0 {
@@ -84,7 +84,7 @@ func TestWeeklyAmLetztenDonnerstagSendetJahresbericht(t *testing.T) {
 	if len(st.autoStrafen) != 1 {
 		t.Errorf("echter Lauf muss Strafen-Marker festhalten: %v", st.autoStrafen)
 	}
-	if !strings.Contains(out.Message, "*Börni* – 46 €") {
+	if !strings.Contains(out.Message, "*Börni* – 6 € (23x gefehlt, 20x da → 3 zu viel)") {
 		t.Errorf("Text ohne Nachzahlung:\n%s", out.Message)
 	}
 }
@@ -186,7 +186,7 @@ func TestYearlyEndpointVorschau(t *testing.T) {
 	}
 }
 
-// Ein Stichtag nach heute rechnet bis heute (Zwischenstand), keine
+// Ein Stichtag nach heute rechnet mit den Daten bis heute, keine
 // zukünftigen Donnerstage.
 func TestYearlyEndpointZukunftWirdHeute(t *testing.T) {
 	heute := time.Date(2026, 10, 8, 12, 0, 0, 0, time.UTC)
@@ -198,8 +198,8 @@ func TestYearlyEndpointZukunftWirdHeute(t *testing.T) {
 	if got := st.statsAsOf.Format("2006-01-02"); got != "2026-10-08" {
 		t.Errorf("Stichtag = %s, will heute", got)
 	}
-	if !strings.Contains(out.Message, "Zwischenstand vom 08.10.2026") {
-		t.Errorf("Zwischenstand fehlt:\n%s", out.Message)
+	if out.Date != "2026-10-08" || !strings.Contains(out.Message, "JAHRESBERICHT 2026") {
+		t.Errorf("Outcome: date %s\n%s", out.Date, out.Message)
 	}
 	if code, _, _ := postJSON(t, s, "/yearly-report?date=26.11.2026"); code != http.StatusBadRequest {
 		t.Errorf("ungültiges Datum: code %d", code)

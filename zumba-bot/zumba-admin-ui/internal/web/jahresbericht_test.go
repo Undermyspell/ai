@@ -138,8 +138,8 @@ func TestBotTestSeiteHatDasJahresberichtSzenario(t *testing.T) {
 	body := getBody(t, jahresSpy(), "/bot-test?szenario=jahresbericht")
 	for _, want := range []string{
 		`id="sz-jahresbericht"`, `data-for="jahresbericht"`, `name="jahrStyle"`, `value="raketen"`,
-		`<option value="2026" selected>2026 · Abschluss 26.11.2026</option>`,
-		"2027 · Zwischenstand (Abschluss 25.11.2027)",
+		`<option value="2026" selected>2026 · 01.12.2025 – 30.11.2026</option>`,
+		`<option value="2027">2027 · 01.12.2026 – 30.11.2027</option>`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("Seite enthält %q nicht", want)

@@ -22,8 +22,8 @@ import (
 // kommt er statt des Wochenreports – als Bild-Karte in einem der festlichen
 // Jahres-Designs (Katalog shared/cards, YearlyCatalog) oder als Text. Er zeigt
 // die Abschlusstabelle mit allen Infos je Mitglied, die Nachzahlung des
-// Stammtisch-Beitrags (shared/beitrag: 2 € je Absage, nur wer öfter gefehlt
-// hat als er da war) und die Strafen.
+// Stammtisch-Beitrags (shared/beitrag: 2 € je Absage über den Anwesenheiten,
+// also (gefehlt − da) × 2 €) und die Strafen.
 
 //go:embed jahr-feuerwerk.tmpl
 var jahrFeuerwerkSrc string
@@ -72,7 +72,9 @@ type yearlyUser struct {
 	NameLang   bool // mehr als 10 Zeichen
 
 	// Nachzahlung des Beitrags in Euro (0 = nichts); Zahlt = Nachzahlung > 0.
+	// Ueberhang = Absagen über den Anwesenheiten, für die gezahlt wird.
 	Nachzahlung int
+	Ueberhang   int
 	Zahlt       bool
 
 	// Raketenbatterie: X = Startplatz in Prozent der Breite, Hoehe =
@@ -95,13 +97,7 @@ type konfettiStueck struct {
 type yearlyData struct {
 	Year     string // "2026"
 	Zeitraum string // "01.12.2025 – 30.11.2026"
-	Datum    string // "26.11.2026"
-
-	// Zwischenstand: der Bericht wurde vor dem letzten Donnerstag erstellt
-	// (Bot-Test im laufenden Jahr) – die Karte sagt das dazu.
-	Zwischenstand bool
-	// Termin ist der letzte Donnerstag des Jahres ("26.11.2026").
-	Termin string
+	Datum    string // Stichtag "26.11.2026" (im Bot-Test: höchstens heute)
 
 	Total       int // Stammtische
 	Mitglieder  int
@@ -142,8 +138,9 @@ type yearlyData struct {
 }
 
 // BuildYearlyCardHTML baut die Karte des Jahresberichts im gewählten Design
-// (unbekannt/leer → cards.YearlyDefault). asOf ist der Stichtag (am letzten
-// Donnerstag des Jahres der Abschluss, sonst ein Zwischenstand).
+// (unbekannt/leer → cards.YearlyDefault). asOf ist der Stichtag: live der
+// letzte Donnerstag des Jahres, im Bot-Test höchstens heute – gerechnet wird
+// mit den Daten bis dahin.
 func BuildYearlyCardHTML(style string, season store.Season, rows []store.Stat, entries []penalty.Entry, asOf time.Time) (string, error) {
 	styles := YearlyCardStyles()
 	style = cards.YearlyStyle(style)
@@ -182,9 +179,6 @@ func yearlyBase(season store.Season, rows []store.Stat, asOf time.Time) yearlyDa
 	}
 	if !season.Start.IsZero() && !season.End.IsZero() {
 		data.Zeitraum = season.Start.Format("02.01.2006") + " – " + season.End.Format("02.01.2006")
-		letzter := season.LastThursday()
-		data.Termin = fmtDateLong(letzter)
-		data.Zwischenstand = dateOnly(asOf).Before(letzter)
 	}
 	if len(rows) == 0 {
 		return data
@@ -230,6 +224,7 @@ func yearlyBase(season store.Season, rows []store.Stat, asOf time.Time) yearlyDa
 			NameLang:  utf8.RuneCountInString(u.Name) > 10,
 
 			Nachzahlung: nach,
+			Ueberhang:   beitrag.Ueberhang(u.Attendance, u.Away),
 			Zahlt:       nach > 0,
 			X:           raketenX(i, n),
 			Hoehe:       math.Max(6, u.Percent),
@@ -305,9 +300,6 @@ func BuildYearly(season store.Season, rows []store.Stat, strafenBlock string, as
 	b.WriteString(YearlyNote)
 	b.WriteString(fmt.Sprintf("🎆 *JAHRESBERICHT %s* 🎆\n", d.Year))
 	b.WriteString(fmt.Sprintf("_Weihnachtsfeier → Weihnachtsfeier · %s_\n", d.Zeitraum))
-	if d.Zwischenstand {
-		b.WriteString(fmt.Sprintf("_Zwischenstand vom %s – der Abschluss kommt am %s_\n", d.Datum, d.Termin))
-	}
 	if len(d.Users) == 0 {
 		b.WriteString("\n_Keine Daten._")
 		b.WriteString("\n\n🤖🍺 *Automatisch erstellt vom Zumba-Bot*")
@@ -354,13 +346,13 @@ func BuildYearly(season store.Season, rows []store.Stat, strafenBlock string, as
 func NachzahlungBlock(d yearlyData) string {
 	var b strings.Builder
 	b.WriteString("── 💶 *NACHZAHLUNG* ──\n")
-	b.WriteString(fmt.Sprintf("_%d € je verpasstem Stammtisch – nur wer öfter gefehlt hat als da war_\n", d.Beitrag))
+	b.WriteString(fmt.Sprintf("_%d € je Absage über den Anwesenheiten (gefehlt − da)_\n", d.Beitrag))
 	if len(d.Nachzahler) == 0 {
 		b.WriteString("\n_Niemand muss nachzahlen_ 🎉")
 		return b.String()
 	}
 	for _, u := range d.Nachzahler {
-		b.WriteString(fmt.Sprintf("\n💶 *%s* – %d € (%dx gefehlt, %dx da)", u.Name, u.Nachzahlung, u.Away, u.Attendance))
+		b.WriteString(fmt.Sprintf("\n💶 *%s* – %d € (%dx gefehlt, %dx da → %d zu viel)", u.Name, u.Nachzahlung, u.Away, u.Attendance, u.Ueberhang))
 	}
 	b.WriteString(fmt.Sprintf("\n\n*Summe:* %d € für die Kasse", d.NachzahlSumme))
 	return b.String()
@@ -368,8 +360,3 @@ func NachzahlungBlock(d yearlyData) string {
 
 // fmtDateLong rendert "26.11.2026".
 func fmtDateLong(t time.Time) string { return t.Format("02.01.2006") }
-
-func dateOnly(t time.Time) time.Time {
-	y, m, d := t.Date()
-	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
-}

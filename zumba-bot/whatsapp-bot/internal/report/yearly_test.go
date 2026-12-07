@@ -40,10 +40,10 @@ func TestBuildYearlyText(t *testing.T) {
 		"📊 *43* Stammtische",
 		"🥇 *Anna* ▰▰▰▰▰▰ 41-2 (95.35%) ❤️‍🔥+12",
 		"── 💶 *NACHZAHLUNG* ──",
-		"2 € je verpasstem Stammtisch",
-		"💶 *Nele* – 62 € (31x gefehlt, 12x da)",
-		"💶 *Maximilian-Josef* – 46 € (23x gefehlt, 20x da)",
-		"*Summe:* 108 € für die Kasse",
+		"2 € je Absage über den Anwesenheiten (gefehlt − da)",
+		"💶 *Nele* – 38 € (31x gefehlt, 12x da → 19 zu viel)",
+		"💶 *Maximilian-Josef* – 6 € (23x gefehlt, 20x da → 3 zu viel)",
+		"*Summe:* 44 € für die Kasse",
 		"⚠️ *Nele* – 45€ (9x in Folge gefehlt)",
 		"🤖🍺 *Automatisch erstellt vom Zumba-Bot*",
 	} {
@@ -57,19 +57,21 @@ func TestBuildYearlyText(t *testing.T) {
 		}
 	}
 	// Höchster Betrag zuerst.
-	if strings.Index(text, "*Nele* – 62") > strings.Index(text, "*Maximilian-Josef* – 46") {
+	if strings.Index(text, "*Nele* – 38") > strings.Index(text, "*Maximilian-Josef* – 6") {
 		t.Error("Nachzahler nicht nach Betrag sortiert")
 	}
 }
 
-func TestBuildYearlyNiemandZahltUndZwischenstand(t *testing.T) {
+// Mitten im Jahr (Bot-Test) ist es derselbe Bericht mit den Daten bis zum
+// Stichtag – ohne eigenen Hinweis.
+func TestBuildYearlyNiemandZahltUndMittenImJahr(t *testing.T) {
 	rows := []store.Stat{{Name: "Anna", Attendance: 30, Away: 1, Percent: 96.77, Streak: 3}}
 	text := BuildYearly(jahr2026, rows, "", time.Date(2026, 7, 2, 0, 0, 0, 0, time.UTC))
 	if !strings.Contains(text, "_Niemand muss nachzahlen_ 🎉") {
 		t.Errorf("Niemand-Zeile fehlt:\n%s", text)
 	}
-	if !strings.Contains(text, "Zwischenstand vom 02.07.2026 – der Abschluss kommt am 26.11.2026") {
-		t.Errorf("Zwischenstand fehlt:\n%s", text)
+	if !strings.Contains(text, "🎆 *JAHRESBERICHT 2026* 🎆") || strings.Contains(text, "Zwischenstand") {
+		t.Errorf("Kopf mitten im Jahr:\n%s", text)
 	}
 	if leer := BuildYearly(jahr2026, nil, "", abschluss); !strings.Contains(leer, "_Keine Daten._") {
 		t.Errorf("Leer-Text:\n%s", leer)
@@ -94,14 +96,21 @@ func TestAlleJahresDesignsZeigenAlles(t *testing.T) {
 				}
 			}
 		}
-		// Nachzahlung je Mitglied (der Geschäftsbericht schreibt "62,00 €").
-		for _, betrag := range []string{"62", "46"} {
-			if !strings.Contains(html, betrag+" €") && !strings.Contains(html, betrag+",00 €") {
+		// Nachzahlung je Mitglied nur für den Überhang (Nele 19 zu viel →
+		// 38 €, Maximilian-Josef 3 → 6 €); der Geschäftsbericht schreibt
+		// "38,00 €".
+		for _, betrag := range []string{"38", "6"} {
+			if !strings.Contains(html, ">"+betrag+" €") && !strings.Contains(html, " "+betrag+" €") && !strings.Contains(html, ">"+betrag+",00 €") {
 				t.Errorf("%s: Nachzahlung %s € fehlt", s.ID, betrag)
 			}
 		}
+		for _, verboten := range []string{">62 €", ">46 €", ">62,00 €"} {
+			if strings.Contains(html, verboten) {
+				t.Errorf("%s: alte Rechnung (alle Absagen) %q", s.ID, verboten)
+			}
+		}
 		for _, want := range []string{
-			"2026", "108", // Jahr, Summe der Nachzahlungen
+			"2026", "44", "19", // Jahr, Summe der Nachzahlungen, Überhang
 			"12", "9", // Serien mit Zahl
 			"45", "9x in Folge gefehlt", // Strafe
 			"data:image/png;base64,", "data:image/jpeg;base64,", // Emblem, Bot
@@ -111,16 +120,12 @@ func TestAlleJahresDesignsZeigenAlles(t *testing.T) {
 				t.Errorf("%s: %q fehlt", s.ID, want)
 			}
 		}
-		if strings.Contains(html, "Zwischenstand") || strings.Contains(html, "Vorläufige") {
-			t.Errorf("%s: am letzten Donnerstag kein Zwischenstand", s.ID)
-		}
-
-		zwischen, err := BuildYearlyCardHTML(s.ID, jahr2026, jahresRows(), nil, time.Date(2026, 7, 2, 0, 0, 0, 0, time.UTC))
+		mitten, err := BuildYearlyCardHTML(s.ID, jahr2026, jahresRows(), nil, time.Date(2026, 7, 2, 0, 0, 0, 0, time.UTC))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(zwischen, "26.11.2026") {
-			t.Errorf("%s: Zwischenstand nennt den Abschlusstermin nicht", s.ID)
+		if strings.Contains(mitten, "Zwischenstand") || strings.Contains(mitten, "Vorläufige") || !strings.Contains(mitten, "Stand 02.07.2026") {
+			t.Errorf("%s: mitten im Jahr ohne Zwischenstand-Hinweis, mit Stichtag", s.ID)
 		}
 
 		leer, err := BuildYearlyCardHTML(s.ID, jahr2026, nil, nil, abschluss)

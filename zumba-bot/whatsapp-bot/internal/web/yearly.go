@@ -34,8 +34,8 @@ type yearlyRun struct {
 
 // handleYearly berechnet den Jahresbericht für den Bot-Test. ?date= ist der
 // Stichtag (Standard heute, nie später als heute) und bestimmt das
-// Stammtischjahr; am oder nach dessen letztem Donnerstag ist es der
-// Abschluss, davor ein Zwischenstand. ?preview=true[&previewTarget=group]
+// Stammtischjahr; gerechnet wird mit den Daten bis zum Stichtag.
+// ?preview=true[&previewTarget=group]
 // schickt ihn an die Vorschau-Nummer bzw. die Testgruppe, sonst ist es ein
 // Dry-Run. ?format=image|text und ?cardStyle= überschreiben die Einstellung
 // aus dem Admin-UI. Geschrieben wird nichts (keine Strafen-Marker).

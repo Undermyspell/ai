@@ -98,7 +98,6 @@
     border: 1px solid var(--gold-matt); border-radius: 999px;
     font-size: 12.5px; letter-spacing: .08em; color: var(--gold-hell);
   }
-  .hinweis.zwischen { color: var(--rubin); border-color: rgba(208, 112, 90, .6); }
 
   .trenner { display: flex; align-items: center; gap: 14px; margin: 26px 0 14px; }
   .trenner .linie { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
@@ -166,6 +165,7 @@
   .ticket .caps { font-size: 10px; letter-spacing: .3em; color: var(--gold); }
   .ticket .nm { font-size: 19px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; margin-top: 2px; }
   .ticket .grund { font-size: 12px; color: var(--sekt); margin-top: 2px; }
+  .ticket .zuviel { color: var(--gold-hell); margin-top: 0; }
   .ticket .abriss { margin: 8px 0 6px; border-top: 1.5px dashed var(--gold-matt); }
   .ticket .betrag { font-size: 28px; line-height: 1; color: var(--gold-hell); }
   .gesamt { margin-top: 14px; text-align: center; }
@@ -210,7 +210,7 @@
     <h1 class="pf">Die Goldene Halbe</h1>
     <div class="unter">Gala des Stammtischjahres {{.Year}}</div>
     <div class="meta">{{if .Zeitraum}}{{.Zeitraum}} · {{end}}Weihnachtsfeier → Weihnachtsfeier{{if .Users}} · {{.Total}} Stammtische · Ø {{.AvgPercent}} %{{end}}</div>
-    {{if .Zwischenstand}}<div class="hinweis zwischen">Zwischenstand · die Gala ist am {{.Termin}}</div>{{else}}<div class="hinweis">🎆 Automatischer Jahresbericht</div>{{end}}
+    <div class="hinweis">🎆 Automatischer Jahresbericht</div>
   </div>
 
   {{if .Users}}
@@ -244,7 +244,7 @@
   {{end}}
 
   <div class="trenner"><span class="linie"></span><span class="raute"></span><span class="t">Nachlöse-Schalter</span><span class="raute"></span><span class="linie r"></span></div>
-  <p class="regel"><b>{{.Beitrag}} € je verpasstem Stammtisch</b> – nachlösen muss, wer öfter gefehlt hat als da war.</p>
+  <p class="regel"><b>{{.Beitrag}} € je Absage über den Anwesenheiten</b> – nachgelöst wird nur der Überhang.</p>
   {{if .Nachzahler}}
   <div class="tickets">
     {{range .Nachzahler}}
@@ -252,6 +252,7 @@
       <div class="caps">Nachlösen</div>
       <div class="nm pf">{{.Name}}</div>
       <div class="grund">{{.Away}}x gefehlt · {{.Attendance}}x da</div>
+      <div class="grund zuviel">{{.Ueberhang}} zu viel</div>
       <div class="abriss"></div>
       <div class="betrag anton">{{.Nachzahlung}} €</div>
     </div>

@@ -86,8 +86,8 @@ Spielwiese gegen den echten Bot ohne WhatsApp, als Chat-Simulation:
   (mit dem letzten Donnerstag des Stammtischjahres als Stichtag zeigt er den
   Jahresbericht), der **Jahresbericht** ruft `POST /yearly-report` am Bot auf:
   statt des Stichtags wählt man das **Stammtischjahr** (vorgewählt das
-  jüngste abgeschlossene – sein Bericht vom letzten Donnerstag; das laufende
-  zeigt den Zwischenstand von heute), dazu Format (vorgewählt Bild) und
+  jüngste abgeschlossene; gerechnet wird mit den Daten bis zu seinem letzten
+  Donnerstag, beim laufenden Jahr bis heute), dazu Format (vorgewählt Bild) und
   Jahresbericht-Design („Wie live" = die Wahl auf *Bild-Designs*);
   die Tisch-Erinnerung die Bitte an den Wirt, unseren Tisch freizuhalten
   (`POST /wirt-reminder` am Bot). Bei ihr entfallen Ausgabe und Stichtag; in
