@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"sync"
@@ -107,6 +108,16 @@ func (h *WrappedHandler) HandleVorschau(w http.ResponseWriter, r *http.Request) 
 	w.Header().Set("Content-Type", "image/jpeg")
 	w.Header().Set("Cache-Control", "public, max-age=900")
 	_, _ = w.Write(img)
+}
+
+// WarmVorschau rendert das Vorschaubild im Voraus, damit es beim Teilen
+// sofort da ist: auf dem Pi dauert ein Rendern einige Sekunden, länger als
+// manche Link-Vorschau wartet. Gerendert wird nur, wenn sich die Zahlen
+// geändert haben (sonst liegt das Bild schon im Cache).
+func (h *WrappedHandler) WarmVorschau(ctx context.Context) {
+	if _, err := h.Vorschau.JPEG(ctx, vorschauDaten(h.viewModel(ctx))); err != nil && !errors.Is(err, vorschau.ErrKeinRenderer) {
+		log.Printf("⚠️  Vorschaubild vorwärmen: %v", err)
+	}
 }
 
 // vorschauDaten sind die Zahlen der Vorschaukarte.

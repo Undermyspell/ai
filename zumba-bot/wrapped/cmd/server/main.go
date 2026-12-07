@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io/fs"
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/michael/stammtisch-wrapped/assets"
 	"github.com/michael/stammtisch-wrapped/internal/database"
@@ -46,6 +48,18 @@ func main() {
 	handler.Vorschau = vorschau.New(os.Getenv("RENDERER_URL"), logo)
 	if os.Getenv("RENDERER_URL") == "" {
 		log.Printf("🖼️  Kein RENDERER_URL – Link-Vorschau mit Emblem statt Karte")
+	} else {
+		// Vorschaubild warm halten: kurz nach dem Start, dann alle 10 Minuten
+		// (rendert nur, wenn sich die Zahlen geändert haben).
+		go func() {
+			time.Sleep(15 * time.Second)
+			for {
+				ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+				handler.WarmVorschau(ctx)
+				cancel()
+				time.Sleep(10 * time.Minute)
+			}
+		}()
 	}
 
 	// Routes
