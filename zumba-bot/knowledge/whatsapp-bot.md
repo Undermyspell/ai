@@ -405,7 +405,10 @@ ausschließlich an die Vorschau-Nummer aus der Konfiguration. Der Empfänger
 kommt **nie** aus dem Request, sonst wäre das ein offener Versandweg in die
 Stammtisch-Gruppe. Genutzt wird er vom Admin-UI, um sich die Adresse eines
 offenen Tunnels aufs Handy zu schicken; ohne gepflegte Vorschau-Nummer
-antwortet er mit einem Fehler und sendet nichts.
+antwortet er mit einem Fehler und sendet nichts. Die Nachricht geht mit
+**Link-Vorschau** raus (Evolution `linkPreview`): Evolution holt zum Link die
+Open-Graph-Angaben der Seite (bei Wrapped das Vorschaubild) und WhatsApp
+zeigt daraus eine Karte.
 
 ## Betriebsverhalten
 

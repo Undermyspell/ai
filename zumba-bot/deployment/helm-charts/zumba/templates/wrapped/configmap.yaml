@@ -14,4 +14,8 @@ data:
   DB_USER: {{ .Values.wrapped.env.DB_USER | quote }}
   DB_SSLMODE: {{ .Values.wrapped.env.DB_SSLMODE | quote }}
   TZ: {{ .Values.wrapped.env.TZ | quote }}
+  {{- if .Values.renderer.enabled }}
+  # Link-Vorschau (Open Graph): das Vorschaubild zeichnet der renderer-service.
+  RENDERER_URL: http://{{ include "zumba.fullname" . }}-renderer:{{ .Values.renderer.service.port }}
+  {{- end }}
 {{- end }}

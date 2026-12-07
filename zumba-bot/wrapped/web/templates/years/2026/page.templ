@@ -8,7 +8,9 @@ import (
 
 // Page renders the complete 2026 Wrapped experience
 templ Page(vm viewmodels.PageViewModel) {
-	@templates.Layout("Stammtisch Wrapped 2026 🍺", "2026") {
+	@templates.Layout("Stammtisch Wrapped 2026 🍺", "2026", templates.OG{
+		Title: vm.OG.Title, Description: vm.OG.Description, URL: vm.OG.URL, Image: vm.OG.Image, ImageAlt: vm.OG.ImageAlt,
+	}) {
 		<div id="share-data" class="hidden" data-share={ vm.ShareJSON }></div>
 		@slides.Intro()
 		@slides.YearStats(vm.YearStats)

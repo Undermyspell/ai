@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -88,5 +89,32 @@ func TestNotifyLehntKaputtesJsonAb(t *testing.T) {
 	h, _ := notifyServer(t, "4917012345678@s.whatsapp.net")
 	if rec := postNotify(t, h, `{`); rec.Code != http.StatusBadRequest {
 		t.Fatalf("Status = %d, erwartet 400", rec.Code)
+	}
+}
+
+// previewSender kann Link-Vorschau (wie der Evolution-Client).
+type previewSender struct {
+	*fakeSender
+	mitVorschau bool
+}
+
+func (p *previewSender) SendTextLinkPreview(ctx context.Context, number, text string) error {
+	p.mitVorschau = true
+	return p.SendText(ctx, number, text)
+}
+
+// Die Notiz mit dem Wrapped-Link geht mit Link-Vorschau raus, wenn der
+// Sender das kann – nur so wird aus dem Link eine Karte mit Bild.
+func TestNotifyMitLinkVorschau(t *testing.T) {
+	ps := &previewSender{fakeSender: &fakeSender{}}
+	loc, _ := time.LoadLocation("Europe/Berlin")
+	s := New(&fakeStore{}, fakeClassifier{result: classifier.Invalid}, ps, testGroup, loc)
+	s.PreviewJID = "4917012345678@s.whatsapp.net"
+	rec := postNotify(t, s.Routes(), `{"text":"🍻 Wrapped: https://abc.ngrok.app"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("code = %d: %s", rec.Code, rec.Body.String())
+	}
+	if !ps.mitVorschau || ps.number != s.PreviewJID {
+		t.Errorf("ohne Link-Vorschau gesendet: %+v", ps)
 	}
 }

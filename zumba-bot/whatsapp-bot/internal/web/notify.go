@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -10,6 +11,13 @@ import (
 // maxNotifyLen deckelt die Nachricht. Der Aufrufer ist das Admin-UI mit ein
 // paar Zeilen Text — alles darüber ist ein Fehler, kein Anwendungsfall.
 const maxNotifyLen = 2000
+
+// LinkPreviewSender verschickt Text mit Link-Vorschau (Evolution
+// linkPreview). Optional: ein Sender ohne diese Fähigkeit schickt den
+// nackten Link.
+type LinkPreviewSender interface {
+	SendTextLinkPreview(ctx context.Context, number, text string) error
+}
 
 type notifyRequest struct {
 	Text string `json:"text"`
@@ -43,7 +51,13 @@ func (s *Server) handleNotify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := s.sender.SendText(r.Context(), s.PreviewJID, text); err != nil {
+	// Mit Link-Vorschau, wenn der Sender sie kann: aus dem Wrapped-Link wird
+	// eine Karte mit Bild – so lässt sie sich auch weiterleiten.
+	send := s.sender.SendText
+	if lp, ok := s.sender.(LinkPreviewSender); ok {
+		send = lp.SendTextLinkPreview
+	}
+	if err := send(r.Context(), s.PreviewJID, text); err != nil {
 		log.Printf("⚠️  Notiz-Versand(%s): %v", s.PreviewJID, err)
 		http.Error(w, "Versand fehlgeschlagen: "+err.Error(), http.StatusBadGateway)
 		return

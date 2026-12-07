@@ -7,6 +7,10 @@ package viewmodels
 type PageViewModel struct {
 	Year string
 
+	// OG: Link-Vorschau (Open Graph). Titel und Beschreibung setzt der
+	// viewbuilder, URL und Bild (absolut) der Handler je Request.
+	OG OGView
+
 	// YearStats - for the statistics slide
 	YearStats YearStatsView
 
@@ -200,6 +204,15 @@ type FullHouseView struct {
 	Count  int
 	Dates  []string // formatted, at most 5
 	More   int      // dates beyond the shown ones
+}
+
+// OGView sind die Angaben der Link-Vorschau.
+type OGView struct {
+	Title       string
+	Description string
+	URL         string
+	Image       string
+	ImageAlt    string
 }
 
 // TimelineView ist der Serien-Zeitstrahl: je Mitglied die längste

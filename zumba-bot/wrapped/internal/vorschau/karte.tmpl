@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Anton"; src: url("{{.Anton}}") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Playfair Display"; src: url("{{.Playfair}}") format("woff2"); font-weight: 400 900; }
+  :root { --gold: #d9b45b; --hell: #f1d892; --champ: #efe3c4; --sekt: #b9ab8a; --bg: #0d0b08; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: var(--bg); color: var(--champ); font-family: "Noto Sans", "DejaVu Sans", sans-serif, "Noto Color Emoji"; }
+  .karte {
+    position: relative; width: 1200px; height: 630px; overflow: hidden;
+    background:
+      radial-gradient(520px 420px at 300px 315px, rgba(217, 180, 91, .30), transparent 70%),
+      radial-gradient(600px 400px at 1200px 630px, rgba(120, 82, 30, .30), transparent 70%),
+      var(--bg);
+  }
+  /* Art-déco-Fächer um das Emblem */
+  .faecher {
+    position: absolute; left: 300px; top: 315px; width: 1100px; height: 1100px;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    background: repeating-conic-gradient(rgba(217, 180, 91, .5) 0 1.2deg, transparent 1.2deg 6deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 0 15%, #000 16%, rgba(0,0,0,.4) 45%, transparent 70%);
+  }
+  .ring { position: absolute; left: 300px; top: 315px; transform: translate(-50%, -50%); border-radius: 50%; border: 1.5px solid rgba(217, 180, 91, .4); }
+  .burst { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; }
+  .burst i { position: absolute; inset: 0; border-radius: 50%; }
+  .burst .strahlen {
+    background: repeating-conic-gradient(var(--hell) 0 1.6deg, transparent 1.6deg 10deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 0 22%, #000 34% 60%, transparent 100%);
+  }
+  .burst .kern { inset: 34%; background: radial-gradient(closest-side, rgba(255, 240, 200, .95), rgba(241, 216, 146, 0)); }
+  .emblem {
+    position: absolute; left: 300px; top: 315px; width: 230px; height: 230px; transform: translate(-50%, -50%);
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px var(--gold), 0 0 0 14px var(--bg), 0 0 0 15.5px rgba(217, 180, 91, .5), 0 0 70px rgba(217, 180, 91, .45);
+  }
+  .rahmen { position: absolute; inset: 18px; border: 2px solid var(--gold); }
+  .rahmen::after { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(217, 180, 91, .45); }
+  .raute { position: absolute; width: 16px; height: 16px; background: var(--gold); transform: translate(-50%, -50%) rotate(45deg); }
+
+  .text { position: absolute; left: 600px; right: 70px; top: 96px; }
+  .kicker { font-size: 21px; font-weight: 700; letter-spacing: .34em; color: var(--gold); }
+  .jahr { margin-top: 2px; font-family: "Anton", sans-serif; font-size: 172px; line-height: .95; color: var(--hell); text-shadow: 0 0 40px rgba(217, 180, 91, .5); }
+  .titel { margin-top: 4px; font-family: "Playfair Display", serif; font-style: italic; font-weight: 700; font-size: 46px; color: var(--champ); }
+  .frage { margin-top: 14px; font-size: 23px; line-height: 1.35; color: var(--sekt); }
+  .zahlen { display: flex; gap: 34px; margin-top: 26px; padding-top: 18px; border-top: 1.5px solid rgba(217, 180, 91, .45); }
+  .zahl b { display: block; font-family: "Anton", sans-serif; font-weight: 400; font-size: 44px; line-height: 1; color: var(--hell); }
+  .zahl span { display: block; margin-top: 6px; font-size: 15px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+</style>
+</head>
+<body>
+<div class="karte">
+  <div class="faecher"></div>
+  <div class="ring" style="width: 330px; height: 330px"></div>
+  <div class="ring" style="width: 420px; height: 420px; opacity: .6"></div>
+  <div class="burst" style="left: 110px; top: 110px; width: 150px; height: 150px"><i class="strahlen"></i><i class="kern"></i></div>
+  <div class="burst" style="left: 520px; top: 120px; width: 120px; height: 120px"><i class="strahlen"></i><i class="kern"></i></div>
+  <div class="burst" style="left: 140px; top: 520px; width: 96px; height: 96px; opacity: .7"><i class="strahlen"></i><i class="kern"></i></div>
+  <div class="burst" style="left: 1110px; top: 92px; width: 110px; height: 110px; opacity: .8"><i class="strahlen"></i><i class="kern"></i></div>
+  <img class="emblem" src="{{.Logo}}" alt="">
+  <div class="rahmen"></div>
+  <i class="raute" style="left: 18px; top: 18px"></i><i class="raute" style="left: 1182px; top: 18px"></i>
+  <i class="raute" style="left: 18px; top: 612px"></i><i class="raute" style="left: 1182px; top: 612px"></i>
+
+  <div class="text">
+    <div class="kicker">STAMMTISCH WRAPPED</div>
+    <div class="jahr">{{.Year}}</div>
+    <div class="titel">Die Goldene Halbe</div>
+    <div class="frage">Wer war am treuesten, wer hatte die längste Serie – und wer zahlt nach?</div>
+    <div class="zahlen">
+      <div class="zahl"><b>{{.Donnerstage}}</b><span>Donnerstage</span></div>
+      <div class="zahl"><b>{{.Besuche}}</b><span>Besuche</span></div>
+      <div class="zahl"><b>{{.Kasse}} €</b><span>in der Kasse</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

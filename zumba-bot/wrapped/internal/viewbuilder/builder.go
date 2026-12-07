@@ -83,6 +83,14 @@ func Build(data *EvalData, year string) viewmodels.PageViewModel {
 	// Build AI Stats for client-side randomization
 	vm.AIStats = buildAIStats(data.UserStats, data.GlobalStats, data.MonthStats)
 
+	// Link-Vorschau (Open Graph): Zahlen ja, Namen nein – neugierig machen.
+	vm.OG = viewmodels.OGView{
+		Title: fmt.Sprintf("Stammtisch Wrapped %s 🍻 · Die Goldene Halbe", year),
+		Description: fmt.Sprintf("%d Donnerstage, %d Besuche, %d € in der Kasse – wer war am treuesten, wer hatte die längste Serie und wer zahlt nach? Einmal durchwischen.",
+			data.GlobalStats.TotalThursdays, data.GlobalStats.TotalAttendances, vm.Kassensturz.Gesamt),
+		ImageAlt: fmt.Sprintf("Stammtisch Wrapped %s – Die Goldene Halbe", year),
+	}
+
 	// Build share card payload
 	vm.ShareJSON = buildShareJSON(year, data.GlobalStats, data.UserStats, vm.CategoryStats, vm.Kassensturz)
 

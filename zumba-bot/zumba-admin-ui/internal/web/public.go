@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/michael/zumba-admin-ui/internal/timeutil"
 	"github.com/michael/zumba-admin-ui/internal/tunnel"
 	"github.com/michael/zumba-admin-ui/web/templates/public"
 )
@@ -317,11 +318,31 @@ func (s *Server) handlePublicNotify(w http.ResponseWriter, r *http.Request) {
 }
 
 // notifyText baut die Nachricht. Kurz halten — sie landet auf dem Handy und
-// soll dort vor allem einen antippbaren Link zeigen.
+// soll dort vor allem einen antippbaren Link zeigen. Für Wrapped ist sie zum
+// Weiterleiten in die Gruppe gedacht: ein Teaser, der Link auf eigener Zeile
+// (daraus macht WhatsApp die Vorschau-Karte mit Bild) und wie lange er gilt.
 func notifyText(t tunnel.Target) string {
+	if t.Name == "wrapped" {
+		return wrappedNotifyText(t, time.Now())
+	}
 	msg := "🌍 " + t.Label + " ist öffentlich erreichbar:\n" + t.URL
 	if t.ExpiresAt != nil {
 		msg += "\n\nOffen bis " + t.ExpiresAt.Local().Format("15:04") + " Uhr."
+	}
+	return msg
+}
+
+func wrappedNotifyText(t tunnel.Target, now time.Time) string {
+	msg := "🍻 *Stammtisch Wrapped ist da!* 🎆\n\n" +
+		"Wer war am treuesten, wer hatte die längste Serie – und wer zahlt nach? Einmal durchwischen:\n\n" +
+		t.URL
+	if t.ExpiresAt != nil {
+		bis := t.ExpiresAt.Local()
+		wann := bis.Format("15:04") + " Uhr"
+		if !timeutil.StartOfDay(bis).Equal(timeutil.StartOfDay(now.Local())) {
+			wann = bis.Format("02.01.") + " um " + wann
+		}
+		msg += "\n\n_Der Link gilt bis " + wann + "._"
 	}
 	return msg
 }

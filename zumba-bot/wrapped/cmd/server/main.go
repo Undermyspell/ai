@@ -10,6 +10,7 @@ import (
 	"github.com/michael/stammtisch-wrapped/assets"
 	"github.com/michael/stammtisch-wrapped/internal/database"
 	"github.com/michael/stammtisch-wrapped/internal/handlers"
+	"github.com/michael/stammtisch-wrapped/internal/vorschau"
 )
 
 func main() {
@@ -36,9 +37,21 @@ func main() {
 	// Create handler with optional database
 	handler := handlers.NewWrappedHandler(db)
 
+	// Link-Vorschau: das Bild zeichnet der renderer-service (RENDERER_URL);
+	// ohne ihn verweist die Vorschau aufs Emblem.
+	logo, err := fs.ReadFile(assets.Static, "static/img/logo.png")
+	if err != nil {
+		log.Fatalf("Emblem fehlt: %v", err)
+	}
+	handler.Vorschau = vorschau.New(os.Getenv("RENDERER_URL"), logo)
+	if os.Getenv("RENDERER_URL") == "" {
+		log.Printf("🖼️  Kein RENDERER_URL – Link-Vorschau mit Emblem statt Karte")
+	}
+
 	// Routes
 	http.HandleFunc("/", handler.HandleIndex)
 	http.HandleFunc("/2026", handler.Handle2026)
+	http.HandleFunc("/2026/vorschau.jpg", handler.HandleVorschau)
 	http.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))

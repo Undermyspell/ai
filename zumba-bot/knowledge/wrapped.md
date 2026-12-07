@@ -134,6 +134,23 @@ Zwei-Personen-Effekt hinausgeht, Rising Star nur ab +10 Punkten). Gibt es
 kein echtes Signal, entfällt die Karte — und eine Slide ganz ohne Karten
 wird gar nicht gezeigt. Lieber weniger Slides als erfundene Muster.
 
+## Link-Vorschau (Open Graph)
+
+Wird der Wrapped-Link geteilt, zeigt WhatsApp eine Karte wie bei Spotify
+Wrapped: Bild, Titel („Stammtisch Wrapped 2026 🍻 · Die Goldene Halbe“) und
+eine Beschreibung mit den Eckzahlen. Die Seite liefert dafür Open-Graph-Tags
+mit absoluten Adressen des aktuellen Aufrufs (hinter dem Tunnel die
+öffentliche https-Adresse, aus `X-Forwarded-Proto` und Host); auch der nackte
+Tunnel-Link (`/`) zeigt die Seite direkt, ohne Weiterleitung.
+
+Das Bild (`/2026/vorschau.jpg`, 1200×630, Gala-Stil: Emblem im Goldfächer,
+„2026 · Die Goldene Halbe“, Donnerstage, Besuche, Kasse) zeichnet der
+renderer-service (`RENDERER_URL`) einmal je Datenstand; als JPEG bleibt es
+klein genug für WhatsApp. Namen stehen bewusst nicht drauf – die Vorschau soll
+neugierig machen. Ohne Renderer verweist sie aufs Emblem. Die Bildadresse
+trägt `?v=` mit den Zahlen, damit WhatsApp nach einer Änderung kein altes Bild
+aus dem Cache zeigt.
+
 ## Datenquelle & Fallback
 
 Rechnet live auf der `zumba`-Datenbank (read-only). Ohne DB-Verbindung

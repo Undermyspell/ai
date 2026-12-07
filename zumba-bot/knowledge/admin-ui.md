@@ -251,6 +251,12 @@ Admin-UI heraus ist die Gruppe darüber nicht erreichbar. Zwei Klicks
 hintereinander werden gebremst (5 Sekunden), damit ein Doppelklick nicht zwei
 Nachrichten schickt.
 
+Für **Wrapped** ist die Nachricht zum Weiterleiten in die Gruppe gemacht: ein
+kurzer Teaser („🍻 Stammtisch Wrapped ist da! …“), der Link auf eigener Zeile
+und bis wann er gilt. Der Bot schickt sie mit Link-Vorschau, WhatsApp zeigt
+also eine Karte mit dem Wrapped-Vorschaubild, Titel und Beschreibung – auch
+nach dem Weiterleiten.
+
 Die Seite fragt den Zustand laufend nach — alle 2 Sekunden, solange etwas auf-
 oder abbaut, sonst gemächlicher. Der Aufbau dauert ein paar Sekunden, deshalb
 gibt es die Zwischenzustände überhaupt.

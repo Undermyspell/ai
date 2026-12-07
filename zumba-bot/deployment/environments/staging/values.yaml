@@ -64,7 +64,7 @@ whatsappBot:
   enabled: true
   image:
     repository: zumba-whatsapp-bot
-    tag: "0.9.2"
+    tag: "0.9.3"
     pullPolicy: IfNotPresent
   env:
     # Gruppen-"statistik" antwortet als Bild-Karte (Fallback Text)
@@ -107,7 +107,7 @@ adminUi:
   enabled: true
   image:
     repository: zumba-admin-ui
-    tag: "0.14.1"
+    tag: "0.14.2"
     pullPolicy: IfNotPresent
   ingress:
     host: zumba-admin-stage.192.168.178.46.nip.io
@@ -121,7 +121,7 @@ wrapped:
   enabled: true
   image:
     repository: zumba-wrapped
-    tag: "0.3.0"
+    tag: "0.3.1"
     pullPolicy: IfNotPresent
   ingress:
     host: zumba-wrapped-stage.192.168.178.46.nip.io

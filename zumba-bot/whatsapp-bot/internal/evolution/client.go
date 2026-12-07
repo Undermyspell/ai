@@ -35,6 +35,9 @@ type sendTextRequest struct {
 	// Mentioned: Nummern, die im Text als "@<nummer>" stehen und von WhatsApp
 	// als Markierung angezeigt werden sollen.
 	Mentioned []string `json:"mentioned,omitempty"`
+	// LinkPreview: Evolution holt zu einem Link im Text Titel, Beschreibung
+	// und Bild (Open Graph) und schickt die Nachricht mit Vorschau-Karte.
+	LinkPreview bool `json:"linkPreview,omitempty"`
 }
 
 // SendText: POST {baseURL}/message/sendText/{instance} mit Header apikey,
@@ -47,7 +50,17 @@ func (c *Client) SendText(ctx context.Context, number, text string) error {
 // muss im Text als "@<nummer>" vorkommen, damit WhatsApp sie als Kontakt
 // anzeigt.
 func (c *Client) SendTextMention(ctx context.Context, number, text string, mentioned []string) error {
-	buf, err := json.Marshal(sendTextRequest{Number: number, Text: text, Mentioned: mentioned})
+	return c.sendText(ctx, sendTextRequest{Number: number, Text: text, Mentioned: mentioned})
+}
+
+// SendTextLinkPreview ist SendText mit Link-Vorschau: WhatsApp zeigt zum
+// ersten Link im Text eine Karte mit Bild, Titel und Beschreibung.
+func (c *Client) SendTextLinkPreview(ctx context.Context, number, text string) error {
+	return c.sendText(ctx, sendTextRequest{Number: number, Text: text, LinkPreview: true})
+}
+
+func (c *Client) sendText(ctx context.Context, r sendTextRequest) error {
+	buf, err := json.Marshal(r)
 	if err != nil {
 		return fmt.Errorf("marshal: %w", err)
 	}

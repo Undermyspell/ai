@@ -273,7 +273,7 @@ func TestNotifySchicktAdresseUndAblaufAnDenBot(t *testing.T) {
 		t.Fatalf("Aufrufe am Bot = %d", len(bot.texts))
 	}
 	text := bot.texts[0]
-	for _, want := range []string{"Wrapped", "https://abc.ngrok-free.app", "Offen bis"} {
+	for _, want := range []string{"*Stammtisch Wrapped ist da!*", "\n\nhttps://abc.ngrok-free.app", "Der Link gilt bis"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("Nachricht enthält %q nicht: %q", want, text)
 		}
