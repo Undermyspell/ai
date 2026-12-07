@@ -221,3 +221,23 @@ func TestYearlyRenderFehler(t *testing.T) {
 		t.Errorf("Text-Fallback an die Gruppe erwartet: %+v", snd)
 	}
 }
+
+// Wochenreport und Jahresbericht nennen die Rekord-Serien des Jahres samt
+// Zeitraum – gerechnet aus denselben Daten wie die Strafen.
+func TestBerichteZeigenRekordserien(t *testing.T) {
+	s, st, _ := newTestServer(classifier.Invalid, time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC))
+	st.penaltyInput = penaltyFixture() // Tester: 5x weg seit 04.12.2025
+	code, out, body := postJSON(t, s, "/weekly-report?dryRun=true")
+	if code != http.StatusOK {
+		t.Fatalf("code = %d: %s", code, body)
+	}
+	if !strings.Contains(out.Message, "🧊 *Längste Pause des Jahres:* Tester (seit 4.12.25) – 5x") {
+		t.Errorf("Wochenreport ohne Rekord-Pause:\n%s", out.Message)
+	}
+
+	ys, yst, _, _ := newYearlyServer(letzterDonnerstag)
+	yst.penaltyInput = penaltyFixture()
+	if _, out, _ := postJSON(t, ys, "/yearly-report?format=text"); !strings.Contains(out.Message, "*Längste Pause des Jahres:* Tester (4.12.25–1.1.26) – 5x") {
+		t.Errorf("Jahresbericht ohne Rekord-Pause:\n%s", out.Message)
+	}
+}

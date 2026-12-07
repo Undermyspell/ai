@@ -207,6 +207,8 @@
     border-radius: 6px; object-fit: cover;
     box-shadow: 0 0 0 2px rgba(255,255,255,.35);
   }
+  /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
+  .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -235,13 +237,15 @@
       <div class="klein">🔥 Hitzewelle</div>
       <div class="wer">{{.MaxStreakNames}}</div>
       <div class="unter">{{.MaxStreak}} {{if eq .MaxStreak 1}}Donnerstag{{else}}Donnerstage{{end}} am Stück</div>
+      {{with .MaxStreakZeit}}<div class="zeit">{{.}}</div>{{end}}
     </div>
     {{end}}
     {{if .MinStreak}}
     <div class="glas">
       <div class="klein">🧊 Kältefront</div>
       <div class="wer">{{.MinStreakNames}}</div>
-      <div class="unter">seit {{.MinStreak}} {{if eq .MinStreak 1}}Woche{{else}}Wochen{{end}} nicht gesehen</div>
+      <div class="unter">{{.MinStreak}} {{if eq .MinStreak 1}}Woche{{else}}Wochen{{end}} nicht gesehen</div>
+      {{with .MinStreakZeit}}<div class="zeit">{{.}}</div>{{end}}
     </div>
     {{end}}
   </div>

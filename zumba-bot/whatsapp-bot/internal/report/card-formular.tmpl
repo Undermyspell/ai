@@ -82,6 +82,7 @@
     margin: 16px 0 14px;
     border: 1px solid var(--linie);
   }
+  .kopffelder.rekorde { grid-template-columns: 1fr 1fr; margin-top: -6px; }
   .kopffelder .kf { padding: 6px 9px 7px; border-right: 1px solid var(--linie); }
   .kopffelder .kf:last-child { border-right: none; }
   .kopffelder .was {
@@ -182,6 +183,8 @@
     border-radius: 6px; object-fit: cover;
     box-shadow: 0 0 0 1.5px currentColor; filter: grayscale(1) contrast(1.1);
   }
+  /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
+  .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -216,6 +219,18 @@
       <div class="wert">{{if .Users}}{{.GoatName}} <b>{{.GoatPercent}}%</b>{{else}}—{{end}}</div>
     </div>
   </div>
+  {{if or .MaxStreak .MinStreak}}
+  <div class="kopffelder rekorde">
+    <div class="kf">
+      <div class="was">Längste Anwesenheit im Jahr</div>
+      <div class="wert">{{if .MaxStreak}}{{.MaxStreakNames}} <b>{{.MaxStreak}}x</b>{{with .MaxStreakZeit}}<span class="zeit">{{.}}</span>{{end}}{{else}}—{{end}}</div>
+    </div>
+    <div class="kf">
+      <div class="was">Längste Abwesenheit im Jahr</div>
+      <div class="wert">{{if .MinStreak}}{{.MinStreakNames}} <b>{{.MinStreak}}x</b>{{with .MinStreakZeit}}<span class="zeit">{{.}}</span>{{end}}{{else}}—{{end}}</div>
+    </div>
+  </div>
+  {{end}}
 
   {{if .Users}}
   <div class="abschnitt">

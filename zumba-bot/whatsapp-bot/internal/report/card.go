@@ -332,11 +332,17 @@ type cardData struct {
 	GoatPercent string
 	GoatQuote   int // GoatPercent gerundet
 
+	// Beste Serie / längste Pause des Stammtischjahres (Rekord, nicht die
+	// laufende Serie – die steht je Mitglied in der Tabelle). *Zeit ist der
+	// Zeitraum ("12.3.–11.6.26", bei Gleichstand je mit Namen), leer, wenn
+	// keine Rekorde vorliegen (dann sind es die laufenden Serien).
 	MaxStreak      int
 	MaxStreakNames string
+	MaxStreakZeit  string
 	MaxFlame       string
 	MinStreak      int // als positive Zahl (Pause-Länge)
 	MinStreakNames string
+	MinStreakZeit  string
 	MinIce         string
 
 	Users   []cardUser
@@ -348,17 +354,19 @@ type cardData struct {
 	Bot   template.URL // Bild des Zumba-Bots als Data-URL
 }
 
-// BuildCardHTML baut die Karte im Live-Design (siehe DefaultCardStyle).
+// BuildCardHTML baut die Karte im Live-Design (siehe DefaultCardStyle),
+// ohne Rekorde.
 func BuildCardHTML(rows []store.Stat, entries []penalty.Entry, asOf time.Time, weekly bool) (string, error) {
-	return BuildCardHTMLByStyle(DefaultCardStyle, rows, entries, asOf, "", weekly)
+	return BuildCardHTMLByStyle(DefaultCardStyle, rows, entries, asOf, "", weekly, nil)
 }
 
 // BuildCardHTMLByStyle baut das self-contained HTML der Statistik-Karte im
 // gewählten Design (unbekannt/leer → Live-Design). entries dürfen leer sein
 // (dann erscheint die "Keine offenen Strafen"-Zeile); season ist das Label
 // des Stammtischjahres ("2026", leer → Kalenderjahr von asOf); weekly stellt
-// den Wochenreport-Hinweis voran.
-func BuildCardHTMLByStyle(style string, rows []store.Stat, entries []penalty.Entry, asOf time.Time, season string, weekly bool) (string, error) {
+// den Wochenreport-Hinweis voran; rek sind die Rekord-Serien des Jahres für
+// die Highlights (nil = laufende Serien).
+func BuildCardHTMLByStyle(style string, rows []store.Stat, entries []penalty.Entry, asOf time.Time, season string, weekly bool, rek *Rekorde) (string, error) {
 	styles := CardStyles()
 	sel := styles[0]
 	for _, s := range styles {
@@ -390,25 +398,14 @@ func BuildCardHTMLByStyle(style string, rows []store.Stat, entries []penalty.Ent
 		data.GoatPercent = fmtNum(a.mvp.Percent)
 		data.GoatQuote = int(math.Round(a.mvp.Percent))
 
-		maxStreak, minStreak := a.hottest.Streak, a.coldest.Streak
-		streakNames := func(streak int) string {
-			var names []string
-			for _, u := range a.users {
-				if u.Streak == streak {
-					names = append(names, u.Name)
-				}
-			}
-			return strings.Join(names, ", ")
+		heiss, kalt := highlights(rek, a)
+		if heiss.Laenge > 0 {
+			data.MaxStreak, data.MaxStreakNames, data.MaxStreakZeit = heiss.Laenge, heiss.Namen, heiss.Zeit
+			data.MaxFlame = hotEmoji(heiss.Laenge)
 		}
-		if maxStreak > 0 {
-			data.MaxStreak = maxStreak
-			data.MaxStreakNames = streakNames(maxStreak)
-			data.MaxFlame = hotEmoji(maxStreak)
-		}
-		if minStreak < 0 {
-			data.MinStreak = abs(minStreak)
-			data.MinStreakNames = streakNames(minStreak)
-			data.MinIce = coldEmoji(minStreak)
+		if kalt.Laenge > 0 {
+			data.MinStreak, data.MinStreakNames, data.MinStreakZeit = kalt.Laenge, kalt.Namen, kalt.Zeit
+			data.MinIce = coldEmoji(-kalt.Laenge)
 		}
 
 		n := len(a.users)

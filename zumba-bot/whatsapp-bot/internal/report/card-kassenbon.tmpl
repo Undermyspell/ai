@@ -86,6 +86,7 @@
 
   .summe { font-size: 13px; }
   .summe .wer { text-transform: uppercase; }
+  .rekord .wer { text-align: right; overflow-wrap: anywhere; }
 
   .titel { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
   .nachberechnung { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 3px 0; }
@@ -119,6 +120,8 @@
   }
   .dank { text-align: center; font-size: 12px; margin-top: 12px; line-height: 1.5; }
   .leer { padding: 18px 0; text-align: center; font-size: 13px; text-transform: uppercase; }
+  /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
+  .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -150,6 +153,8 @@
     <div class="zeile summe"><span>STAMMTISCHE GESAMT</span><span>{{.Total}}</span></div>
     <div class="zeile summe"><span>DURCHSCHNITTSQUOTE</span><span>{{.AvgPercent}}%</span></div>
     <div class="zeile summe"><span>TREUESTER KUNDE</span><span class="wer">{{.GoatName}}</span></div>
+    {{if .MaxStreak}}<div class="zeile summe rekord"><span>DAUERKUNDE (JAHR)</span><span class="wer">{{.MaxStreakNames}} {{.MaxStreak}}x{{with .MaxStreakZeit}}<span class="zeit">{{.}}</span>{{end}}</span></div>{{end}}
+    {{if .MinStreak}}<div class="zeile summe rekord"><span>LÄNGSTE PAUSE (JAHR)</span><span class="wer">{{.MinStreakNames}} {{.MinStreak}}x{{with .MinStreakZeit}}<span class="zeit">{{.}}</span>{{end}}</span></div>{{end}}
     {{else}}
     <div class="leer">Keine Posten · Keine Daten</div>
     {{end}}

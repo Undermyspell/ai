@@ -79,8 +79,8 @@ func (s *Server) runYearly(w http.ResponseWriter, r *http.Request, y yearlyRun) 
 		http.Error(w, "Statistik: "+err.Error(), http.StatusBadGateway)
 		return
 	}
-	entries, perr := s.penalties(ctx, y.season, y.asOf, y.send)
-	text := report.BuildYearly(y.season, stats, strafenBlock(entries, perr, y.asOf), y.asOf)
+	entries, rek, perr := s.penalties(ctx, y.season, y.asOf, y.send)
+	text := report.BuildYearly(y.season, stats, strafenBlock(entries, perr, y.asOf), y.asOf, rek)
 
 	// Design und Format: ausdrückliche Testwahl, sonst Admin-UI. Ohne
 	// Einstellungen (DB-Fehler) gelten die Standardwerte.
@@ -102,7 +102,7 @@ func (s *Server) runYearly(w http.ResponseWriter, r *http.Request, y yearlyRun) 
 	var png []byte
 	if format == cards.FormatImage {
 		log.Printf("🎆 Jahresbericht-Design: %s", style)
-		png, err = s.renderYearlyCard(r, style, y, stats, entries)
+		png, err = s.renderYearlyCard(r, style, y, stats, entries, rek)
 		if err != nil {
 			// Reiner Dry-Run (Admin-UI): Fehler zeigen. Echt/Vorschau: Text.
 			if !y.send && y.previewTo == "" {
@@ -140,11 +140,11 @@ func (s *Server) runYearly(w http.ResponseWriter, r *http.Request, y yearlyRun) 
 
 // renderYearlyCard rendert die Karte des Jahresberichts (Fehler ohne
 // Renderer, siehe renderCardStyled).
-func (s *Server) renderYearlyCard(r *http.Request, style string, y yearlyRun, stats []store.Stat, entries []penalty.Entry) ([]byte, error) {
+func (s *Server) renderYearlyCard(r *http.Request, style string, y yearlyRun, stats []store.Stat, entries []penalty.Entry, rek *report.Rekorde) ([]byte, error) {
 	if s.Renderer == nil {
 		return nil, fmt.Errorf("kein Renderer konfiguriert (RENDERER_URL)")
 	}
-	html, err := report.BuildYearlyCardHTML(style, y.season, stats, entries, y.asOf)
+	html, err := report.BuildYearlyCardHTML(style, y.season, stats, entries, y.asOf, rek)
 	if err != nil {
 		return nil, err
 	}

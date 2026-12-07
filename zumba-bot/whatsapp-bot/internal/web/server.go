@@ -17,6 +17,7 @@ import (
 
 	"github.com/michael/zumba-shared/cards"
 	"github.com/michael/zumba-shared/penalty"
+	"github.com/michael/zumba-shared/serien"
 	sharedstore "github.com/michael/zumba-shared/store"
 	"github.com/michael/zumba-whatsapp-bot/internal/classifier"
 	"github.com/michael/zumba-whatsapp-bot/internal/evolution"
@@ -277,6 +278,7 @@ type Outcome struct {
 	// Testseite – erspart doppelte Queries).
 	stats     []store.Stat
 	penalties []penalty.Entry
+	rekorde   *report.Rekorde
 }
 
 // run verarbeitet ein Event und protokolliert jeden Entscheidungspunkt im
@@ -314,8 +316,8 @@ func (s *Server) process(ctx context.Context, ev evolution.WebhookEvent, o runOp
 	// Verzweigung 1: "statistik"
 	if strings.EqualFold(strings.TrimSpace(msg), "statistik") {
 		rec.Step(tracestore.NodeCheckStatistik, tracestore.OutcomePass, `"statistik"?`, "ja")
-		text, stats, entries := s.runStats(ctx, ev.RemoteJid(), dryRun, asOf, rec)
-		return Outcome{Path: "statistik", Message: text, Recipient: ev.RemoteJid(), DryRun: dryRun, stats: stats, penalties: entries}
+		text, stats, entries, rek := s.runStats(ctx, ev.RemoteJid(), dryRun, asOf, rec)
+		return Outcome{Path: "statistik", Message: text, Recipient: ev.RemoteJid(), DryRun: dryRun, stats: stats, penalties: entries, rekorde: rek}
 	}
 	rec.Step(tracestore.NodeCheckStatistik, tracestore.OutcomeInfo, `"statistik"?`, "nein")
 
@@ -455,25 +457,25 @@ func (s *Server) classify(ctx context.Context, msg string, rec *tracestore.Recor
 
 // runStats baut den Ranglisten-Text zum Stichtag asOf und protokolliert
 // Berechnung + Versand.
-func (s *Server) runStats(ctx context.Context, receiver string, dryRun bool, asOf time.Time, rec *tracestore.Recorder) (string, []store.Stat, []penalty.Entry) {
+func (s *Server) runStats(ctx context.Context, receiver string, dryRun bool, asOf time.Time, rec *tracestore.Recorder) (string, []store.Stat, []penalty.Entry, *report.Rekorde) {
 	season, err := s.store.SeasonAt(ctx, asOf)
 	if err != nil {
 		rec.Step(tracestore.NodeBuildStats, tracestore.OutcomeError, "Stammtischjahr bestimmen", err.Error())
 		log.Printf("⚠️  SeasonAt(%s): %v", asOf.Format("2006-01-02"), err)
-		return "", nil, nil
+		return "", nil, nil, nil
 	}
 	stats, err := s.store.UserStats(ctx, season, asOf)
 	if err != nil {
 		rec.Step(tracestore.NodeBuildStats, tracestore.OutcomeError, "Statistik berechnen", err.Error())
 		log.Printf("⚠️  UserStats: %v", err)
-		return "", nil, nil
+		return "", nil, nil, nil
 	}
-	entries, perr := s.penalties(ctx, season, asOf, !dryRun)
-	text := report.BuildWithStrafen(stats, strafenBlock(entries, perr, asOf))
+	entries, rek, perr := s.penalties(ctx, season, asOf, !dryRun)
+	text := report.BuildWithStrafen(stats, strafenBlock(entries, perr, asOf), rek)
 	rec.Step(tracestore.NodeBuildStats, tracestore.OutcomePass, "Statistik berechnen", fmt.Sprintf("%d Nutzer", len(stats)))
 	if dryRun {
 		rec.Step(tracestore.NodeSendStats, tracestore.OutcomeInfo, "An Gruppe senden", "Dry-Run – nicht gesendet")
-		return text, stats, entries
+		return text, stats, entries, rek
 	}
 
 	// STATS_FORMAT=image: PNG-Karte senden; bei Render-/Versand-Fehlern
@@ -482,7 +484,7 @@ func (s *Server) runStats(ctx context.Context, receiver string, dryRun bool, asO
 	// kommen, ein fester Durchlauf wäre da nur berechenbar.
 	if s.StatsFormat == "image" {
 		style := s.cardRotation(ctx).Random()
-		if png, err := s.renderCardStyled(ctx, style, stats, entries, asOf, false); err != nil {
+		if png, err := s.renderCardStyled(ctx, style, stats, entries, rek, asOf, false); err != nil {
 			rec.Step(tracestore.NodeSendStats, tracestore.OutcomeError, "Bild-Karte rendern", err.Error()+" – Fallback auf Text")
 			log.Printf("⚠️  Bild-Karte(%s): %v – Fallback auf Text", receiver, err)
 		} else if err := s.sender.SendImage(ctx, receiver, "🍻 Zumba Stats · Stand "+asOf.Format("02.01.2006"), png); err != nil {
@@ -491,7 +493,7 @@ func (s *Server) runStats(ctx context.Context, receiver string, dryRun bool, asO
 		} else {
 			rec.Step(tracestore.NodeSendStats, tracestore.OutcomePass, "An Gruppe senden (Bild)", "→ "+receiver+" ("+style+")")
 			log.Printf("📊 Statistik-Bild (%s) gesendet an %s", style, receiver)
-			return text, stats, entries
+			return text, stats, entries, rek
 		}
 	}
 
@@ -502,7 +504,7 @@ func (s *Server) runStats(ctx context.Context, receiver string, dryRun bool, asO
 		rec.Step(tracestore.NodeSendStats, tracestore.OutcomePass, "An Gruppe senden", "→ "+receiver)
 		log.Printf("📊 Statistik gesendet an %s", receiver)
 	}
-	return text, stats, entries
+	return text, stats, entries, rek
 }
 
 // handleWeekly versendet den automatischen Wochenreport an die Zumba-Gruppe
@@ -557,11 +559,12 @@ func (s *Server) handleWeekly(w http.ResponseWriter, r *http.Request) {
 	var (
 		text    string
 		entries []penalty.Entry
+		rek     *report.Rekorde
 	)
 	if stats != nil {
 		var perr error
-		entries, perr = s.penalties(ctx, season, asOf, send)
-		text = report.BuildWeeklyWithStrafen(stats, strafenBlock(entries, perr, asOf))
+		entries, rek, perr = s.penalties(ctx, season, asOf, send)
+		text = report.BuildWeeklyWithStrafen(stats, strafenBlock(entries, perr, asOf), rek)
 	}
 
 	out := Outcome{Path: "statistik", Message: text, Recipient: s.groupJID, DryRun: !send, Report: "wochenreport", Season: season.Label}
@@ -580,7 +583,7 @@ func (s *Server) handleWeekly(w http.ResponseWriter, r *http.Request) {
 	var png []byte
 	if asImage && stats != nil {
 		log.Printf("🖼️  Wochenreport-Design: %s", style)
-		png, err = s.renderCardStyled(ctx, style, stats, entries, asOf, true)
+		png, err = s.renderCardStyled(ctx, style, stats, entries, rek, asOf, true)
 		if err != nil {
 			// Reiner Dry-Run (Admin-UI): Fehler sichtbar machen. Bei echtem
 			// Versand/Vorschau geht der Report als Text-Fallback trotzdem raus.
@@ -651,7 +654,7 @@ func (s *Server) advanceCards(ctx context.Context, asOf time.Time, style, quelle
 // renderCardStyled rendert die Karte im gewählten Design; unbekannte/leere
 // IDs fallen auf das Live-Design zurück. Fehlt der Renderer (RENDERER_URL
 // leer), gibt es einen Fehler.
-func (s *Server) renderCardStyled(ctx context.Context, style string, stats []store.Stat, entries []penalty.Entry, asOf time.Time, weekly bool) ([]byte, error) {
+func (s *Server) renderCardStyled(ctx context.Context, style string, stats []store.Stat, entries []penalty.Entry, rek *report.Rekorde, asOf time.Time, weekly bool) ([]byte, error) {
 	if s.Renderer == nil {
 		return nil, fmt.Errorf("kein Renderer konfiguriert (RENDERER_URL)")
 	}
@@ -661,7 +664,7 @@ func (s *Server) renderCardStyled(ctx context.Context, style string, stats []sto
 	if season, err := s.store.SeasonAt(ctx, asOf); err == nil {
 		label = season.Label
 	}
-	html, err := report.BuildCardHTMLByStyle(style, stats, entries, asOf, label, weekly)
+	html, err := report.BuildCardHTMLByStyle(style, stats, entries, asOf, label, weekly, rek)
 	if err != nil {
 		return nil, err
 	}
@@ -673,13 +676,23 @@ func (s *Server) renderCardStyled(ctx context.Context, style string, stats []sto
 // echte Läufe – nie Dry-Run/Vorschau). asOf wird auf das Jahr geklemmt – für
 // Eingangsdaten und Bewertung derselbe Stichtag, sonst reichten Serien über
 // die Jahresgrenze.
-func (s *Server) penalties(ctx context.Context, season store.Season, asOf time.Time, persist bool) ([]penalty.Entry, error) {
+//
+// Aus denselben Daten kommen die Rekord-Serien des Jahres (beste Serie,
+// längste Pause mit Zeitraum) für die Highlights – gezählt bis zum
+// Stichtag, höchstens bis heute (wie die Rangliste). Bei einem Fehler sind
+// sie nil, dann zeigen die Highlights wie früher die laufenden Serien.
+func (s *Server) penalties(ctx context.Context, season store.Season, asOf time.Time, persist bool) ([]penalty.Entry, *report.Rekorde, error) {
 	asOf = season.ClampAsOf(asOf)
 	in, err := s.store.PenaltyInputs(ctx, season, asOf)
 	if err != nil {
-		log.Printf("⚠️  PenaltyInputs: %v (Strafenblock entfällt)", err)
-		return nil, err
+		log.Printf("⚠️  PenaltyInputs: %v (Strafenblock entfällt, Serien aus der Rangliste)", err)
+		return nil, nil, err
 	}
+	bis := asOf
+	if heute := s.today(); heute.Before(bis) {
+		bis = heute
+	}
+	rek := serien.Finde(in, bis)
 	entries := penalty.Assess(in, asOf)
 	if persist {
 		var marks []store.AutoStrafe
@@ -694,7 +707,7 @@ func (s *Server) penalties(ctx context.Context, season store.Season, asOf time.T
 			log.Printf("⚠️  InsertAutoStrafen (%d Marker): %v", len(marks), err)
 		}
 	}
-	return entries, nil
+	return entries, &rek, nil
 }
 
 // strafenBlock rendert den Report-Abschnitt; bei einem Berechnungsfehler
@@ -819,7 +832,7 @@ func (s *Server) handleTest(w http.ResponseWriter, r *http.Request) {
 		if style == "" {
 			style = s.cardRotation(r.Context()).Random()
 		}
-		png, err = s.renderCardStyled(r.Context(), style, out.stats, out.penalties, asOf, false)
+		png, err = s.renderCardStyled(r.Context(), style, out.stats, out.penalties, out.rekorde, asOf, false)
 		if err != nil {
 			http.Error(w, "Bild-Rendering fehlgeschlagen: "+err.Error(), http.StatusBadGateway)
 			return

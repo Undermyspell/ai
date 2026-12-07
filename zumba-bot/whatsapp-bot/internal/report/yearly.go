@@ -109,11 +109,14 @@ type yearlyData struct {
 	GoatPercent string
 	GoatQuote   int
 
+	// Beste Serie / längste Pause des Jahres mit Zeitraum (wie cardData).
 	MaxStreak      int
 	MaxStreakNames string
+	MaxStreakZeit  string
 	MaxFlame       string
 	MinStreak      int
 	MinStreakNames string
+	MinStreakZeit  string
 	MinIce         string
 
 	Users  []yearlyUser
@@ -132,6 +135,9 @@ type yearlyData struct {
 
 	Konfetti []konfettiStueck
 
+	// heiss/kalt: dieselben Highlights für den WhatsApp-Text.
+	heiss, kalt highlight
+
 	Fonts cardFonts
 	Logo  template.URL
 	Bot   template.URL
@@ -141,7 +147,7 @@ type yearlyData struct {
 // (unbekannt/leer → cards.YearlyDefault). asOf ist der Stichtag: live der
 // letzte Donnerstag des Jahres, im Bot-Test höchstens heute – gerechnet wird
 // mit den Daten bis dahin.
-func BuildYearlyCardHTML(style string, season store.Season, rows []store.Stat, entries []penalty.Entry, asOf time.Time) (string, error) {
+func BuildYearlyCardHTML(style string, season store.Season, rows []store.Stat, entries []penalty.Entry, asOf time.Time, rek *Rekorde) (string, error) {
 	styles := YearlyCardStyles()
 	style = cards.YearlyStyle(style)
 	sel := styles[0]
@@ -151,7 +157,7 @@ func BuildYearlyCardHTML(style string, season store.Season, rows []store.Stat, e
 			break
 		}
 	}
-	data := yearlyBase(season, rows, asOf)
+	data := yearlyBase(season, rows, asOf, rek)
 	data.Strafen, data.OffenSum, _ = cardStrafen(entries, asOf)
 	data.Logo, data.Bot = logoURL(), botURL()
 	sel.fonts(&data.Fonts)
@@ -167,7 +173,7 @@ func BuildYearlyCardHTML(style string, season store.Season, rows []store.Stat, e
 }
 
 // yearlyBase rechnet alles aus, was Text und Karten gemeinsam brauchen.
-func yearlyBase(season store.Season, rows []store.Stat, asOf time.Time) yearlyData {
+func yearlyBase(season store.Season, rows []store.Stat, asOf time.Time, rek *Rekorde) yearlyData {
 	label := season.Label
 	if label == "" {
 		label = fmt.Sprint(asOf.Year())
@@ -191,20 +197,12 @@ func yearlyBase(season store.Season, rows []store.Stat, asOf time.Time) yearlyDa
 	data.GoatName = a.mvp.Name
 	data.GoatPercent = fmtNum(a.mvp.Percent)
 	data.GoatQuote = int(math.Round(a.mvp.Percent))
-	streakNames := func(streak int) string {
-		var names []string
-		for _, u := range a.users {
-			if u.Streak == streak {
-				names = append(names, u.Name)
-			}
-		}
-		return strings.Join(names, ", ")
+	data.heiss, data.kalt = highlights(rek, a)
+	if h := data.heiss; h.Laenge > 0 {
+		data.MaxStreak, data.MaxStreakNames, data.MaxStreakZeit, data.MaxFlame = h.Laenge, h.Namen, h.Zeit, hotEmoji(h.Laenge)
 	}
-	if s := a.hottest.Streak; s > 0 {
-		data.MaxStreak, data.MaxStreakNames, data.MaxFlame = s, streakNames(s), hotEmoji(s)
-	}
-	if s := a.coldest.Streak; s < 0 {
-		data.MinStreak, data.MinStreakNames, data.MinIce = abs(s), streakNames(s), coldEmoji(s)
+	if h := data.kalt; h.Laenge > 0 {
+		data.MinStreak, data.MinStreakNames, data.MinStreakZeit, data.MinIce = h.Laenge, h.Namen, h.Zeit, coldEmoji(-h.Laenge)
 	}
 
 	n := len(a.users)
@@ -294,8 +292,8 @@ func konfetti(seed string, n int) []konfettiStueck {
 // BuildYearly baut den Jahresbericht als WhatsApp-Text: Kopf mit dem
 // Stammtischjahr, Kennzahlen, Abschlusstabelle (Zeilen wie im Wochenreport),
 // Nachzahlung, Strafenblock (siehe StrafenBlock) und Fußzeile.
-func BuildYearly(season store.Season, rows []store.Stat, strafenBlock string, asOf time.Time) string {
-	d := yearlyBase(season, rows, asOf)
+func BuildYearly(season store.Season, rows []store.Stat, strafenBlock string, asOf time.Time, rek *Rekorde) string {
+	d := yearlyBase(season, rows, asOf, rek)
 	var b strings.Builder
 	b.WriteString(YearlyNote)
 	b.WriteString(fmt.Sprintf("🎆 *JAHRESBERICHT %s* 🎆\n", d.Year))
@@ -309,12 +307,7 @@ func BuildYearly(season store.Season, rows []store.Stat, strafenBlock string, as
 	b.WriteString(fmt.Sprintf("\n📊 *%d* Stammtische · Ø *%d%%* Quote\n", d.Total, d.AvgPercent))
 	b.WriteString(fmt.Sprintf("🍻 *%d* Besuche · 🚫 *%d* Absagen\n", d.TotalAttend, d.TotalAway))
 	b.WriteString(fmt.Sprintf("🐐 *GOAT des Jahres:* %s (%s%%)\n", d.GoatName, d.GoatPercent))
-	if d.MaxStreak > 0 {
-		b.WriteString(fmt.Sprintf("%s *Heißeste Serie:* %s (%dx)\n", d.MaxFlame, d.MaxStreakNames, d.MaxStreak))
-	}
-	if d.MinStreak > 0 {
-		b.WriteString(fmt.Sprintf("%s *Längste Pause:* %s (%dx)\n", d.MinIce, d.MinStreakNames, d.MinStreak))
-	}
+	b.WriteString(serienZeilen(rek, d.heiss, d.kalt))
 
 	b.WriteString("\n── *ABSCHLUSSTABELLE* ──\n\n")
 	lines := make([]string, 0, len(d.Users))

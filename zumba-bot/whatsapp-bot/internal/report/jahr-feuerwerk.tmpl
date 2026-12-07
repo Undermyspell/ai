@@ -209,6 +209,9 @@
   }
   .absender { display: inline-flex; align-items: center; gap: 8px; }
   .bot { width: 45px; height: 34px; flex-shrink: 0; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 1.5px rgba(245, 197, 66, 0.55); }
+  /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
+  .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
+  .hl .zeit { color: rgba(254, 243, 199, 0.7); font-size: 13px; }
 </style>
 </head>
 <body>
@@ -241,8 +244,8 @@
   </div>
   <div class="highlights">
     <div class="hl"><div class="label">🐐 GOAT des Jahres</div><div class="wert">{{.GoatName}} <span class="z">{{.GoatPercent}}%</span></div></div>
-    {{if .MaxStreak}}<div class="hl"><div class="label">{{.MaxFlame}} Heißeste Serie</div><div class="wert">{{.MaxStreakNames}} <span class="z">{{.MaxStreak}}x</span></div></div>{{end}}
-    {{if .MinStreak}}<div class="hl"><div class="label">{{.MinIce}} Längste Pause</div><div class="wert">{{.MinStreakNames}} <span class="z">{{.MinStreak}}x</span></div></div>{{end}}
+    {{if .MaxStreak}}<div class="hl"><div class="label">{{.MaxFlame}} Beste Serie</div><div class="wert">{{.MaxStreakNames}} <span class="z">{{.MaxStreak}}x</span></div>{{with .MaxStreakZeit}}<div class="zeit">{{.}}</div>{{end}}</div>{{end}}
+    {{if .MinStreak}}<div class="hl"><div class="label">{{.MinIce}} Längste Pause</div><div class="wert">{{.MinStreakNames}} <span class="z">{{.MinStreak}}x</span></div>{{with .MinStreakZeit}}<div class="zeit">{{.}}</div>{{end}}</div>{{end}}
   </div>
 
   <div class="abschnitt"><div class="linie"></div><div class="kopf anton">🏆 ABSCHLUSSTABELLE</div><div class="linie"></div></div>

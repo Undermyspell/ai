@@ -50,6 +50,19 @@ Auswertungszeitraum, mit Anwesenheits-/Fehlzahlen. Anwesenheit = Donnerstage
 ohne Absage (Anwesenheit per Default, Sperrtage zählen nicht, Startdatum wird
 geklemmt).
 
+### Highlights: Rekord-Serien des Jahres
+
+„Beste Serie“ und „Längste Pause“ – in der Statistik auf Zuruf, im
+Wochenreport und im Jahresbericht, als Text und auf **jedem** Bild-Design –
+sind der **Rekord des laufenden Stammtischjahres**, nicht die laufende Serie
+(die steht je Mitglied in der Tabelle): wer, wie oft in Folge und wann, z. B.
+„Anna (12.3.–11.6.26) – 14x“, noch laufend „seit 1.10.26“. Bei Gleichstand
+stehen alle Rekordhalter mit ihrem eigenen Zeitraum da. Gezählt wird wie in
+der Rangliste (ab Startdatum, Sperrtage zählen nicht und unterbrechen keine
+Serie, bis zum Stichtag, höchstens heute); gerechnet in `shared/serien` aus
+denselben Daten wie die Strafen. Antwortet die DB dafür nicht, zeigen die
+Highlights wie früher die laufenden Serien („Heißeste Serie“).
+
 ## Wochenreport (automatisch)
 
 Jeden **Donnerstag um 21:00** (Europe/Berlin) postet der Bot den Report in
@@ -72,8 +85,10 @@ Am **letzten Donnerstag des Stammtischjahres** schickt der Bot um 21:00 den
 Jahresbericht statt des Wochenreports. Welcher Donnerstag das ist, kommt aus
 den gepflegten Stammtischjahren (`seasons`, Admin-UI *Stammtischjahre*): der
 letzte Donnerstag am oder vor dem Enddatum (`domain.Season.LastThursday`) –
-für 2026 (bis 30.11.2026) der 26.11.2026. Sperrtage spielen dabei keine
-Rolle, der Wochenreport geht ja auch an Sperrtagen raus.
+endet ein Jahr etwa am Montag, 14.12., ist es der Donnerstag davor (10.12.).
+Wer das Enddatum verschiebt, verschiebt damit auch den Jahresbericht.
+Sperrtage spielen dabei keine Rolle, der Wochenreport geht ja auch an
+Sperrtagen raus.
 
 Es gibt **keinen eigenen CronJob**: der Wochenreport-CronJob ruft wie jede
 Woche `POST /weekly-report` auf, der Bot erkennt den Tag und schickt den
@@ -250,7 +265,7 @@ Empfänger noch Text einer Nachricht kommen je aus dem Request.
 
 Die Statistik gibt es außer als Text auch als **PNG-Karte** im Wrapped-Look
 (dunkles Holz/Biergold): Rangliste mit Medaillen, Prozent-Balken und
-Streak-Symbolen, Highlights (GOAT, heißeste Serie, längste Pause) und
+Streak-Symbolen, Highlights (GOAT, beste Serie und längste Pause des Jahres mit Zeitraum) und
 STRAFEN-Block. Der Bot baut dafür HTML und lässt es vom eigenen
 **renderer-service** (headless Chromium) zu einem Bild schießen; verschickt
 wird es als WhatsApp-Bild mit kurzer Caption.

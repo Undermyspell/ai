@@ -245,7 +245,7 @@
   <div class="aufmacher">
     <div class="dachzeile">Tabellenspitze</div>
     <h2>{{.GoatName}} führt die Rangliste mit {{.GoatPercent}} Prozent</h2>
-    <p class="vorspann">Nach {{.Total}} Stammtischen steht {{.GoatName}} unangefochten an der Spitze der Anwesenheitstabelle.{{if .MaxStreak}} Die längste laufende Serie hält {{.MaxStreakNames}} mit {{.MaxStreak}} Terminen in Folge.{{end}}{{if .MinStreak}} Für die längste Pause zeichnet {{.MinStreakNames}} verantwortlich: {{.MinStreak}} Donnerstage in Abwesenheit.{{end}} Gewertet werden ausschließlich reguläre Donnerstage; Sperrtage bleiben außer Betracht.</p>
+    <p class="vorspann">Nach {{.Total}} Stammtischen steht {{.GoatName}} unangefochten an der Spitze der Anwesenheitstabelle.{{if .MaxStreak}} Die längste Serie des Jahres gelang {{.MaxStreakNames}}: {{.MaxStreak}} Termine in Folge{{with .MaxStreakZeit}} ({{.}}){{end}}.{{end}}{{if .MinStreak}} Für die längste Pause des Jahres zeichnet {{.MinStreakNames}} verantwortlich: {{.MinStreak}} Donnerstage in Abwesenheit{{with .MinStreakZeit}} ({{.}}){{end}}.{{end}} Gewertet werden ausschließlich reguläre Donnerstage; Sperrtage bleiben außer Betracht.</p>
   </div>
 
   <div class="tabellenkopf">

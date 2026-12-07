@@ -184,6 +184,8 @@
     border-radius: 6px; object-fit: cover;
     box-shadow: 0 0 0 2px var(--papier), 0 0 0 3.5px var(--gruen);
   }
+  /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
+  .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -245,12 +247,14 @@
     <div class="rekord">
       <div class="was">🔥 Längste Tour</div>
       <div class="wer hand">{{.MaxStreakNames}} <span>{{.MaxStreak}} {{if eq .MaxStreak 1}}Etappe{{else}}Etappen{{end}}</span></div>
+      {{with .MaxStreakZeit}}<div class="zeit">{{.}}</div>{{end}}
     </div>
     {{end}}
     {{if .MinStreak}}
     <div class="rekord ruhe">
       <div class="was">🧊 Längste Hüttenruhe</div>
       <div class="wer hand">{{.MinStreakNames}} <span>{{.MinStreak}} {{if eq .MinStreak 1}}Woche{{else}}Wochen{{end}}</span></div>
+      {{with .MinStreakZeit}}<div class="zeit">{{.}}</div>{{end}}
     </div>
     {{end}}
   </div>

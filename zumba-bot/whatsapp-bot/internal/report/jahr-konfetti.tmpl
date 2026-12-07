@@ -170,6 +170,15 @@
   }
   .absender { display: inline-flex; align-items: center; gap: 10px; }
   .bot { width: 45px; height: 34px; flex-shrink: 0; border-radius: 6px; object-fit: cover; border: 2px solid var(--tinte); box-shadow: 2px 2px 0 var(--tinte); }
+  /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
+  .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
+  .rekorde { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: -8px 0 28px; }
+  .rekord { background: var(--karte); border: 2px solid var(--tinte); border-radius: 14px; box-shadow: 4px 4px 0 var(--tinte); padding: 8px 14px 10px; display: flex; flex-direction: column; }
+  .rekord.heiss { transform: rotate(-1deg); border-color: var(--orange); box-shadow: 4px 4px 0 var(--orange); }
+  .rekord.kalt { transform: rotate(1deg); border-color: var(--teal); box-shadow: 4px 4px 0 var(--teal); }
+  .rekord .was { font-size: 22px; font-weight: 700; line-height: 1.1; }
+  .rekord .wer { font-size: 20px; letter-spacing: .02em; text-transform: uppercase; line-height: 1.1; overflow-wrap: anywhere; }
+  .rekord .zeit { font-size: 13px; font-weight: 600; color: var(--blass); opacity: 1; }
 </style>
 </head>
 <body>
@@ -201,10 +210,16 @@
     <div class="zahl"><div class="wert anton">{{.NachzahlSumme}} €</div><div class="label hand">für die Kasse</div></div>
   </div>
 
+  {{if or .MaxStreak .MinStreak}}
+  <div class="rekorde">
+    {{if .MaxStreak}}<div class="rekord heiss"><span class="was hand">🔥 Beste Serie des Jahres</span><span class="wer anton">{{.MaxStreakNames}} · {{.MaxStreak}}x in Folge</span>{{with .MaxStreakZeit}}<div class="zeit">{{.}}</div>{{end}}</div>{{end}}
+    {{if .MinStreak}}<div class="rekord kalt"><span class="was hand">🧊 Längste Pause des Jahres</span><span class="wer anton">{{.MinStreakNames}} · {{.MinStreak}}x weg</span>{{with .MinStreakZeit}}<div class="zeit">{{.}}</div>{{end}}</div>{{end}}
+  </div>
+  {{end}}
+
   <div class="titelzeile">
     <h2 class="anton">DIE GÄSTELISTE</h2>
     <span class="notiz hand">🐐 {{.GoatName}} vorne!</span>
-    {{if .MaxStreak}}<span class="rechts hand">{{.MaxFlame}} {{.MaxStreakNames}} {{.MaxStreak}}x in Folge</span>{{end}}
   </div>
   <div class="gaeste">
     {{range .Users}}

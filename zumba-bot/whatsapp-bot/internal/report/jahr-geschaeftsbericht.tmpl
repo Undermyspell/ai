@@ -163,6 +163,11 @@
   }
   .absender { display: inline-flex; align-items: center; gap: 10px; }
   .bot { width: 45px; height: 34px; flex-shrink: 0; border-radius: 5px; object-fit: cover; box-shadow: 0 0 0 1.5px var(--navy); }
+  /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
+  .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
+  .kennzahlen.rekorde { grid-template-columns: 1fr 1fr; margin-top: 18px; }
+  .kz .wer { font-size: 18px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+  .kz .zeit { font-size: 12.5px; color: var(--grau); opacity: 1; }
 </style>
 </head>
 <body>
@@ -210,12 +215,18 @@
       <div class="kz"><div class="caps">Besuche</div><div class="wert mono">{{.TotalAttend}}</div><div class="unter">bei {{.TotalAway}} Absagen</div></div>
       <div class="kz gold"><div class="caps">Nachschüsse</div><div class="wert mono">{{.NachzahlSumme}}<small> €</small></div><div class="unter">fällig zum Jahresende</div></div>
     </div>
+    {{if or .MaxStreak .MinStreak}}
+    <div class="kennzahlen rekorde">
+      <div class="kz"><div class="caps">Längste Serie</div>{{if .MaxStreak}}<div class="wert mono">{{.MaxStreak}}<small> in Folge</small></div><div class="wer bc">{{.MaxStreakNames}}</div>{{with .MaxStreakZeit}}<div class="zeit">{{.}}</div>{{end}}{{else}}<div class="wert mono">—</div>{{end}}</div>
+      <div class="kz"><div class="caps">Längste Abwesenheit</div>{{if .MinStreak}}<div class="wert mono">{{.MinStreak}}<small> in Folge</small></div><div class="wer bc">{{.MinStreakNames}}</div>{{with .MinStreakZeit}}<div class="zeit">{{.}}</div>{{end}}{{else}}<div class="wert mono">—</div>{{end}}</div>
+    </div>
+    {{end}}
   </section>
 
   <section>
     <h2 class="bc"><span class="nr">02</span>Brief an die Anteilseigner</h2>
     <div class="brief">
-      <p>Liebe Anteilseignerinnen und Anteilseigner, das Stammtischjahr {{.Year}} schließt mit {{.Total}} Stammtischen, {{.TotalAttend}} Besuchen und einer durchschnittlichen Präsenzquote von {{.AvgPercent}} %. Spitzenreiter ist {{.GoatName}} mit {{.GoatPercent}} %.{{if .MaxStreak}} Die stärkste laufende Serie hält {{.MaxStreakNames}} mit {{.MaxStreak}} Stammtischen in Folge.{{end}}{{if .Nachzahler}} Die Nachschusspflicht trifft {{len .Nachzahler}} Anteilseigner – zusammen {{.NachzahlSumme}} € für die Kasse.{{else}} Eine Nachschusspflicht entsteht in diesem Jahr nicht.{{end}} Wir danken für Ihre Treue. Prost!</p>
+      <p>Liebe Anteilseignerinnen und Anteilseigner, das Stammtischjahr {{.Year}} schließt mit {{.Total}} Stammtischen, {{.TotalAttend}} Besuchen und einer durchschnittlichen Präsenzquote von {{.AvgPercent}} %. Spitzenreiter ist {{.GoatName}} mit {{.GoatPercent}} %.{{if .MaxStreak}} Die längste Serie des Jahres gelang {{.MaxStreakNames}} mit {{.MaxStreak}} Stammtischen in Folge{{with .MaxStreakZeit}} ({{.}}){{end}}.{{end}}{{if .MinStreak}} Die längste Abwesenheit verzeichnete {{.MinStreakNames}} mit {{.MinStreak}} Stammtischen{{with .MinStreakZeit}} ({{.}}){{end}}.{{end}}{{if .Nachzahler}} Die Nachschusspflicht trifft {{len .Nachzahler}} Anteilseigner – zusammen {{.NachzahlSumme}} € für die Kasse.{{else}} Eine Nachschusspflicht entsteht in diesem Jahr nicht.{{end}} Wir danken für Ihre Treue. Prost!</p>
       <div class="gezeichnet">
         <img src="{{.Bot}}" alt="Zumba-Bot">
         <div class="sig">Zumba-Bot</div>

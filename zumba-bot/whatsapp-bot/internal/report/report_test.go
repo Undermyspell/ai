@@ -96,7 +96,7 @@ func TestBuildWithStrafenPlatzierung(t *testing.T) {
 		{Name: "Carl", Art: penalty.ArtNoShow, Betrag: 50, Status: penalty.StatusOffen,
 			Datum: time.Date(2026, 7, 23, 0, 0, 0, 0, time.UTC)},
 	}
-	got := BuildWithStrafen(rows, StrafenBlock(entries, asOf))
+	got := BuildWithStrafen(rows, StrafenBlock(entries, asOf), nil)
 
 	blockIdx := strings.Index(got, "── 💸 *STRAFEN* ──")
 	rangIdx := strings.Index(got, "── *RANGLISTE* ──")
@@ -160,7 +160,7 @@ func TestBuildPlaetzeNachGleichstand(t *testing.T) {
 	}
 
 	// Bild-Karten rechnen dieselben Plätze.
-	html, err := BuildCardHTMLByStyle("abfahrtstafel", rows, nil, time.Date(2026, 8, 6, 0, 0, 0, 0, time.UTC), "", false)
+	html, err := BuildCardHTMLByStyle("abfahrtstafel", rows, nil, time.Date(2026, 8, 6, 0, 0, 0, 0, time.UTC), "", false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

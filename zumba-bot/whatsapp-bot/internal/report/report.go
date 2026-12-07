@@ -30,21 +30,24 @@ func BuildWeekly(rows []store.Stat) string {
 	return WeeklyNote + Build(rows)
 }
 
-// BuildWeeklyWithStrafen ist BuildWeekly inkl. Strafenblock.
-func BuildWeeklyWithStrafen(rows []store.Stat, strafenBlock string) string {
-	return WeeklyNote + BuildWithStrafen(rows, strafenBlock)
+// BuildWeeklyWithStrafen ist BuildWeekly inkl. Strafenblock und Rekorden.
+func BuildWeeklyWithStrafen(rows []store.Stat, strafenBlock string, rek *Rekorde) string {
+	return WeeklyNote + BuildWithStrafen(rows, strafenBlock, rek)
 }
 
-// Build erzeugt den WhatsApp-Text ohne Strafenblock (Styles/Tests).
+// Build erzeugt den WhatsApp-Text ohne Strafenblock und ohne Rekorde
+// (Highlights aus den laufenden Serien; Styles/Tests).
 func Build(rows []store.Stat) string {
-	return BuildWithStrafen(rows, "")
+	return BuildWithStrafen(rows, "", nil)
 }
 
 // BuildWithStrafen erzeugt den WhatsApp-Text; ein nicht-leerer strafenBlock
 // (siehe StrafenBlock) wird zwischen Rangliste und Abschlusszeile eingefügt.
+// rek sind die Rekord-Serien des Jahres (beste Serie, längste Pause mit
+// Zeitraum); nil = Highlights aus den laufenden Serien wie früher.
 // rows wird in DB-Reihenfolge erwartet
 // (ORDER BY attendance_count DESC, attend_percentage DESC).
-func BuildWithStrafen(rows []store.Stat, strafenBlock string) string {
+func BuildWithStrafen(rows []store.Stat, strafenBlock string, rek *Rekorde) string {
 	if len(rows) == 0 {
 		return "🍻 *ZUMBA STATS*\n\n_Keine Daten._"
 	}
@@ -69,46 +72,16 @@ func BuildWithStrafen(rows []store.Stat, strafenBlock string) string {
 	// Highlights.
 	goat := rankedUsers[0]
 
-	// Heißeste Serie / längste Pause: höchste bzw. niedrigste Streak – bei
-	// Gleichstand werden ALLE Namen genannt (in Ranglisten-Reihenfolge).
-	maxStreak, minStreak := rankedUsers[0].Streak, rankedUsers[0].Streak
-	for _, u := range rankedUsers {
-		if u.Streak > maxStreak {
-			maxStreak = u.Streak
-		}
-		if u.Streak < minStreak {
-			minStreak = u.Streak
-		}
-	}
-	streakNames := func(streak int) string {
-		var names []string
-		for _, u := range rankedUsers {
-			if u.Streak == streak {
-				names = append(names, u.Name)
-			}
-		}
-		return strings.Join(names, ", ")
-	}
+	// Beste Serie / längste Pause: Rekord des Jahres (bei Gleichstand alle
+	// Rekordhalter, je mit Zeitraum); ohne Rekorde die laufenden Serien.
+	heiss, kalt := highlights(rek, analyze(rows))
 
 	var b strings.Builder
 	b.WriteString("🍻 *ZUMBA STATS*\n")
 	b.WriteString("_Weihnachtsfeier → Weihnachtsfeier_\n\n")
 	b.WriteString(fmt.Sprintf("📊 *%d* Stammtische\n\n", total))
 	b.WriteString(fmt.Sprintf("🐐 *GOAT:* %s (%s%%)\n", goat.Name, fmtNum(goat.Percent)))
-	if maxStreak > 0 {
-		flame := "🔥"
-		if maxStreak > 7 {
-			flame = "❤️‍🔥"
-		}
-		b.WriteString(fmt.Sprintf("%s *Heißeste Serie:* %s (%dx)\n", flame, streakNames(maxStreak), maxStreak))
-	}
-	if minStreak < 0 {
-		ice := "❄️"
-		if minStreak < -3 {
-			ice = "🧊"
-		}
-		b.WriteString(fmt.Sprintf("%s *Längste Pause:* %s (%dx)\n", ice, streakNames(minStreak), abs(minStreak)))
-	}
+	b.WriteString(serienZeilen(rek, heiss, kalt))
 	b.WriteString("\n── *RANGLISTE* ──\n\n")
 
 	lines := make([]string, 0, len(rankedUsers))

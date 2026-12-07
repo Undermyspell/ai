@@ -69,7 +69,7 @@ func TestAlleCardStylesRendern(t *testing.T) {
 	asOf := time.Date(2026, 8, 6, 0, 0, 0, 0, time.UTC)
 
 	for _, s := range CardStyles() {
-		html, err := BuildCardHTMLByStyle(s.ID, rows, entries, asOf, "", true)
+		html, err := BuildCardHTMLByStyle(s.ID, rows, entries, asOf, "", true, nil)
 		if err != nil {
 			t.Fatalf("%s: %v", s.ID, err)
 		}
@@ -82,7 +82,7 @@ func TestAlleCardStylesRendern(t *testing.T) {
 		if strings.Contains(html, "Pause -") {
 			t.Errorf("%s: doppeltes Minus in der Pausen-Anzeige", s.ID)
 		}
-		if _, err := BuildCardHTMLByStyle(s.ID, nil, nil, asOf, "", false); err != nil {
+		if _, err := BuildCardHTMLByStyle(s.ID, nil, nil, asOf, "", false, nil); err != nil {
 			t.Errorf("%s (leer): %v", s.ID, err)
 		}
 	}
@@ -92,11 +92,11 @@ func TestUnbekannterCardStyleFaelltAufLiveZurueck(t *testing.T) {
 	rows := []store.Stat{{Name: "Anna", Attendance: 1, Away: 0, Percent: 100}}
 	asOf := time.Date(2026, 8, 6, 0, 0, 0, 0, time.UTC)
 
-	fallback, err := BuildCardHTMLByStyle("gibtsnicht", rows, nil, asOf, "", false)
+	fallback, err := BuildCardHTMLByStyle("gibtsnicht", rows, nil, asOf, "", false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	live, err := BuildCardHTMLByStyle(DefaultCardStyle, rows, nil, asOf, "", false)
+	live, err := BuildCardHTMLByStyle(DefaultCardStyle, rows, nil, asOf, "", false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +128,7 @@ func TestHandoffCardStyles(t *testing.T) {
 		// 36 da / 26 weg → 105° des Halbkreises gelb.
 		"hochrechnung": {"Stammtischwahl 2027", "#ffd23f 105deg", "DA 36", "WEG 26", "10 da · 21 weg", "−4,0", "+9,0", "absolute Mehrheit"},
 	} {
-		html, err := BuildCardHTMLByStyle(style, rows, entries, asOf, "2027", true)
+		html, err := BuildCardHTMLByStyle(style, rows, entries, asOf, "2027", true, nil)
 		if err != nil {
 			t.Fatalf("%s: %v", style, err)
 		}
@@ -138,7 +138,7 @@ func TestHandoffCardStyles(t *testing.T) {
 			}
 		}
 
-		leer, err := BuildCardHTMLByStyle(style, nil, nil, asOf, "", false)
+		leer, err := BuildCardHTMLByStyle(style, nil, nil, asOf, "", false, nil)
 		if err != nil {
 			t.Fatalf("%s (leer): %v", style, err)
 		}
@@ -152,7 +152,7 @@ func TestHandoffCardStyles(t *testing.T) {
 
 func TestCardOhneSaisonNimmtKalenderjahr(t *testing.T) {
 	rows := []store.Stat{{Name: "Anna", Attendance: 1, Away: 0, Percent: 100}}
-	html, err := BuildCardHTMLByStyle("gipfelbuch", rows, nil, time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC), "", false)
+	html, err := BuildCardHTMLByStyle("gipfelbuch", rows, nil, time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC), "", false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

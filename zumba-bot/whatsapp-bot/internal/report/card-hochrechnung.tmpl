@@ -174,6 +174,8 @@
     border-radius: 6px; object-fit: cover;
     box-shadow: 0 0 0 2px #fff;
   }
+  /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
+  .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -228,12 +230,14 @@
       <div class="kasten">
         <div class="klein">🔥 Größter Zugewinn</div>
         <div class="wer">{{.MaxStreakNames}} <span class="plus">+{{.MaxStreak}}</span></div>
+        {{with .MaxStreakZeit}}<div class="zeit">{{.}}</div>{{end}}
       </div>
       {{end}}
       {{if .MinStreak}}
       <div class="kasten">
         <div class="klein">🧊 Größter Verlust</div>
         <div class="wer">{{.MinStreakNames}} <span class="minus">−{{.MinStreak}}</span></div>
+        {{with .MinStreakZeit}}<div class="zeit">{{.}}</div>{{end}}
       </div>
       {{end}}
     </div>

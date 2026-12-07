@@ -215,6 +215,14 @@
   }
   .absender { display: inline-flex; align-items: center; gap: 10px; }
   .bot { width: 45px; height: 34px; flex-shrink: 0; border-radius: 5px; object-fit: cover; box-shadow: 0 0 0 2px var(--tinte), 3px 3px 0 2px var(--tinte); }
+  /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
+  .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
+  .rekorde { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  .rekord { background: var(--karton); border: 3px solid var(--tinte); border-radius: 6px; padding: 10px 14px; }
+  .rekord .was { font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--rot); }
+  .rekord .wer { margin-top: 2px; font-size: 22px; font-weight: 800; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
+  .rekord .wer b { font-weight: 400; }
+  .rekord .zeit { font-size: 16px; font-weight: 600; opacity: .85; }
 </style>
 </head>
 <body>
@@ -251,6 +259,19 @@
       {{range .Users}}<span class="nr{{if .Top3}} top{{end}}{{if .Zahlt}} blind{{end}}" style="left: calc(22px + (100% - 44px) * {{printf "%.4f" .X}} / 100)">{{.Rank}}</span>{{end}}
     </div>
   </div>
+
+  {{if or .MaxStreak .MinStreak}}
+  <div class="rekorde">
+    <div class="rekord">
+      <div class="was">🔥 Dauerfeuer · beste Serie</div>
+      {{if .MaxStreak}}<div class="wer">{{.MaxStreakNames}} <b class="anton">{{.MaxStreak}}x</b></div>{{with .MaxStreakZeit}}<div class="zeit">{{.}}</div>{{end}}{{else}}<div class="wer">–</div>{{end}}
+    </div>
+    <div class="rekord">
+      <div class="was">🧊 Zündpause · längste Pause</div>
+      {{if .MinStreak}}<div class="wer">{{.MinStreakNames}} <b class="anton">{{.MinStreak}}x</b></div>{{with .MinStreakZeit}}<div class="zeit">{{.}}</div>{{end}}{{else}}<div class="wer">–</div>{{end}}
+    </div>
+  </div>
+  {{end}}
 
   <div class="etikett">
     <div class="etikett-kopf"><span class="t anton">INHALT · EFFEKTLISTE</span><span class="s">{{.Mitglieder}} Effekte · Ø {{.AvgPercent}} %</span></div>

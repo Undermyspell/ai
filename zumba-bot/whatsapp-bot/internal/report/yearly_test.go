@@ -33,7 +33,7 @@ func TestBuildYearlyText(t *testing.T) {
 	strafen := StrafenBlock([]penalty.Entry{
 		{Name: "Nele", Betrag: 45, Tage: 9, Art: penalty.ArtFehltage, Status: penalty.StatusOffen},
 	}, abschluss)
-	text := BuildYearly(jahr2026, jahresRows(), strafen, abschluss)
+	text := BuildYearly(jahr2026, jahresRows(), strafen, abschluss, nil)
 	for _, want := range []string{
 		"🎆 *JAHRESBERICHT 2026* 🎆",
 		"01.12.2025 – 30.11.2026",
@@ -66,14 +66,14 @@ func TestBuildYearlyText(t *testing.T) {
 // Stichtag – ohne eigenen Hinweis.
 func TestBuildYearlyNiemandZahltUndMittenImJahr(t *testing.T) {
 	rows := []store.Stat{{Name: "Anna", Attendance: 30, Away: 1, Percent: 96.77, Streak: 3}}
-	text := BuildYearly(jahr2026, rows, "", time.Date(2026, 7, 2, 0, 0, 0, 0, time.UTC))
+	text := BuildYearly(jahr2026, rows, "", time.Date(2026, 7, 2, 0, 0, 0, 0, time.UTC), nil)
 	if !strings.Contains(text, "_Niemand muss nachzahlen_ 🎉") {
 		t.Errorf("Niemand-Zeile fehlt:\n%s", text)
 	}
 	if !strings.Contains(text, "🎆 *JAHRESBERICHT 2026* 🎆") || strings.Contains(text, "Zwischenstand") {
 		t.Errorf("Kopf mitten im Jahr:\n%s", text)
 	}
-	if leer := BuildYearly(jahr2026, nil, "", abschluss); !strings.Contains(leer, "_Keine Daten._") {
+	if leer := BuildYearly(jahr2026, nil, "", abschluss, nil); !strings.Contains(leer, "_Keine Daten._") {
 		t.Errorf("Leer-Text:\n%s", leer)
 	}
 }
@@ -85,7 +85,7 @@ func TestAlleJahresDesignsZeigenAlles(t *testing.T) {
 		{Name: "Nele", Betrag: 45, Tage: 9, Art: penalty.ArtFehltage, Status: penalty.StatusOffen},
 	}
 	for _, s := range YearlyCardStyles() {
-		html, err := BuildYearlyCardHTML(s.ID, jahr2026, jahresRows(), entries, abschluss)
+		html, err := BuildYearlyCardHTML(s.ID, jahr2026, jahresRows(), entries, abschluss, nil)
 		if err != nil {
 			t.Fatalf("%s: %v", s.ID, err)
 		}
@@ -120,7 +120,7 @@ func TestAlleJahresDesignsZeigenAlles(t *testing.T) {
 				t.Errorf("%s: %q fehlt", s.ID, want)
 			}
 		}
-		mitten, err := BuildYearlyCardHTML(s.ID, jahr2026, jahresRows(), nil, time.Date(2026, 7, 2, 0, 0, 0, 0, time.UTC))
+		mitten, err := BuildYearlyCardHTML(s.ID, jahr2026, jahresRows(), nil, time.Date(2026, 7, 2, 0, 0, 0, 0, time.UTC), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -128,7 +128,7 @@ func TestAlleJahresDesignsZeigenAlles(t *testing.T) {
 			t.Errorf("%s: mitten im Jahr ohne Zwischenstand-Hinweis, mit Stichtag", s.ID)
 		}
 
-		leer, err := BuildYearlyCardHTML(s.ID, jahr2026, nil, nil, abschluss)
+		leer, err := BuildYearlyCardHTML(s.ID, jahr2026, nil, nil, abschluss, nil)
 		if err != nil {
 			t.Fatalf("%s (leer): %v", s.ID, err)
 		}
@@ -141,11 +141,11 @@ func TestAlleJahresDesignsZeigenAlles(t *testing.T) {
 }
 
 func TestJahresDesignUnbekanntNimmtStandard(t *testing.T) {
-	a, err := BuildYearlyCardHTML("arena", jahr2026, jahresRows(), nil, abschluss)
+	a, err := BuildYearlyCardHTML("arena", jahr2026, jahresRows(), nil, abschluss, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, _ := BuildYearlyCardHTML(cards.YearlyDefault, jahr2026, jahresRows(), nil, abschluss)
+	b, _ := BuildYearlyCardHTML(cards.YearlyDefault, jahr2026, jahresRows(), nil, abschluss, nil)
 	if a != b {
 		t.Error("ein Wochen-Design muss beim Jahresbericht das Standard-Design liefern")
 	}
