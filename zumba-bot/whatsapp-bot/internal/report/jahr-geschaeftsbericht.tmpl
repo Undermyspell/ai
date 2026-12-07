@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<style>
+  {{range .Fonts.Barlow}}
+  @font-face {
+    font-family: "Barlow Condensed";
+    src: url("{{.URL}}") format("woff2");
+    font-weight: {{.Weight}};
+  }
+  {{end}}
+  {{range .Fonts.SpaceMono}}
+  @font-face {
+    font-family: "Space Mono";
+    src: url("{{.URL}}") format("woff2");
+    font-weight: {{.Weight}};
+  }
+  {{end}}
+  :root {
+    --papier: #f7f5f0;
+    --blatt: #fdfcf9;
+    --navy: #13254b;
+    --navy-tief: #0b1834;
+    --gold: #c9a227;
+    --gold-hell: #e9cf74;
+    --grau: #5d6473;
+    --linie: #dcd6c8;
+    --zebra: #f1eee6;
+    --rot: #b8432f;
+    --gruen: #2f7d55;
+    --hell: #f4f1ea;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 720px;
+    background: var(--papier);
+    color: var(--navy);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif, "Noto Color Emoji";
+  }
+  .bc { font-family: "Barlow Condensed", "Noto Sans", sans-serif; }
+  .mono { font-family: "Space Mono", "DejaVu Sans Mono", monospace; font-feature-settings: "tnum"; }
+  .caps { font-size: 11.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--grau); }
+
+  /* ── Titelseite: Kurs steigt, oben knallt's ────────────────────────── */
+  .cover {
+    position: relative;
+    background:
+      radial-gradient(420px 260px at 92% 20%, rgba(201, 162, 39, .22), transparent 70%),
+      linear-gradient(160deg, var(--navy) 0%, var(--navy-tief) 100%);
+    color: var(--hell);
+    padding: 28px 40px 0;
+    overflow: hidden;
+  }
+  .firma { display: flex; align-items: center; gap: 14px; }
+  .firma img { width: 60px; height: 60px; border-radius: 50%; box-shadow: 0 0 0 2px var(--hell); }
+  .firma .name { font-size: 18px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; }
+  .firma .sub { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: rgba(244, 241, 234, .6); }
+  .firma .rechts { margin-left: auto; text-align: right; }
+  .stempel {
+    display: inline-block;
+    font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--gold-hell); border: 1px solid rgba(233, 207, 116, .55);
+    padding: 3px 10px;
+  }
+  .stempel.zwischen { color: #ffb4a3; border-color: rgba(255, 180, 163, .6); }
+  .titel { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 26px; }
+  h1 { font-size: 66px; font-weight: 800; line-height: .9; letter-spacing: .01em; text-transform: uppercase; }
+  .titel .jahr { font-size: 128px; font-weight: 800; line-height: .78; color: var(--gold); }
+  .titel .zeitraum { margin-top: 12px; font-size: 15px; color: rgba(244, 241, 234, .72); }
+
+  .kurs { position: relative; margin-top: 64px; }
+  .kurs .legende { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgba(244, 241, 234, .55); margin-top: 8px; }
+  .balken { display: flex; align-items: flex-end; gap: 6px; height: 130px; border-bottom: 2px solid var(--gold); }
+  .balken .b { position: relative; flex: 1; background: rgba(244, 241, 234, .3); }
+  .balken .b.top { background: var(--gold); }
+  .balken .b.zahlt { background: repeating-linear-gradient(-45deg, rgba(255, 180, 163, .55) 0 2px, rgba(255, 180, 163, .15) 2px 5px); }
+  .balken .b .rg { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-size: 10px; color: var(--navy-tief); font-weight: 700; }
+  .balken .b.top .rg { color: var(--navy-tief); }
+  .balken .b:not(.top) .rg { color: rgba(244, 241, 234, .85); }
+  .knall { position: absolute; left: 50%; top: 0; width: 112px; height: 112px; transform: translate(-50%, -50%); pointer-events: none; }
+  .knall i { position: absolute; inset: 0; border-radius: 50%; }
+  .knall .strahlen {
+    background: repeating-conic-gradient(var(--gold-hell) 0 1.5deg, transparent 1.5deg 11deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 0 18%, #000 32% 60%, transparent 100%);
+            mask: radial-gradient(closest-side, transparent 0 18%, #000 32% 60%, transparent 100%);
+  }
+  .knall .funken {
+    background: radial-gradient(circle, var(--hell) 0 1.2px, transparent 2px) 0 0 / 11px 11px;
+    -webkit-mask: radial-gradient(closest-side, transparent 0 66%, #000 78% 88%, transparent 100%);
+            mask: radial-gradient(closest-side, transparent 0 66%, #000 78% 88%, transparent 100%);
+  }
+  .cover .unterkante { height: 18px; }
+
+  .blatt { background: var(--blatt); padding: 26px 40px 26px; }
+  h2 { font-size: 26px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 10px; }
+  h2 .nr { color: var(--gold); margin-right: 8px; }
+  section + section { margin-top: 28px; }
+
+  .kennzahlen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .kz { border-top: 3px solid var(--navy); padding-top: 8px; }
+  .kz.gold { border-top-color: var(--gold); }
+  .kz .wert { font-size: 30px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; }
+  .kz .wert small { font-size: 17px; }
+  .kz .unter { margin-top: 2px; font-size: 12.5px; color: var(--grau); }
+
+  .brief { display: grid; grid-template-columns: 1fr 150px; gap: 22px; align-items: end; }
+  .brief p { font-family: "Noto Serif", "DejaVu Serif", serif; font-size: 14.5px; line-height: 1.6; color: #2a3550; }
+  .brief .gezeichnet { text-align: center; }
+  .brief .gezeichnet img { width: 96px; height: 72px; object-fit: cover; border-radius: 6px; box-shadow: 0 0 0 1.5px var(--navy); }
+  .brief .gezeichnet .sig { margin-top: 6px; font-family: "Noto Serif", serif; font-style: italic; font-size: 15px; }
+  .brief .gezeichnet .rolle { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--grau); }
+
+  .tabelle { width: 100%; }
+  .kopfzeile, .zeile {
+    display: grid;
+    grid-template-columns: 34px 1fr 150px 38px 38px 50px 86px;
+    gap: 10px;
+    align-items: center;
+  }
+  .kopfzeile { padding: 6px 8px; border-bottom: 2px solid var(--navy); }
+  .kopfzeile span:nth-child(n+4) { text-align: right; }
+  .zeile { padding: 6px 8px; border-bottom: 1px solid var(--linie); font-size: 14px; }
+  .zeile:nth-child(even) { background: var(--zebra); }
+  .zeile .rg { font-size: 14px; text-align: center; }
+  .zeile .nm { font-size: 19px; font-weight: 600; line-height: 1.05; overflow-wrap: anywhere; }
+  .zeile.top3 .nm { font-weight: 800; }
+  .zeile .praesenz { display: flex; align-items: center; gap: 8px; }
+  .zeile .praesenz .bar { flex: 1; height: 7px; background: var(--linie); }
+  .zeile .praesenz .bar span { display: block; height: 100%; background: var(--navy); }
+  .zeile.top3 .praesenz .bar span { background: var(--gold); }
+  .zeile .praesenz .q { width: 58px; text-align: right; font-size: 13px; font-weight: 700; }
+  .zeile .r { text-align: right; font-size: 13px; }
+  .zeile .plus { color: var(--gruen); }
+  .zeile .minus { color: var(--rot); }
+  .zeile .nach { font-weight: 700; color: var(--rot); }
+  .zeile .nichts { color: var(--grau); }
+
+  .pflicht { border: 1.5px solid var(--navy); padding: 14px 16px 12px; background: var(--blatt); }
+  .pflicht .satz { font-family: "Noto Serif", serif; font-size: 14px; line-height: 1.5; color: #2a3550; margin-bottom: 8px; }
+  .pflicht .satz b { font-family: "Noto Sans", sans-serif; }
+  .posten { display: grid; grid-template-columns: 1fr 120px 96px; gap: 10px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--linie); }
+  .posten .nm { font-size: 18px; font-weight: 600; }
+  .posten .r { text-align: right; font-size: 13px; color: var(--grau); }
+  .posten .betrag { text-align: right; font-size: 15px; font-weight: 700; color: var(--rot); }
+  .summe { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 6px; border-top: 3px double var(--navy); }
+  .summe .t { font-size: 18px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .summe .betrag { font-size: 22px; font-weight: 700; color: var(--navy); }
+  .frei { font-size: 15px; color: var(--gruen); font-weight: 600; }
+
+  .strafe { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--linie); font-size: 14.5px; }
+  .strafe.beglichen { opacity: .5; }
+  .strafe .nm { font-size: 18px; font-weight: 600; }
+  .strafe .grund { flex: 1; font-size: 13px; color: var(--grau); }
+  .strafe .betrag { font-size: 15px; font-weight: 700; color: var(--rot); }
+
+  .leer { padding: 10px 0; font-size: 18px; color: var(--grau); }
+
+  footer {
+    margin-top: 28px; padding-top: 12px;
+    border-top: 1px solid var(--linie);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--grau);
+  }
+  .absender { display: inline-flex; align-items: center; gap: 10px; }
+  .bot { width: 45px; height: 34px; flex-shrink: 0; border-radius: 5px; object-fit: cover; box-shadow: 0 0 0 1.5px var(--navy); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="firma">
+    <img src="{{.Logo}}" alt="Stammtisch Zumba">
+    <div>
+      <div class="name bc">Zumba Stammtisch AG</div>
+      <div class="sub bc">Weihnachtsfeier → Weihnachtsfeier</div>
+    </div>
+    <div class="rechts">
+      {{if .Zwischenstand}}<span class="stempel bc zwischen">Vorläufige Zahlen · Abschluss {{.Termin}}</span>{{else}}<span class="stempel bc">🎆 Automatischer Jahresbericht</span>{{end}}
+    </div>
+  </div>
+  <div class="titel">
+    <div>
+      <h1 class="bc">Geschäfts-<br>bericht</h1>
+      {{if .Zeitraum}}<div class="zeitraum">Stammtischjahr {{.Zeitraum}}</div>{{end}}
+    </div>
+    <div class="jahr bc">{{.Year}}</div>
+  </div>
+  {{if .Kurs}}
+  <div class="kurs">
+    <div class="balken">
+      {{range .Kurs}}
+      <div class="b{{if .Top3}} top{{end}}{{if .Zahlt}} zahlt{{end}}" style="height: {{printf "%.1f" .Hoehe}}%">
+        {{if eq .Rank 1}}<span class="knall"><i class="strahlen"></i><i class="funken"></i></span>{{end}}
+        <span class="rg mono">{{.Rank}}</span>
+      </div>
+      {{end}}
+    </div>
+    <div class="legende bc"><span>Präsenzkurs je Anteilseigner (Platz) · aufsteigend</span><span>Schraffiert = Nachschusspflicht</span></div>
+  </div>
+  {{end}}
+  <div class="unterkante"></div>
+</div>
+
+<div class="blatt">
+  {{if .Users}}
+  <section>
+    <h2 class="bc"><span class="nr">01</span>Kennzahlen im Überblick</h2>
+    <div class="kennzahlen">
+      <div class="kz"><div class="caps">Geschäftstage</div><div class="wert mono">{{.Total}}</div><div class="unter">Stammtische im Jahr</div></div>
+      <div class="kz"><div class="caps">Präsenzquote</div><div class="wert mono">{{.AvgPercent}}<small> %</small></div><div class="unter">Ø aller {{.Mitglieder}} Anteilseigner</div></div>
+      <div class="kz"><div class="caps">Besuche</div><div class="wert mono">{{.TotalAttend}}</div><div class="unter">bei {{.TotalAway}} Absagen</div></div>
+      <div class="kz gold"><div class="caps">Nachschüsse</div><div class="wert mono">{{.NachzahlSumme}}<small> €</small></div><div class="unter">fällig zum Jahresende</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="bc"><span class="nr">02</span>Brief an die Anteilseigner</h2>
+    <div class="brief">
+      <p>Liebe Anteilseignerinnen und Anteilseigner, das Stammtischjahr {{.Year}} schließt mit {{.Total}} Stammtischen, {{.TotalAttend}} Besuchen und einer durchschnittlichen Präsenzquote von {{.AvgPercent}} %. Spitzenreiter ist {{.GoatName}} mit {{.GoatPercent}} %.{{if .MaxStreak}} Die stärkste laufende Serie hält {{.MaxStreakNames}} mit {{.MaxStreak}} Stammtischen in Folge.{{end}}{{if .Nachzahler}} Die Nachschusspflicht trifft {{len .Nachzahler}} Anteilseigner – zusammen {{.NachzahlSumme}} € für die Kasse.{{else}} Eine Nachschusspflicht entsteht in diesem Jahr nicht.{{end}} Wir danken für Ihre Treue. Prost!</p>
+      <div class="gezeichnet">
+        <img src="{{.Bot}}" alt="Zumba-Bot">
+        <div class="sig">Zumba-Bot</div>
+        <div class="rolle bc">Der Vorstand</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="bc"><span class="nr">03</span>Anteilseignerverzeichnis</h2>
+    <div class="tabelle">
+      <div class="kopfzeile caps bc"><span>Rang</span><span>Anteilseigner</span><span>Präsenz</span><span>Da</span><span>Weg</span><span>Serie</span><span>Nachschuss</span></div>
+      {{range .Users}}
+      <div class="zeile{{if .Top3}} top3{{end}}">
+        <span class="rg mono">{{if .Medal}}{{.Medal}}{{else}}{{.Rank}}{{end}}</span>
+        <span class="nm bc">{{.Name}}</span>
+        <span class="praesenz"><span class="bar"><span style="width: {{printf "%.1f" .PercentVal}}%"></span></span><span class="q mono">{{.Percent}} %</span></span>
+        <span class="r mono">{{.Attendance}}</span>
+        <span class="r mono">{{.Away}}</span>
+        {{if gt .Streak 0}}<span class="r mono plus">+{{.StreakAbs}}</span>{{else if lt .Streak 0}}<span class="r mono minus">−{{.StreakAbs}}</span>{{else}}<span class="r mono">±0</span>{{end}}
+        {{if .Zahlt}}<span class="r mono nach">{{.Nachzahlung}},00 €</span>{{else}}<span class="r mono nichts">—</span>{{end}}
+      </div>
+      {{end}}
+    </div>
+  </section>
+
+  <section>
+    <h2 class="bc"><span class="nr">04</span>Nachschusspflicht</h2>
+    <div class="pflicht">
+      <p class="satz"><b>§ 2 Stammtischsatzung:</b> Je versäumtem Stammtisch sind {{.Beitrag}},00 € nachzuschießen – fällig nur, wenn ein Anteilseigner öfter gefehlt hat, als er da war.</p>
+      {{if .Nachzahler}}
+        {{range .Nachzahler}}
+        <div class="posten"><span class="nm bc">{{.Name}}</span><span class="r mono">{{.Away}} weg · {{.Attendance}} da</span><span class="betrag mono">{{.Nachzahlung}},00 €</span></div>
+        {{end}}
+        <div class="summe"><span class="t bc">Summe Nachschüsse</span><span class="betrag mono">{{.NachzahlSumme}},00 €</span></div>
+      {{else}}
+        <div class="frei">Niemand muss nachzahlen – keine Nachschüsse in diesem Jahr 🎉</div>
+      {{end}}
+    </div>
+  </section>
+  {{else}}
+  <div class="leer">Keine Daten.</div>
+  {{end}}
+
+  <section>
+    <h2 class="bc"><span class="nr">{{if .Users}}05{{else}}01{{end}}</span>Risikobericht · Strafen</h2>
+    {{if .Strafen}}
+      {{range .Strafen}}
+      <div class="strafe{{if .Beglichen}} beglichen{{end}}"><span>{{.Icon}}</span><span class="nm bc">{{.Name}}</span><span class="grund">{{.Grund}}{{if .Beglichen}} · beglichen{{end}}</span><span class="betrag mono">{{.Betrag}},00 €</span></div>
+      {{end}}
+    {{else}}
+      <div class="frei">Keine offenen Strafen 🎉</div>
+    {{end}}
+  </section>
+
+  <footer class="bc">
+    <span class="absender"><img class="bot" src="{{.Bot}}" alt="Zumba-Bot">Testiert durch den Zumba-Bot</span>
+    <span>Stand {{.Datum}} · Seite 1/1</span>
+  </footer>
+</div>
+</body>
+</html>

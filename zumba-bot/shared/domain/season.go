@@ -48,6 +48,20 @@ func (s Season) ClampAsOf(asOf time.Time) time.Time {
 	return d
 }
 
+// LastThursday ist der letzte Donnerstag des Jahres (am oder vor End): an
+// ihm geht statt des Wochenreports der Jahresbericht raus. Sperrtage spielen
+// keine Rolle – der Wochenreport geht auch an Sperrtagen raus.
+func (s Season) LastThursday() time.Time {
+	end := DateOnly(s.End)
+	zurueck := (int(end.Weekday()) - int(time.Thursday) + 7) % 7
+	return end.AddDate(0, 0, -zurueck)
+}
+
+// IsLastThursday meldet, ob t der letzte Donnerstag des Jahres ist (Tagesbasis).
+func (s Season) IsLastThursday(t time.Time) bool {
+	return s.Contains(t) && DateOnly(t).Equal(s.LastThursday())
+}
+
 // ClampStart liefert den effektiven Startpunkt eines Users in diesem Jahr:
 // GREATEST(startDate, Jahresstart). Wer vor dem Jahr eingetreten ist (oder gar
 // kein startDate hat), beginnt mit dem Jahr bei null.

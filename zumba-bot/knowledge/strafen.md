@@ -18,7 +18,9 @@ weitere Fehltag in der Serie kostet **+5 €** (6 Wochen = 30 €, 7 = 35 € �
   Anwesenheiten im Admin-UI, passt sich der Betrag an. Existiert die Serie
   nach einer Korrektur gar nicht mehr, verschwindet die Strafe aus den
   Reports von selbst.
-- Erkennung und Marker-Anlage passieren beim echten Wochenreport-Lauf.
+- Erkennung und Marker-Anlage passieren beim echten Wochenreport-Lauf (am
+  letzten Donnerstag des Stammtischjahres beim Jahresbericht, der ihn dann
+  ersetzt).
 
 ### No-Show (manuell)
 Nicht abgemeldet und nicht gekommen: fester Betrag (Default **50 €**), wird

@@ -80,9 +80,15 @@ Kandidaten an.
 ### Bot-Test (`/bot-test`)
 Spielwiese gegen den echten Bot ohne WhatsApp, als Chat-Simulation:
 
-- **Szenario** — Statistik, Absage, Zusage, Wochenreport oder
+- **Szenario** — Statistik, Absage, Zusage, Wochenreport, Jahresbericht oder
   Tisch-Erinnerung. Die ersten drei schicken eine Beispielnachricht durch die
-  komplette Verarbeitung, der Wochenreport löst den Donnerstagsreport aus,
+  komplette Verarbeitung, der Wochenreport löst den Donnerstagsreport aus
+  (mit dem letzten Donnerstag des Stammtischjahres als Stichtag zeigt er den
+  Jahresbericht), der **Jahresbericht** ruft `POST /yearly-report` am Bot auf:
+  statt des Stichtags wählt man das **Stammtischjahr** (vorgewählt das
+  jüngste abgeschlossene – sein Bericht vom letzten Donnerstag; das laufende
+  zeigt den Zwischenstand von heute), dazu Format (vorgewählt Bild) und
+  Jahresbericht-Design („Wie live" = die Wahl auf *Bild-Designs*);
   die Tisch-Erinnerung die Bitte an den Wirt, unseren Tisch freizuhalten
   (`POST /wirt-reminder` am Bot). Bei ihr entfallen Ausgabe und Stichtag; in
   der Vorschau wird die eigene Nummer markiert, nicht der Wirt – als Namen
@@ -190,6 +196,14 @@ zeigt den zuletzt gesendeten Report und die nächsten acht Donnerstage.
 Gespeichert wird in `card_settings`; der Bot liest die Tabelle vor jeder
 Karte. Wie beim KI-Modell gesperrt ist die Seite bei offenem Tunnel nicht –
 Speichern verschickt nichts.
+
+Die Karte **Jahresbericht** stellt Design (fünf festliche Designs, Standard
+Feuerwerk) und Format (Bild/Text, Standard Bild) des Berichts ein, der am
+letzten Donnerstag des Stammtischjahres statt des Wochenreports kommt; sie
+nennt den Termin aus den gepflegten Stammtischjahren. In der Woche davor
+zeigt die Karte „Nächster Wochenreport" den Jahresbericht und bietet keine
+Einmal-Auswahl an; Vorschau und Warteschlange überspringen den Tag (das
+oberste Design kommt eine Woche später).
 
 ### ML-Daten (`/ml-daten`)
 

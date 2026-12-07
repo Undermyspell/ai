@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: "Anton";
+    src: url("{{.Fonts.Anton}}") format("woff2");
+    font-weight: 400;
+  }
+  :root {
+    --nacht: #0a0b1c;
+    --nacht-tief: #06070f;
+    --holz-tief: #241309;
+    --biergold: #F59E0B;
+    --biergold-hell: #FCD34D;
+    --schaum: #FEF3C7;
+    --kupfer: #F2785C;
+    --rose: #F7A1B8;
+    --hairline: rgba(254, 243, 199, 0.14);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 720px;
+    background: var(--nacht-tief);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif, "Noto Color Emoji";
+    color: var(--schaum);
+    font-feature-settings: "tnum";
+  }
+  .anton { font-family: "Anton", "Noto Sans", sans-serif, "Noto Color Emoji"; font-weight: 400; }
+
+  /* ── Himmel: Feuerwerk über dem Stammtisch ─────────────────────────── */
+  .himmel {
+    position: relative;
+    height: 432px;
+    overflow: hidden;
+    background:
+      radial-gradient(520px 200px at 50% 112%, rgba(245, 158, 11, 0.32), transparent 70%),
+      linear-gradient(180deg, #05060f 0%, #0c0e26 48%, #1b1226 78%, #2a1712 100%);
+  }
+  .sterne {
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(1.2px 1.2px at 7% 12%, rgba(254,243,199,.9), transparent),
+      radial-gradient(1px 1px at 18% 34%, rgba(254,243,199,.6), transparent),
+      radial-gradient(1.4px 1.4px at 31% 8%, rgba(254,243,199,.8), transparent),
+      radial-gradient(1px 1px at 41% 27%, rgba(254,243,199,.5), transparent),
+      radial-gradient(1.2px 1.2px at 58% 6%, rgba(254,243,199,.7), transparent),
+      radial-gradient(1px 1px at 66% 31%, rgba(254,243,199,.5), transparent),
+      radial-gradient(1.4px 1.4px at 79% 9%, rgba(254,243,199,.9), transparent),
+      radial-gradient(1px 1px at 92% 29%, rgba(254,243,199,.6), transparent),
+      radial-gradient(1px 1px at 96% 4%, rgba(254,243,199,.7), transparent),
+      radial-gradient(1px 1px at 3% 44%, rgba(254,243,199,.5), transparent),
+      radial-gradient(1.2px 1.2px at 88% 47%, rgba(254,243,199,.6), transparent),
+      radial-gradient(1px 1px at 51% 41%, rgba(254,243,199,.4), transparent);
+  }
+  /* Eine Explosion: Strahlenkranz (conic) + Funkenring (Punktraster), beide
+     per Maske zum Ring geformt; die Spur führt vom Boden zum Zentrum. */
+  .burst { position: absolute; transform: translate(-50%, -50%); }
+  .burst i { position: absolute; inset: 0; border-radius: 50%; }
+  .burst .strahlen {
+    background: repeating-conic-gradient(from var(--dreh, 0deg), var(--c) 0 1.3deg, transparent 1.3deg 9deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 0 20%, #000 34% 58%, rgba(0,0,0,.4) 78%, transparent 100%);
+            mask: radial-gradient(closest-side, transparent 0 20%, #000 34% 58%, rgba(0,0,0,.4) 78%, transparent 100%);
+  }
+  .burst .funken {
+    background: radial-gradient(circle, var(--c2, var(--c)) 0 1.5px, transparent 2.4px) 0 0 / 15px 15px;
+    -webkit-mask: radial-gradient(closest-side, transparent 0 62%, #000 74% 86%, transparent 100%);
+            mask: radial-gradient(closest-side, transparent 0 62%, #000 74% 86%, transparent 100%);
+  }
+  .burst .kern {
+    inset: 38%;
+    background: radial-gradient(closest-side, var(--c2, var(--c)), transparent);
+    opacity: .7;
+  }
+  .spur {
+    position: absolute; bottom: 0; width: 2px;
+    transform: translateX(-50%);
+    background: linear-gradient(to top, transparent, rgba(252, 211, 77, 0.55) 70%, transparent);
+  }
+
+  .badge {
+    position: absolute; top: 26px; left: 30px;
+    font-size: 13px; letter-spacing: .04em;
+    color: var(--biergold-hell);
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    background: rgba(6, 7, 15, 0.55);
+    border-radius: 999px;
+    padding: 5px 14px;
+  }
+  .badge.zwischen { color: var(--rose); border-color: rgba(247, 161, 184, .55); }
+  .emblem {
+    position: absolute; left: 50%; top: 150px;
+    width: 118px; height: 118px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    filter: sepia(0.12) saturate(1.06);
+    box-shadow:
+      0 0 0 3px rgba(245, 158, 11, 0.55),
+      0 0 0 9px rgba(6, 7, 15, 0.6),
+      0 0 46px rgba(245, 158, 11, 0.55);
+  }
+  .titel {
+    position: absolute; left: 0; right: 0; bottom: 30px;
+    text-align: center;
+  }
+  .titel .eyebrow {
+    font-size: 13px; letter-spacing: .2em; text-transform: uppercase;
+    color: rgba(254, 243, 199, 0.62);
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 64px; line-height: .95; letter-spacing: .03em;
+    color: var(--biergold);
+    text-shadow: 0 0 30px rgba(245, 158, 11, 0.45), 0 4px 0 rgba(36, 19, 9, .8);
+  }
+  h1 .jahr { color: var(--schaum); }
+  .titel .zeitraum { margin-top: 10px; font-size: 14px; color: rgba(254, 243, 199, 0.7); }
+
+  /* ── Bericht ───────────────────────────────────────────────────────── */
+  .bericht {
+    padding: 30px 40px 28px;
+    background:
+      radial-gradient(600px 260px at 50% -8%, rgba(245, 158, 11, 0.14), transparent 70%),
+      linear-gradient(180deg, #2a1712 0%, var(--holz-tief) 26%, #1a0e07 100%);
+  }
+  .zahlen {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .zahl { padding: 16px 0 14px; text-align: center; }
+  .zahl + .zahl { border-left: 1px solid var(--hairline); }
+  .zahl .wert { font-size: 38px; line-height: 1; color: var(--schaum); }
+  .zahl .wert small { font-size: 22px; }
+  .zahl.kasse .wert { color: var(--biergold); }
+  .zahl .label { margin-top: 6px; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: rgba(254, 243, 199, 0.6); }
+
+  .highlights { display: flex; gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--hairline); }
+  .hl { flex: 1; min-width: 0; }
+  .hl + .hl { border-left: 1px solid var(--hairline); padding-left: 24px; }
+  .hl .label { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: rgba(254, 243, 199, 0.7); margin-bottom: 5px; }
+  .hl .wert { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .hl .wert .z { color: var(--biergold); }
+
+  .abschnitt { display: flex; align-items: center; gap: 14px; margin: 28px 0 6px; }
+  .abschnitt .linie { flex: 1; height: 1px; background: var(--hairline); }
+  .abschnitt .kopf { font-size: 19px; letter-spacing: .1em; color: var(--biergold); }
+
+  .spalten, .zeile {
+    display: grid;
+    grid-template-columns: 40px 1fr 186px 76px 62px;
+    gap: 12px;
+    align-items: center;
+  }
+  .spalten {
+    padding: 4px 0 6px;
+    font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+    color: rgba(254, 243, 199, 0.45);
+  }
+  .spalten span:nth-child(4), .spalten span:nth-child(5) { text-align: right; }
+  .zeile { padding: 8px 0; border-top: 1px solid rgba(254, 243, 199, 0.07); }
+  .rang { font-size: 20px; text-align: center; color: rgba(254, 243, 199, 0.85); }
+  .wer { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+  .name { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+  .zeile.top3 .name { font-size: 17px; color: var(--biergold-hell); }
+  .streak { font-size: 14px; white-space: nowrap; }
+  .balken { display: flex; height: 9px; border-radius: 999px; overflow: hidden; background: rgba(254, 243, 199, 0.08); }
+  .balken .voll { background: linear-gradient(90deg, #D97706, var(--biergold)); border-radius: 999px 0 0 999px; }
+  .balken .fehlt { flex: 1; background: repeating-linear-gradient(-45deg, rgba(242,120,92,.5) 0 2px, rgba(242,120,92,.12) 2px 6px); }
+  .marken { display: flex; justify-content: space-between; margin-top: 5px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .marken .da { color: var(--biergold); }
+  .marken .weg { color: rgba(242, 120, 92, .85); }
+  .prozent { font-size: 19px; text-align: right; }
+  .zeile.top3 .prozent { color: var(--biergold); font-size: 22px; }
+  .nach { text-align: right; font-size: 13px; color: rgba(254, 243, 199, 0.4); }
+  .nach.zahlt {
+    justify-self: end;
+    font-family: "Anton", sans-serif; font-size: 17px;
+    color: var(--nacht-tief);
+    background: var(--kupfer);
+    border-radius: 6px;
+    padding: 2px 8px;
+  }
+
+  .regel { font-size: 13.5px; color: rgba(254, 243, 199, 0.65); margin-bottom: 4px; }
+  .regel b { color: var(--schaum); }
+  .posten { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(254, 243, 199, 0.07); }
+  .posten .pname { font-weight: 600; font-size: 15.5px; }
+  .posten .grund { flex: 1; font-size: 13.5px; color: rgba(254, 243, 199, 0.55); }
+  .posten .betrag { font-size: 20px; color: var(--kupfer); white-space: nowrap; }
+  .summe { display: flex; justify-content: space-between; align-items: baseline; padding-top: 10px; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: rgba(254, 243, 199, 0.7); }
+  .summe .betrag { font-size: 28px; color: var(--biergold); letter-spacing: 0; }
+  .frei { padding: 8px 0 2px; font-size: 15px; color: rgba(254, 243, 199, 0.75); }
+
+  .strafe { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; font-size: 15px; border-bottom: 1px solid rgba(254, 243, 199, 0.07); }
+  .strafe:last-child { border-bottom: none; }
+  .strafe.beglichen { opacity: .55; }
+  .strafe .sname { font-weight: 600; }
+  .strafe .grund { flex: 1; font-size: 13.5px; color: rgba(254, 243, 199, 0.55); }
+  .strafe .betrag { font-size: 19px; color: var(--biergold); white-space: nowrap; }
+
+  .leer { padding: 34px 0 10px; font-size: 18px; color: rgba(254, 243, 199, 0.6); }
+
+  footer {
+    margin-top: 28px; padding-top: 16px;
+    border-top: 1px solid var(--hairline);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12.5px; color: rgba(254, 243, 199, 0.45);
+  }
+  .absender { display: inline-flex; align-items: center; gap: 8px; }
+  .bot { width: 45px; height: 34px; flex-shrink: 0; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 1.5px rgba(245, 197, 66, 0.55); }
+</style>
+</head>
+<body>
+<div class="himmel">
+  <div class="sterne"></div>
+  <div class="spur" style="left: 50%; height: 270px"></div>
+  <div class="spur" style="left: 15%; height: 330px; opacity: .6"></div>
+  <div class="spur" style="left: 86%; height: 350px; opacity: .6"></div>
+  <div class="burst" style="left: 15%; top: 104px; width: 190px; height: 190px; --c: #F2785C; --c2: #FCD34D; --dreh: 4deg"><i class="strahlen"></i><i class="funken"></i><i class="kern"></i></div>
+  <div class="burst" style="left: 86%; top: 84px; width: 200px; height: 200px; --c: #F7A1B8; --c2: #FEF3C7; --dreh: 2deg"><i class="strahlen"></i><i class="funken"></i><i class="kern"></i></div>
+  <div class="burst" style="left: 31%; top: 214px; width: 80px; height: 80px; --c: #FEF3C7; opacity: .55"><i class="strahlen"></i><i class="funken"></i></div>
+  <div class="burst" style="left: 71%; top: 206px; width: 96px; height: 96px; --c: #FCD34D; opacity: .5; --dreh: 5deg"><i class="strahlen"></i><i class="funken"></i></div>
+  <div class="burst" style="left: 50%; top: 150px; width: 340px; height: 340px; --c: #F59E0B; --c2: #FEF3C7"><i class="strahlen"></i><i class="funken"></i></div>
+  <img class="emblem" src="{{.Logo}}" alt="Stammtisch Zumba">
+  {{if .Zwischenstand}}<div class="badge zwischen">Zwischenstand · Abschluss am {{.Termin}}</div>{{else}}<div class="badge">🎆 Automatischer Jahresbericht</div>{{end}}
+  <div class="titel">
+    <div class="eyebrow">Weihnachtsfeier → Weihnachtsfeier</div>
+    <h1 class="anton">JAHRESBERICHT <span class="jahr">{{.Year}}</span></h1>
+    {{if .Zeitraum}}<div class="zeitraum">Stammtischjahr {{.Zeitraum}}</div>{{end}}
+  </div>
+</div>
+
+<div class="bericht">
+  {{if .Users}}
+  <div class="zahlen">
+    <div class="zahl"><div class="wert anton">{{.Total}}</div><div class="label">Stammtische</div></div>
+    <div class="zahl"><div class="wert anton">{{.TotalAttend}}</div><div class="label">Besuche</div></div>
+    <div class="zahl"><div class="wert anton">{{.AvgPercent}}<small>%</small></div><div class="label">Ø-Quote</div></div>
+    <div class="zahl kasse"><div class="wert anton">{{.NachzahlSumme}}<small>€</small></div><div class="label">Nachzahlung</div></div>
+  </div>
+  <div class="highlights">
+    <div class="hl"><div class="label">🐐 GOAT des Jahres</div><div class="wert">{{.GoatName}} <span class="z">{{.GoatPercent}}%</span></div></div>
+    {{if .MaxStreak}}<div class="hl"><div class="label">{{.MaxFlame}} Heißeste Serie</div><div class="wert">{{.MaxStreakNames}} <span class="z">{{.MaxStreak}}x</span></div></div>{{end}}
+    {{if .MinStreak}}<div class="hl"><div class="label">{{.MinIce}} Längste Pause</div><div class="wert">{{.MinStreakNames}} <span class="z">{{.MinStreak}}x</span></div></div>{{end}}
+  </div>
+
+  <div class="abschnitt"><div class="linie"></div><div class="kopf anton">🏆 ABSCHLUSSTABELLE</div><div class="linie"></div></div>
+  <div class="spalten"><span>Platz</span><span>Name · Serie</span><span>Da / weg</span><span>Quote</span><span>Nachz.</span></div>
+  {{range .Users}}
+  <div class="zeile{{if .Top3}} top3{{end}}">
+    <div class="rang anton">{{if .Medal}}{{.Medal}}{{else}}{{.Rank}}{{end}}</div>
+    <div class="wer"><span class="name">{{.Name}}</span>{{if .StreakTag}}<span class="streak">{{.StreakTag}}</span>{{end}}</div>
+    <div>
+      <div class="balken"><div class="voll" style="width: {{printf "%.1f" .PercentVal}}%"></div><div class="fehlt"></div></div>
+      <div class="marken"><span class="da">{{.Attendance}} da</span><span class="weg">{{.Away}} weg</span></div>
+    </div>
+    <div class="prozent anton">{{.Percent}}%</div>
+    {{if .Zahlt}}<div class="nach zahlt">{{.Nachzahlung}} €</div>{{else}}<div class="nach">–</div>{{end}}
+  </div>
+  {{end}}
+
+  <div class="abschnitt"><div class="linie"></div><div class="kopf anton">💶 NACHZAHLUNG</div><div class="linie"></div></div>
+  <p class="regel"><b>{{.Beitrag}} € je verpasstem Stammtisch</b> – nur wer öfter gefehlt hat als da war.</p>
+  {{if .Nachzahler}}
+    {{range .Nachzahler}}
+    <div class="posten"><span class="pname">{{.Name}}</span><span class="grund">{{.Away}}x gefehlt · {{.Attendance}}x da</span><span class="betrag anton">{{.Nachzahlung}} €</span></div>
+    {{end}}
+    <div class="summe"><span>Für die Kasse</span><span class="betrag anton">{{.NachzahlSumme}} €</span></div>
+  {{else}}
+    <div class="frei">Niemand muss nachzahlen 🎉</div>
+  {{end}}
+  {{else}}
+  <div class="leer">Keine Daten.</div>
+  {{end}}
+
+  <div class="abschnitt"><div class="linie"></div><div class="kopf anton">💸 STRAFEN</div><div class="linie"></div></div>
+  {{if .Strafen}}
+    {{range .Strafen}}
+    <div class="strafe{{if .Beglichen}} beglichen{{end}}"><span>{{.Icon}}</span><span class="sname">{{.Name}}</span><span class="grund">{{.Grund}}{{if .Beglichen}} · beglichen{{end}}</span><span class="betrag anton">{{.Betrag}}€</span></div>
+    {{end}}
+  {{else}}
+    <div class="frei">Keine offenen Strafen 🎉</div>
+  {{end}}
+
+  <footer>
+    <span class="absender"><img class="bot" src="{{.Bot}}" alt="Zumba-Bot">Automatisch erstellt vom Zumba-Bot</span>
+    <span>Stand {{.Datum}}</span>
+  </footer>
+</div>
+</body>
+</html>

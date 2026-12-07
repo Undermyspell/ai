@@ -8,6 +8,26 @@ type PageVM struct {
 	// Model ist das aktive Hauptmodell (nur Anzeige im Verarbeitungspfad).
 	Model string
 	Time  string // Uhrzeit an der Sprechblase
+	// Jahre sind die Stammtischjahre für das Szenario „Jahresbericht"
+	// (neuestes zuerst); JahrDefault ist vorgewählt.
+	Jahre       []JahrOption
+	JahrDefault string
+}
+
+// JahrOption ist ein Stammtischjahr in der Auswahl des Jahresberichts.
+type JahrOption struct {
+	Label string // "2026"
+	Text  string // "2026 · Abschluss 26.11.2026"
+}
+
+// yearlyStyleOptions: die Designs des Jahresberichts, davor „wie live" (leer
+// = das auf /bild-designs gewählte).
+func yearlyStyleOptions() []styleOption {
+	opts := []styleOption{{"", "Wie live (Bild-Designs)"}}
+	for _, s := range cards.YearlyCatalog() {
+		opts = append(opts, styleOption{s.ID, s.Label})
+	}
+	return opts
 }
 
 type styleOption struct{ ID, Label string }
@@ -33,9 +53,10 @@ var styleOptions = []styleOption{
 	{"minimal", "Minimal"},
 }
 
-// szenarien sind die fünf Testläufe. Die ersten drei schicken eine
-// Beispiel-Nachricht an /test, "wochenreport" ruft /weekly-report und "wirt"
-// /wirt-reminder auf – deshalb haben die beiden kein Beispiel-JSON.
+// szenarien sind die sechs Testläufe. Die ersten drei schicken eine
+// Beispiel-Nachricht an /test, "wochenreport" ruft /weekly-report,
+// "jahresbericht" /yearly-report und "wirt" /wirt-reminder auf – deshalb
+// haben die drei kein Beispiel-JSON.
 type szenario struct {
 	ID, Icon, Label, Hint string
 	HasPayload            bool
@@ -56,6 +77,7 @@ var szenarien = []szenario{
 	{"absage", "🚫", "Absage", "Klassifikation prüfen", true},
 	{"zusage", "✅", "Zusage", "Klassifikation prüfen", true},
 	{"wochenreport", "📅", "Wochenreport", "Donnerstag 21:00", false},
+	{"jahresbericht", "🎆", "Jahresbericht", "letzter Donnerstag des Jahres · 21:00", false},
 	{"wirt", "🍽️", "Tisch-Erinnerung", "Donnerstag 16:00 · Wirt markiert", false},
 }
 
@@ -79,10 +101,10 @@ templ Page(vm PageVM) {
 			<div class="only-output">
 				<div class="cap">Ausgabe</div>
 				<div class="seg" role="radiogroup" aria-label="Ausgabeformat">
-					<label><input type="radio" name="format" value="text" id="fmt-text" checked/><span class="seg-face">💬 Nachricht</span></label>
-					<label><input type="radio" name="format" value="image" id="fmt-image"/><span class="seg-face">🖼️ Bild</span></label>
+					<label><input type="radio" name="format" value="text" id="fmt-text" checked?={ vm.DefaultKind != "jahresbericht" }/><span class="seg-face">💬 Nachricht</span></label>
+					<label><input type="radio" name="format" value="image" id="fmt-image" checked?={ vm.DefaultKind == "jahresbericht" }/><span class="seg-face">🖼️ Bild</span></label>
 				</div>
-				<label class="field only-text">
+				<label class="field only-text not-jahr">
 					<span class="field-label">Text-Design</span>
 					<select class="select" name="style">
 						for _, o := range styleOptions {
@@ -91,7 +113,7 @@ templ Page(vm PageVM) {
 					</select>
 					<span class="hint">Live geht immer „Klassik" raus.</span>
 				</label>
-				<label class="field only-image">
+				<label class="field only-image not-jahr">
 					<span class="field-label">Bild-Design</span>
 					<select class="select" name="cardStyle">
 						for _, o := range cardStyleOptions() {
@@ -99,6 +121,26 @@ templ Page(vm PageVM) {
 						}
 					</select>
 					<span class="hint">PNG-Karte über den Renderer. Welche Designs live laufen, steht unter <a href="/bild-designs">Bild-Designs</a>.</span>
+				</label>
+				<label class="field only-image only-jahr">
+					<span class="field-label">Jahresbericht-Design</span>
+					<select class="select" name="jahrStyle">
+						for _, o := range yearlyStyleOptions() {
+							<option value={ o.ID }>{ o.Label }</option>
+						}
+					</select>
+					<span class="hint">Live kommt das auf <a href="/bild-designs#jahresbericht">Bild-Designs</a> gewählte Design (Standard: Feuerwerk als Bild).</span>
+				</label>
+			</div>
+			<div class="only-jahr">
+				<div class="cap">Stammtischjahr</div>
+				<label class="field">
+					<select class="select" name="jahr" aria-label="Stammtischjahr">
+						for _, j := range vm.Jahre {
+							<option value={ j.Label } selected?={ j.Label == vm.JahrDefault }>{ j.Text }</option>
+						}
+					</select>
+					<span class="hint">Ein abgeschlossenes Jahr zeigt den Bericht von seinem letzten Donnerstag, das laufende den Zwischenstand von heute. Die Grenzen kommen aus <a href="/stammtischjahre">Stammtischjahre</a>.</span>
 				</label>
 			</div>
 			<div class="only-wirt">
@@ -123,10 +165,10 @@ templ Page(vm PageVM) {
 				<p class="hint only-me">Zusätzlich als echte WhatsApp an deine Nummer — nie an die Stammtisch-Gruppe.</p>
 				<p class="hint only-group">Zusätzlich als echte WhatsApp in deine Testgruppe — nie an die Stammtisch-Gruppe.</p>
 				<p class="hint only-preview only-wirt">Markiert wirst du, nicht der Wirt. Als Namen zeigt WhatsApp die Markierung nur in der Testgruppe.</p>
-				<label class="field not-wirt">
+				<label class="field not-wirt not-jahr">
 					<span class="field-label">Stichtag <span style="opacity:.7">optional</span></span>
 					<input class="input" type="date" name="date"/>
-					<span class="hint">Simuliert den Versandtag für Rangliste und Strafen. Beim Wochenreport erzwingt ein Stichtag den Dry-Run.</span>
+					<span class="hint">Simuliert den Versandtag für Rangliste und Strafen. Beim Wochenreport erzwingt ein Stichtag den Dry-Run; am letzten Donnerstag des Stammtischjahres kommt der Jahresbericht.</span>
 				</label>
 			</div>
 			<button type="submit" id="bt-start" class="btn btn-primary" style="padding:12px;font-size:14px;font-weight:800">▶ Test starten</button>
@@ -155,6 +197,7 @@ templ Page(vm PageVM) {
 					</div>
 				</div>
 				<div class="cron-chip only-cron">⏰ CronJob · Donnerstag 21:00 · Wochenreport</div>
+				<div class="cron-chip only-jahr">⏰ CronJob · letzter Donnerstag des Stammtischjahres 21:00 · Jahresbericht statt Wochenreport</div>
 				<div class="cron-chip only-wirt">⏰ CronJob · Donnerstag 16:00 · Tisch-Erinnerung an den Wirt</div>
 				<div id="bot-response" aria-live="polite"></div>
 				<div class="bot-idle">Noch kein Durchlauf – links Szenario wählen und „Test starten".</div>

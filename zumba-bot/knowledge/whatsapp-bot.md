@@ -2,7 +2,8 @@
 
 Der Bot ist das Ohr und der Mund des Systems in der WhatsApp-Gruppe. Er läuft
 rund um die Uhr und macht vier Dinge: Absagen/Zusagen erkennen, Statistik
-beantworten, Wochenreport verschicken, den Wirt an den Tisch erinnern.
+beantworten, Wochenreport (am Jahresende: Jahresbericht) verschicken, den
+Wirt an den Tisch erinnern.
 
 ## Absage-Erkennung
 
@@ -64,6 +65,64 @@ Beim echten Lauf (kein Dry-Run) persistiert der Bot dabei neu erkannte
 Fehltage-Strafen als Marker. Der Report ist über das Admin-UI als Dry-Run
 testbar („Wochenreport testen"), inklusive simuliertem Stichtag — simulierte
 Läufe schreiben nie.
+
+## Jahresbericht (statt des Wochenreports am letzten Donnerstag)
+
+Am **letzten Donnerstag des Stammtischjahres** schickt der Bot um 21:00 den
+Jahresbericht statt des Wochenreports. Welcher Donnerstag das ist, kommt aus
+den gepflegten Stammtischjahren (`seasons`, Admin-UI *Stammtischjahre*): der
+letzte Donnerstag am oder vor dem Enddatum (`domain.Season.LastThursday`) –
+für 2026 (bis 30.11.2026) der 26.11.2026. Sperrtage spielen dabei keine
+Rolle, der Wochenreport geht ja auch an Sperrtagen raus.
+
+Es gibt **keinen eigenen CronJob**: der Wochenreport-CronJob ruft wie jede
+Woche `POST /weekly-report` auf, der Bot erkennt den Tag und schickt den
+Jahresbericht. Die Warteschlange der Wochen-Designs rückt dabei nicht weiter
+(eine Einmal-Auswahl für den Tag entfällt). Neue Fehltage-Strafen hält der
+Bot wie beim Wochenreport fest.
+
+Inhalt:
+
+1. Kopf mit Stammtischjahr und Zeitraum, Kennzahlen (Stammtische, Besuche,
+   Absagen, Ø-Quote, GOAT, heißeste Serie, längste Pause)
+2. **Abschlusstabelle** – alle Mitglieder mit Platz, Quote, da/weg, Serie
+   und Nachzahlung
+3. **Nachzahlung** des Beitrags (siehe unten), höchster Betrag zuerst, mit
+   Summe für die Kasse
+4. STRAFEN-Block wie im Wochenreport
+5. Footer
+
+**Nachzahlung:** Jeder Stammtisch kostet 2 €. Wer an einem Stammtisch fehlt,
+zahlt dessen 2 € am Jahresende nach – aber nur, wer im Stammtischjahr
+**öfter gefehlt hat, als er da war** (Gleichstand: nichts). Betrag = Absagen
+× 2 €; Absagen und Anwesenheiten wie in der Rangliste (ab dem Startdatum,
+ohne Sperrtage). Die Regel lebt einmal in `shared/beitrag`.
+
+**Format:** Standard ist das **Bild**, auch wenn der Wochenreport als Text
+läuft; ohne Renderer oder bei einem Render-/Versandfehler geht er als Text
+raus. Format und Design stellt das Admin-UI ein (*Bild-Designs*, Karte
+„Jahresbericht", Spalten `jahr_style`/`jahr_format` in `card_settings`;
+nichts gewählt = Feuerwerk als Bild). Fünf festliche Designs (Katalog
+`shared/cards.YearlyCatalog`, Templates `internal/report/jahr-*.tmpl`), alle
+mit Emblem und Zumba-Bot im Fuß:
+
+| Design | Idee | Nachzahlung |
+|---|---|---|
+| `feuerwerk` | Nachthimmel über dem Stammtisch, Emblem im großen Feuerwerk, sonst Live-Look (Holz/Biergold) | Kupfer-Plakette je Zeile, Liste mit Summe „für die Kasse" |
+| `raketen` | Feuerwerks-Verpackung „Jahresbatterie" (Kat. F2, Warnband, „43 Schuss"): je Mitglied eine Rakete, Steighöhe = Quote | Nachzahler sind Blindgänger (💨), Warnhinweis-Kasten |
+| `gala` | Art-déco-Gala „Die Goldene Halbe": Fächer, Podium für Platz 1–3, Ehrentafel | Nachlöse-Tickets je Nachzahler |
+| `konfetti` | helle Party-Karte „PROST 2026!" mit Konfetti und Luftschlangen, Gästeliste als Kärtchen | Chip „nachzahlen" je Gast, Zettel „Kassensturz" |
+| `geschaeftsbericht` | Geschäftsbericht der „Zumba Stammtisch AG": steigender Präsenzkurs mit Feuerwerk an der Spitze, Kennzahlen, Brief des Vorstands (Bot) | Spalte „Nachschuss", Abschnitt „Nachschusspflicht" |
+
+**Testen:** `POST /yearly-report` (Admin-UI Bot-Test → „Jahresbericht") ist
+nur ein Testweg: ohne Parameter Dry-Run, `?preview=true[&previewTarget=group]`
+an die Vorschau-Nummer bzw. Testgruppe – nie an die Stammtisch-Gruppe, und
+geschrieben wird nichts. `?date=` wählt Stichtag und damit das
+Stammtischjahr (höchstens heute; vor dem letzten Donnerstag ist es ein
+**Zwischenstand**, die Karte sagt das dazu), `?format=image|text` und
+`?cardStyle=` überschreiben die Einstellung. Auch „Wochenreport testen" mit
+dem letzten Donnerstag als Stichtag zeigt den Jahresbericht – so, wie er
+dann rausginge.
 
 ## Tisch-Erinnerung an den Wirt
 

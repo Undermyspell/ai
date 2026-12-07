@@ -448,7 +448,19 @@ func BuildCardHTMLByStyle(style string, rows []store.Stat, entries []penalty.Ent
 		data.RidgeKopf = gipfelFahnen(data.Users)
 	}
 
-	// Sichtbarkeit + Sortierung wie StrafenBlock (offene zuerst).
+	data.Strafen, data.OffenSum, data.Warnstufe = cardStrafen(entries, asOf)
+
+	var buf bytes.Buffer
+	if err := sel.tmpl.Execute(&buf, data); err != nil {
+		return "", fmt.Errorf("card template %q: %w", sel.ID, err)
+	}
+	return buf.String(), nil
+}
+
+// cardStrafen sind die sichtbaren Strafen der Karte – Sichtbarkeit und
+// Sortierung wie StrafenBlock (offene zuerst) –, dazu die Summe und die
+// höchste Warnstufe der offenen.
+func cardStrafen(entries []penalty.Entry, asOf time.Time) (list []cardStrafe, offenSum, warn int) {
 	var visible []penalty.Entry
 	for _, e := range entries {
 		if penalty.VisibleAt(e, asOf) {
@@ -472,17 +484,12 @@ func BuildCardHTMLByStyle(style string, rows []store.Stat, entries []penalty.Ent
 			s.Icon, s.Beglichen = "✅", true
 		} else {
 			s.Icon = "⚠️"
-			data.OffenSum += e.Betrag
-			data.Warnstufe = max(data.Warnstufe, s.Warnstufe)
+			offenSum += e.Betrag
+			warn = max(warn, s.Warnstufe)
 		}
-		data.Strafen = append(data.Strafen, s)
+		list = append(list, s)
 	}
-
-	var buf bytes.Buffer
-	if err := sel.tmpl.Execute(&buf, data); err != nil {
-		return "", fmt.Errorf("card template %q: %w", sel.ID, err)
-	}
-	return buf.String(), nil
+	return list, offenSum, warn
 }
 
 // ridgeX verteilt die Ränge gleichmäßig über die Breite des Bergprofils

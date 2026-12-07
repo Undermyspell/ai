@@ -28,6 +28,8 @@ func WaitingSteps(szenario, model string) []Step {
 		return wait("CronJob ausgelöst", "Nachricht wählen", "Wirt markieren", "An Gruppe senden")
 	case "wochenreport":
 		return wait("CronJob ausgelöst", "Rangliste + Strafen berechnen", "Rendern", "An Gruppe senden")
+	case "jahresbericht":
+		return wait("CronJob ausgelöst", "Letzter Donnerstag des Stammtischjahres", "Abschlusstabelle, Nachzahlung, Strafen", "Rendern", "An Gruppe senden")
 	case "absage", "zusage":
 		return wait("Webhook empfangen", "„statistik“?", "Guards: Typ · Gruppe · Donnerstag", classifier, "DB-Aktion")
 	default:

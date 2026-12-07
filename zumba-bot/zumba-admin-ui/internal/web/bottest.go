@@ -10,8 +10,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/michael/zumba-shared/cards"
 	"github.com/michael/zumba-shared/wirt"
 
+	"github.com/michael/zumba-admin-ui/internal/store"
 	"github.com/michael/zumba-admin-ui/internal/timeutil"
 	"github.com/michael/zumba-admin-ui/web/templates/bottest"
 )
@@ -43,11 +45,42 @@ func (s *Server) handleBotTest(w http.ResponseWriter, r *http.Request) {
 	if ex, ok := s.loadExample(kind); ok {
 		def = ex
 	}
+	jahre, jahrDefault := jahrOptionen(s.seasonsOrNil(r), botTestNow())
 	s.render(w, r, s.meta("Bot-Test", "bottest"),
 		bottest.Page(bottest.PageVM{
 			DefaultKind: kind, DefaultJSON: def,
 			Model: s.primaryModel(r), Time: time.Now().Format("15:04"),
+			Jahre: jahre, JahrDefault: jahrDefault,
 		}))
+}
+
+// botTestNow ist die Uhr der Bot-Test-Seite (Tests stellen sie).
+var botTestNow = time.Now
+
+// jahrOptionen sind die Stammtischjahre für das Szenario „Jahresbericht"
+// (Reihenfolge wie ListSeasons, neuestes zuerst). Vorgewählt ist das jüngste
+// Jahr, dessen letzter Donnerstag schon war – sein Bericht ist der
+// interessanteste Test; gibt es keines, das neueste.
+func jahrOptionen(seasons []store.Season, now time.Time) ([]bottest.JahrOption, string) {
+	heute := timeutil.StartOfDay(now)
+	var (
+		out []bottest.JahrOption
+		def string
+	)
+	for _, sn := range seasons {
+		lt := sn.LastThursday()
+		text := sn.Label + " · Abschluss " + lt.Format("02.01.2006")
+		if tagVor(heute, lt) {
+			text = sn.Label + " · Zwischenstand (Abschluss " + lt.Format("02.01.2006") + ")"
+		} else if def == "" {
+			def = sn.Label
+		}
+		out = append(out, bottest.JahrOption{Label: sn.Label, Text: text})
+	}
+	if def == "" && len(out) > 0 {
+		def = out[0].Label
+	}
+	return out, def
 }
 
 // primaryModel ist das aktive Hauptmodell – nur für die Anzeige im
@@ -91,6 +124,13 @@ type botOutcome struct {
 	Text     string `json:"text"`
 	Model    string `json:"model"`
 	Hinweis  string `json:"hinweis"`
+
+	// Nur /weekly-report und /yearly-report: welcher Bericht (am letzten
+	// Donnerstag des Stammtischjahres "jahresbericht"), sein Bild-Design
+	// (leer = Text) und das Stammtischjahr.
+	Report string `json:"report"`
+	Style  string `json:"style"`
+	Season string `json:"season"`
 }
 
 // modeQuery übersetzt den Modus der Bot-Test-Seite in den Query-Parameter des Bots.
@@ -111,6 +151,7 @@ func modeQuery(mode string) string {
 // botRun beschreibt einen Testlauf für den Verarbeitungspfad.
 type botRun struct {
 	weekly bool
+	jahr   bool // Jahresbericht (/yearly-report)
 	wirt   bool // Tisch-Erinnerung an den Wirt (/wirt-reminder)
 	// wirtNeu: der Bot lässt den Text jetzt schreiben – das dauert länger,
 	// und nur diesen Text bietet die Antwort zum Übernehmen an.
@@ -146,6 +187,10 @@ func (s *Server) handleBotTestRun(w http.ResponseWriter, r *http.Request) {
 		s.proxyBot(w, r, url, nil, botRun{wirt: true, wirtNeu: nachricht == "neu"})
 		return
 	}
+	if r.FormValue("szenario") == "jahresbericht" {
+		s.runBotTestJahr(w, r)
+		return
+	}
 	endpoint := "/test"
 	if run.weekly {
 		endpoint = "/weekly-report"
@@ -176,6 +221,29 @@ func (s *Server) handleBotTestRun(w http.ResponseWriter, r *http.Request) {
 	}
 	run.model = s.primaryModel(r)
 	s.proxyBot(w, r, url, strings.NewReader(r.FormValue("payload")), run)
+}
+
+// runBotTestJahr ruft /yearly-report auf: Modus und Format wie die anderen
+// Szenarien, dazu Design und Stammtischjahr. Der Stichtag ist der letzte
+// Donnerstag des gewählten Jahres (der Bot rechnet höchstens bis heute) –
+// berechnet aus dem gepflegten Jahr, nie aus dem Formular übernommen.
+func (s *Server) runBotTestJahr(w http.ResponseWriter, r *http.Request) {
+	url := strings.TrimRight(s.cfg.BotURL, "/") + "/yearly-report" + modeQuery(r.FormValue("mode"))
+	run := botRun{jahr: true, image: r.FormValue("format") == "image"}
+	if run.image {
+		url += "&format=" + cards.FormatImage
+		if js := r.FormValue("jahrStyle"); cards.KnownYearly(js) {
+			url += "&cardStyle=" + js
+		}
+	} else {
+		url += "&format=" + cards.FormatText
+	}
+	if label := r.FormValue("jahr"); label != "" {
+		if sn, err := s.store.SeasonByLabel(r.Context(), label); err == nil {
+			url += "&date=" + timeutil.FormatISO(sn.LastThursday())
+		}
+	}
+	s.proxyBot(w, r, url, nil, run)
 }
 
 // proxyBot schickt eine POST-Anfrage an den Bot und rendert dessen Outcome
@@ -224,6 +292,9 @@ func (s *Server) proxyBot(w http.ResponseWriter, r *http.Request, url string, bo
 	}
 	if run.wirt {
 		meta = fmt.Sprintf("%s · %d ms", wirtVariante(out), took.Milliseconds())
+	}
+	if out.Report == "jahresbericht" {
+		meta = fmt.Sprintf("Jahresbericht %s · %s · %d ms", out.Season, jahrDesign(out), took.Milliseconds())
 	}
 	vm := bottest.ResponseVM{
 		Hinweis: out.Hinweis,
@@ -349,6 +420,23 @@ func botSteps(out botOutcome, run botRun) []bottest.Step {
 			send,
 		}
 	}
+	if run.jahr || out.Report == "jahresbericht" {
+		render = done("Text rendern", "Jahresbericht als Text")
+		if out.Style != "" {
+			render = done("PNG rendern", "renderer-service · „"+jahrDesign(out)+"“")
+		}
+		wann := "Stand " + out.Date
+		if run.weekly {
+			wann = "→ Jahresbericht statt Wochenreport"
+		}
+		return []bottest.Step{
+			done("CronJob ausgelöst", "Do 21:00 (simuliert)"),
+			done("Letzter Donnerstag des Stammtischjahres", out.Season+" · "+wann),
+			done("Abschlusstabelle, Nachzahlung, Strafen", out.Date),
+			render,
+			send,
+		}
+	}
 	if run.weekly {
 		return []bottest.Step{
 			done("CronJob ausgelöst", "Do 21:00 (simuliert)"),
@@ -382,6 +470,14 @@ func botSteps(out botOutcome, run botRun) []bottest.Step {
 			bottest.Step{Label: "Guards", Detail: orDash(out.Reason), State: "error"},
 		)
 	}
+}
+
+// jahrDesign: Label des Jahresbericht-Designs bzw. "Text".
+func jahrDesign(out botOutcome) string {
+	if out.Style == "" {
+		return "Text"
+	}
+	return cards.YearlyLabel(out.Style)
 }
 
 func clsText(c string) string {

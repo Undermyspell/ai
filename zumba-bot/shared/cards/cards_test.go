@@ -94,3 +94,48 @@ func TestForWeekDurchlauf(t *testing.T) {
 		t.Errorf("leere Rotation: %q", got)
 	}
 }
+
+// Am letzten Donnerstag des Jahres kommt der Jahresbericht: die Schlange
+// rückt nicht weiter, eine Einmal-Auswahl für den Tag entfällt.
+func TestUpcomingMitJahresbericht(t *testing.T) {
+	queue := []string{"wetterbericht", "arena"}
+	do := time.Date(2026, 11, 19, 0, 0, 0, 0, berlin)
+	jahr := time.Date(2026, 11, 26, 0, 0, 0, 0, time.UTC) // Zone egal, Datum zählt
+	next := &Next{Tag: jahr, Style: "kassenbon"}
+	var got []string
+	for _, w := range Upcoming(queue, next, do, 4, jahr) {
+		if w.Jahr {
+			got = append(got, "JAHR")
+			continue
+		}
+		got = append(got, w.Style)
+	}
+	want := []string{"wetterbericht", "JAHR", "arena", "wetterbericht"}
+	if !slices.Equal(got, want) {
+		t.Errorf("Upcoming = %v, will %v", got, want)
+	}
+}
+
+func TestYearlyKatalog(t *testing.T) {
+	if len(YearlyCatalog()) != 5 {
+		t.Fatalf("%d Jahres-Designs, erwartet 5", len(YearlyCatalog()))
+	}
+	for _, s := range YearlyCatalog() {
+		if Known(s.ID) {
+			t.Errorf("%s steht in beiden Katalogen", s.ID)
+		}
+	}
+	if !KnownYearly(YearlyDefault) {
+		t.Error("YearlyDefault fehlt im Katalog")
+	}
+	for in, want := range map[string]string{"": YearlyDefault, "arena": YearlyDefault, "gala": "gala"} {
+		if got := YearlyStyle(in); got != want {
+			t.Errorf("YearlyStyle(%q) = %q, will %q", in, got, want)
+		}
+	}
+	for in, want := range map[string]string{"": FormatImage, "image": FormatImage, "text": FormatText, "pdf": FormatImage} {
+		if got := YearlyFormat(in); got != want {
+			t.Errorf("YearlyFormat(%q) = %q, will %q", in, got, want)
+		}
+	}
+}

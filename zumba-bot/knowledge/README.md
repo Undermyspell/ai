@@ -9,7 +9,7 @@ Spotify-Wrapped-Stil.
 
 | Doku | Bereich | Kurzbeschreibung |
 |---|---|---|
-| [whatsapp-bot.md](whatsapp-bot.md) | `whatsapp-bot/` | Liest die WhatsApp-Gruppe, klassifiziert Absagen per LLM, beantwortet Statistik-Anfragen, verschickt den Wochenreport |
+| [whatsapp-bot.md](whatsapp-bot.md) | `whatsapp-bot/` | Liest die WhatsApp-Gruppe, klassifiziert Absagen per LLM, beantwortet Statistik-Anfragen, verschickt den Wochenreport (am letzten Donnerstag des Stammtischjahres den Jahresbericht mit Nachzahlung) |
 | [admin-ui.md](admin-ui.md) | `zumba-admin-ui/` | Pflege-Oberfläche: Anwesenheiten, Sperrtage, Strafen, Bot-Test |
 | [wrapped.md](wrapped.md) | `wrapped/` | Jahresrückblick als Slide-Show (25 Slides, Stand 08/2026) |
 | [strafen.md](strafen.md) | quer | Strafen-Fachlogik (einzige Kopie in `shared/penalty/`) |

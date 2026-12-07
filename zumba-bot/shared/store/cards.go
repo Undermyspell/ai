@@ -22,8 +22,13 @@ type CardSettings struct {
 	Naechster *NextCard
 	// Zuletzt: der zuletzt an die Gruppe gesendete Wochenreport (nil = noch
 	// keiner). Ein Wiederholungslauf am selben Tag nimmt dasselbe Design.
-	Zuletzt   *NextCard
-	UpdatedAt time.Time
+	Zuletzt *NextCard
+	// YearlyStyle/YearlyFormat: Design und Format des Jahresberichts, wie im
+	// Admin-UI gewählt ("" = nichts gewählt). Aufgelöst wird über
+	// cards.YearlyStyle/cards.YearlyFormat (Standard: Feuerwerk als Bild).
+	YearlyStyle  string
+	YearlyFormat string
+	UpdatedAt    time.Time
 }
 
 // NextCard ist die Einmal-Auswahl für einen Wochenreport.
@@ -37,7 +42,8 @@ type NextCard struct {
 // '{}' heißt bewusst leer, also nur das Live-Design. Das ALTER zieht eine
 // Tabelle aus dem ersten Entwurf (rotation NOT NULL DEFAULT '{}') nach. Wie bei
 // classifier_models reiht der Advisory-Lock den gleichzeitigen Start von Bot
-// und Admin-UI hintereinander.
+// und Admin-UI hintereinander. jahr_style/jahr_format sind die Wahl für den
+// Jahresbericht (NULL = Standard).
 func EnsureCardSchema(ctx context.Context, e Execer) error {
 	const q = `
 		SELECT pg_advisory_xact_lock(hashtext('card_settings'));
@@ -48,10 +54,13 @@ func EnsureCardSchema(ctx context.Context, e Execer) error {
 		  naechster_style TEXT,
 		  zuletzt_tag     DATE,
 		  zuletzt_style   TEXT,
+		  jahr_style      TEXT,
+		  jahr_format     TEXT,
 		  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 		);
 		ALTER TABLE card_settings ALTER COLUMN rotation DROP NOT NULL, ALTER COLUMN rotation DROP DEFAULT,
-		  ADD COLUMN IF NOT EXISTS zuletzt_tag DATE, ADD COLUMN IF NOT EXISTS zuletzt_style TEXT`
+		  ADD COLUMN IF NOT EXISTS zuletzt_tag DATE, ADD COLUMN IF NOT EXISTS zuletzt_style TEXT,
+		  ADD COLUMN IF NOT EXISTS jahr_style TEXT, ADD COLUMN IF NOT EXISTS jahr_format TEXT`
 	_, err := e.ExecContext(ctx, q)
 	return err
 }
@@ -83,9 +92,9 @@ func GetCardSettings(ctx context.Context, q RowQueryer) (CardSettings, error) {
 	)
 	err := q.QueryRowContext(ctx,
 		`SELECT rotation IS NOT NULL, COALESCE(rotation, '{}'), naechster_tag, naechster_style,
-		        zuletzt_tag, zuletzt_style, updated_at
+		        zuletzt_tag, zuletzt_style, COALESCE(jahr_style, ''), COALESCE(jahr_format, ''), updated_at
 		 FROM card_settings WHERE id = 1`,
-	).Scan(&gesetzt, pq.Array(&s.Rotation), &tag, &style, &zTag, &zStyle, &s.UpdatedAt)
+	).Scan(&gesetzt, pq.Array(&s.Rotation), &tag, &style, &zTag, &zStyle, &s.YearlyStyle, &s.YearlyFormat, &s.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return CardSettings{}, nil
 	}
@@ -147,6 +156,19 @@ func SetNextCard(ctx context.Context, e Execer, tag time.Time, style string) err
 		ON CONFLICT (id) DO UPDATE SET naechster_tag = EXCLUDED.naechster_tag,
 		  naechster_style = EXCLUDED.naechster_style, updated_at = now()`
 	_, err := e.ExecContext(ctx, q, t, s)
+	return err
+}
+
+// SetYearlyCard speichert Design und Format des Jahresberichts (Upsert).
+// Die Prüfung der Werte liegt beim Aufrufer; "" setzt den Standard zurück.
+// Rotation und Einmal-Auswahl des Wochenreports bleiben unberührt – auch
+// "noch nicht gesetzt" (NULL), damit CARD_STYLES weiter gilt.
+func SetYearlyCard(ctx context.Context, e Execer, style, format string) error {
+	const q = `
+		INSERT INTO card_settings (id, jahr_style, jahr_format, updated_at) VALUES (1, NULLIF($1, ''), NULLIF($2, ''), now())
+		ON CONFLICT (id) DO UPDATE SET jahr_style = EXCLUDED.jahr_style,
+		  jahr_format = EXCLUDED.jahr_format, updated_at = now()`
+	_, err := e.ExecContext(ctx, q, style, format)
 	return err
 }
 

@@ -312,6 +312,11 @@ func (s *spyStore) SetNextCard(_ context.Context, tag time.Time, style string) e
 	return nil
 }
 
+func (s *spyStore) SetYearlyCard(_ context.Context, style, format string) error {
+	s.cards.YearlyStyle, s.cards.YearlyFormat = style, format
+	return nil
+}
+
 func (s *spyStore) ClassifierEntscheider(context.Context) (store.Entscheider, error) {
 	if s.entscheider.Wer == "" {
 		return store.Entscheider{Wer: "gemini"}, nil

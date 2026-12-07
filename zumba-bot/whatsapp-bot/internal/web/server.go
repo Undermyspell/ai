@@ -226,6 +226,9 @@ func (s *Server) Routes() http.Handler {
 	// Payload kommt aus bot_trace, gesendet wird nichts.
 	mux.HandleFunc("POST /replay", s.handleReplay)
 	mux.HandleFunc("POST /weekly-report", s.handleWeekly)
+	// Jahresbericht zum Testen (Bot-Test): nur Dry-Run oder Vorschau, nie an
+	// die Gruppe – echt geht er über /weekly-report am letzten Donnerstag.
+	mux.HandleFunc("POST /yearly-report", s.handleYearly)
 	// Nachricht an die eigene Vorschau-Nummer (Admin-UI schickt sich die
 	// öffentlichen Tunnel-Adressen aufs Handy). Empfänger ist fest PREVIEW_JID.
 	mux.HandleFunc("POST /notify", s.handleNotify)
@@ -256,6 +259,14 @@ type Outcome struct {
 	DryRun         bool   `json:"dryRun"`              // true: nichts gesendet/geschrieben, nur berechnet
 	PreviewTo      string `json:"previewTo,omitempty"` // gesetzt: Nachricht wurde als Vorschau an diese Nummer geschickt
 	TraceID        int64  `json:"traceId,omitempty"`   // gesetzt: Durchlauf wurde als dieser Trace aufgezeichnet (nur /replay)
+
+	// Nur /weekly-report und /yearly-report: welcher Bericht es ist
+	// ("wochenreport" | "jahresbericht" – am letzten Donnerstag des
+	// Stammtischjahres kommt der Jahresbericht), welches Bild-Design er hat
+	// (leer = Text) und für welches Stammtischjahr er gilt.
+	Report string `json:"report,omitempty"`
+	Style  string `json:"style,omitempty"`
+	Season string `json:"season,omitempty"`
 
 	// ImageBase64 ist die als PNG gerenderte Statistik-Karte (nur bei
 	// ?format=image; base64 ohne data:-Präfix).
@@ -527,6 +538,16 @@ func (s *Server) handleWeekly(w http.ResponseWriter, r *http.Request) {
 	// als eine leere Rangliste an die Gruppe.
 	var stats []store.Stat
 	season, err := s.store.SeasonAt(ctx, asOf)
+	if err == nil && season.IsLastThursday(asOf) {
+		// Letzter Donnerstag des Stammtischjahres (laut seasons): statt des
+		// Wochenreports kommt der Jahresbericht – derselbe CronJob, die
+		// Unterscheidung trifft der Bot. Die Warteschlange der Wochen-Designs
+		// rückt dabei nicht weiter.
+		log.Printf("🎆 %s ist der letzte Donnerstag des Stammtischjahres %s – Jahresbericht statt Wochenreport",
+			asOf.Format("02.01.2006"), season.Label)
+		s.runYearly(w, r, yearlyRun{season: season, asOf: asOf, send: send, previewTo: previewTo, style: q.Get("cardStyle")})
+		return
+	}
 	if err != nil {
 		log.Printf("⚠️  SeasonAt(%s): %v (Report entfällt)", asOf.Format("2006-01-02"), err)
 	} else if stats, err = s.store.UserStats(ctx, season, asOf); err != nil {
@@ -543,7 +564,7 @@ func (s *Server) handleWeekly(w http.ResponseWriter, r *http.Request) {
 		text = report.BuildWeeklyWithStrafen(stats, strafenBlock(entries, perr, asOf))
 	}
 
-	out := Outcome{Path: "statistik", Message: text, Recipient: s.groupJID, DryRun: !send}
+	out := Outcome{Path: "statistik", Message: text, Recipient: s.groupJID, DryRun: !send, Report: "wochenreport", Season: season.Label}
 
 	// Ohne ausdrückliches ?cardStyle (Bot-Test) bestimmt das Admin-UI das
 	// Design: die Einmal-Auswahl für diesen Donnerstag, sonst das oberste der
@@ -571,22 +592,12 @@ func (s *Server) handleWeekly(w http.ResponseWriter, r *http.Request) {
 			png = nil
 		} else {
 			out.ImageBase64 = base64.StdEncoding.EncodeToString(png)
+			out.Style = style
 		}
 	}
 
 	caption := "📅 Automatischer Wochenreport · Stand " + asOf.Format("02.01.2006")
-	// deliver schickt bevorzugt die Bild-Karte und fällt bei Fehlern auf den
-	// Text zurück – der Wochenreport muss immer rausgehen.
-	deliver := func(number string) error {
-		if png != nil {
-			if err := s.sender.SendImage(ctx, number, caption, png); err == nil {
-				return nil
-			} else {
-				log.Printf("⚠️  SendImage(%s): %v – Fallback auf Text", number, err)
-			}
-		}
-		return s.sender.SendText(ctx, number, text)
-	}
+	deliver := func(number string) error { return s.deliver(ctx, number, caption, png, text) }
 	if send && text != "" {
 		if err := deliver(s.groupJID); err != nil {
 			log.Printf("⚠️  Wochenreport-Versand(%s): %v", s.groupJID, err)
@@ -608,6 +619,19 @@ func (s *Server) handleWeekly(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(out)
+}
+
+// deliver schickt bevorzugt die Bild-Karte und fällt bei Fehlern auf den
+// Text zurück – Wochenreport und Jahresbericht müssen immer rausgehen.
+func (s *Server) deliver(ctx context.Context, number, caption string, png []byte, text string) error {
+	if png != nil {
+		err := s.sender.SendImage(ctx, number, caption, png)
+		if err == nil {
+			return nil
+		}
+		log.Printf("⚠️  SendImage(%s): %v – Fallback auf Text", number, err)
+	}
+	return s.sender.SendText(ctx, number, text)
 }
 
 // advanceCards hält nach dem echten Versand fest, welches Design rausging,

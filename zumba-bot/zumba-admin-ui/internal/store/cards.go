@@ -27,3 +27,7 @@ func (s *Postgres) SetCardRotation(ctx context.Context, rotation []string) error
 func (s *Postgres) SetNextCard(ctx context.Context, tag time.Time, style string) error {
 	return sharedstore.SetNextCard(ctx, s.db, tag, style)
 }
+
+func (s *Postgres) SetYearlyCard(ctx context.Context, style, format string) error {
+	return sharedstore.SetYearlyCard(ctx, s.db, style, format)
+}

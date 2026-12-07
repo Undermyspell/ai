@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: "Caveat";
+    src: url("{{.Fonts.Caveat}}") format("woff2");
+    font-weight: 400 700;
+  }
+  @font-face {
+    font-family: "Anton";
+    src: url("{{.Fonts.Anton}}") format("woff2");
+    font-weight: 400;
+  }
+  :root {
+    --papier: #fff6e3;
+    --karte: #fffcf4;
+    --tinte: #2a1b12;
+    --pink: #ff4d8d;
+    --gelb: #ffc93c;
+    --teal: #00a99a;
+    --lila: #7b5cff;
+    --orange: #ff7a1a;
+    --blass: #8a7461;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 720px;
+    background: var(--papier);
+    color: var(--tinte);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif, "Noto Color Emoji";
+    font-feature-settings: "tnum";
+  }
+  .anton { font-family: "Anton", "Noto Sans", sans-serif, "Noto Color Emoji"; font-weight: 400; }
+  .hand { font-family: "Caveat", "Noto Sans", cursive, "Noto Color Emoji"; }
+
+  /* ── Kopf: Konfetti, Luftschlangen, PROST ─────────────────────────── */
+  .party { position: relative; height: 340px; overflow: hidden; }
+  .schnipsel { position: absolute; display: block; }
+  .schlangen { position: absolute; inset: 0; }
+  .kopf {
+    position: relative; z-index: 2;
+    display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: center;
+    padding: 58px 38px 0;
+  }
+  .emblem-ring {
+    width: 150px; height: 150px; border-radius: 50%;
+    padding: 9px;
+    background: repeating-conic-gradient(var(--pink) 0 30deg, var(--gelb) 0 60deg, var(--teal) 0 90deg, var(--lila) 0 120deg);
+    box-shadow: 5px 5px 0 var(--tinte);
+    transform: rotate(-6deg);
+  }
+  .emblem-ring img { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 3px var(--karte); }
+  .unser { font-size: 38px; font-weight: 700; color: var(--pink); transform: rotate(-3deg); transform-origin: left; line-height: 1; }
+  h1 {
+    font-size: 104px; line-height: .95; letter-spacing: .01em;
+    color: var(--tinte);
+    text-shadow: 4px 4px 0 var(--gelb), 8px 8px 0 var(--pink);
+  }
+  h1 .jahr { display: block; color: var(--teal); text-shadow: 4px 4px 0 var(--gelb), 8px 8px 0 var(--tinte); }
+  .zeitraum { display: inline-block; margin: 12px 0 0 -8px; padding: 2px 8px; border-radius: 6px; background: var(--papier); font-size: 15px; font-weight: 600; color: var(--blass); }
+  .sticker {
+    position: absolute; z-index: 3; right: 26px; top: 20px;
+    transform: rotate(5deg);
+    background: var(--tinte); color: var(--gelb);
+    font-size: 13px; font-weight: 700; letter-spacing: .04em;
+    padding: 6px 14px; border-radius: 999px;
+  }
+  .sticker.zwischen { background: var(--pink); color: var(--karte); }
+
+  .inhalt { padding: 6px 38px 30px; }
+
+  .zahlen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 30px; }
+  .zahl {
+    border: 2px solid var(--tinte); border-radius: 14px;
+    padding: 10px 6px 8px; text-align: center;
+    box-shadow: 4px 4px 0 var(--tinte);
+  }
+  .zahl:nth-child(1) { background: var(--gelb); transform: rotate(-2deg); }
+  .zahl:nth-child(2) { background: var(--teal); color: var(--karte); transform: rotate(1.5deg); }
+  .zahl:nth-child(3) { background: var(--lila); color: var(--karte); transform: rotate(-1deg); }
+  .zahl:nth-child(4) { background: var(--pink); color: var(--karte); transform: rotate(2deg); }
+  .zahl .wert { font-size: 38px; line-height: 1; }
+  .zahl .label { font-size: 22px; font-weight: 700; line-height: 1.05; }
+
+  .titelzeile { display: flex; align-items: baseline; gap: 12px; margin: 4px 0 12px; }
+  .titelzeile h2 { font-size: 30px; letter-spacing: .02em; }
+  .titelzeile .notiz { font-size: 24px; font-weight: 700; color: var(--pink); }
+  .titelzeile .rechts { margin-left: auto; font-size: 22px; font-weight: 700; color: var(--blass); }
+
+  .gaeste { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  .gast {
+    position: relative;
+    display: grid; grid-template-columns: 38px 1fr auto; gap: 4px 10px; align-items: center;
+    background: var(--karte);
+    border: 2px solid var(--tinte); border-radius: 12px;
+    box-shadow: 3px 3px 0 var(--tinte);
+    padding: 10px 12px 9px;
+  }
+  .gast.top3 { background: #fff1c2; }
+  .gast .rg {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 2px solid var(--tinte);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; background: var(--papier);
+  }
+  .gast.top3 .rg { background: var(--gelb); font-size: 20px; border-color: transparent; }
+  .gast .nm { font-size: 19px; line-height: 1.05; letter-spacing: .02em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .gast .quote { font-size: 28px; line-height: 1; }
+  .gast .quote small { font-size: 16px; }
+  .gast .unten { grid-column: 1 / -1; }
+  .mini { display: flex; height: 8px; border-radius: 999px; overflow: hidden; border: 1.5px solid var(--tinte); }
+  .mini .da { background: var(--teal); }
+  .mini .weg { flex: 1; background: repeating-linear-gradient(-45deg, var(--pink) 0 2px, #ffd3e2 2px 5px); }
+  .zeile { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; font-weight: 600; flex-wrap: wrap; }
+  .zeile .bilanz { color: var(--blass); }
+  .chip { border-radius: 999px; padding: 1px 8px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .chip.heiss { background: #ffe1cc; color: #b14700; }
+  .chip.kalt { background: #dcefff; color: #1f5c8f; }
+  .chip.null { background: #efe6d6; color: var(--blass); }
+  .chip.zahlt { margin-left: auto; background: var(--pink); color: var(--karte); }
+  .chip.frei { margin-left: auto; color: var(--teal); padding-right: 0; }
+
+  /* Kassensturz als Zettel mit Klebestreifen. */
+  .zettel {
+    position: relative;
+    margin: 34px 14px 0;
+    background: #ffe27a;
+    padding: 22px 26px 16px;
+    transform: rotate(-1.2deg);
+    box-shadow: 0 1px 0 rgba(42, 27, 18, .15), 6px 8px 0 rgba(42, 27, 18, .12);
+  }
+  .zettel::before {
+    content: ""; position: absolute; left: 50%; top: -12px; width: 130px; height: 26px;
+    transform: translateX(-50%) rotate(2deg);
+    background: rgba(255, 255, 255, .55);
+    border-left: 1px dashed rgba(42, 27, 18, .15); border-right: 1px dashed rgba(42, 27, 18, .15);
+  }
+  .zettel h2 { font-size: 44px; line-height: 1; font-weight: 700; color: var(--tinte); }
+  .zettel .regel { font-size: 24px; line-height: 1.1; color: #5b4320; margin: 4px 0 8px; }
+  .posten { display: flex; align-items: baseline; gap: 8px; font-size: 28px; line-height: 1.25; font-weight: 700; }
+  .posten .punkte { flex: 1; border-bottom: 2px dotted rgba(42, 27, 18, .4); transform: translateY(-6px); }
+  .posten .klein { font-size: 21px; font-weight: 400; color: #6e5428; }
+  .summe { margin-top: 8px; padding-top: 4px; border-top: 3px double var(--tinte); display: flex; justify-content: space-between; font-size: 32px; font-weight: 700; }
+  .summe .betrag { color: var(--pink); }
+  .frei-text { font-size: 30px; font-weight: 700; }
+
+  .strafen {
+    margin-top: 30px;
+    border: 2px dashed var(--pink); border-radius: 12px;
+    padding: 12px 16px;
+    background: var(--karte);
+  }
+  .strafen h2 { font-size: 24px; letter-spacing: .03em; }
+  .strafe { display: flex; align-items: baseline; gap: 10px; padding: 5px 0; border-top: 1px solid #f0e3cc; font-size: 15px; }
+  .strafe:first-of-type { border-top: none; }
+  .strafe.beglichen { opacity: .5; }
+  .strafe .sname { font-weight: 700; }
+  .strafe .grund { flex: 1; font-size: 13.5px; color: var(--blass); }
+  .strafe .betrag { font-size: 19px; color: var(--pink); }
+  .keine { font-size: 15px; font-weight: 600; padding-top: 4px; }
+
+  .leer { padding: 26px 0; font-size: 32px; font-weight: 700; color: var(--blass); }
+
+  footer {
+    margin-top: 28px; padding-top: 14px;
+    border-top: 2px solid var(--tinte);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 600; color: var(--blass);
+  }
+  .absender { display: inline-flex; align-items: center; gap: 10px; }
+  .bot { width: 45px; height: 34px; flex-shrink: 0; border-radius: 6px; object-fit: cover; border: 2px solid var(--tinte); box-shadow: 2px 2px 0 var(--tinte); }
+</style>
+</head>
+<body>
+<div class="party">
+  {{range .Konfetti}}<i class="schnipsel" style="left: {{printf "%.1f" .X}}%; top: {{printf "%.1f" .Y}}%; width: {{.W}}px; height: {{.H}}px; background: {{.Farbe}}; transform: rotate({{.Dreh}}deg){{if .Rund}}; border-radius: 50%{{end}}"></i>{{end}}
+  <svg class="schlangen" width="720" height="340" viewBox="0 0 720 340" fill="none" stroke-linecap="round">
+    <path d="M-10 40 C 40 10, 70 70, 120 40 S 200 10, 240 50" stroke="#ff4d8d" stroke-width="5"/>
+    <path d="M560 -10 C 590 30, 540 60, 590 90 S 650 120, 620 160 S 690 200, 730 190" stroke="#00a99a" stroke-width="5"/>
+    <path d="M-10 300 C 40 270, 80 330, 130 300 S 210 280, 250 320" stroke="#7b5cff" stroke-width="5"/>
+    <path d="M470 330 C 500 300, 540 340, 580 310 S 650 290, 730 320" stroke="#ffc93c" stroke-width="5"/>
+  </svg>
+  {{if .Zwischenstand}}<div class="sticker zwischen">Zwischenstand · gefeiert wird am {{.Termin}}</div>{{else}}<div class="sticker">🎆 Automatischer Jahresbericht</div>{{end}}
+  <div class="kopf">
+    <div class="emblem-ring"><img src="{{.Logo}}" alt="Stammtisch Zumba"></div>
+    <div>
+      <div class="unser hand">Unser Jahresbericht</div>
+      <h1 class="anton">PROST <span class="jahr">{{.Year}}!</span></h1>
+      <div class="zeitraum">{{if .Zeitraum}}{{.Zeitraum}} · {{end}}Weihnachtsfeier → Weihnachtsfeier</div>
+    </div>
+  </div>
+</div>
+
+<div class="inhalt">
+  {{if .Users}}
+  <div class="zahlen">
+    <div class="zahl"><div class="wert anton">{{.Total}}</div><div class="label hand">Stammtische</div></div>
+    <div class="zahl"><div class="wert anton">{{.TotalAttend}}×</div><div class="label hand">Prost gesagt</div></div>
+    <div class="zahl"><div class="wert anton">{{.AvgPercent}} %</div><div class="label hand">im Schnitt da</div></div>
+    <div class="zahl"><div class="wert anton">{{.NachzahlSumme}} €</div><div class="label hand">für die Kasse</div></div>
+  </div>
+
+  <div class="titelzeile">
+    <h2 class="anton">DIE GÄSTELISTE</h2>
+    <span class="notiz hand">🐐 {{.GoatName}} vorne!</span>
+    {{if .MaxStreak}}<span class="rechts hand">{{.MaxFlame}} {{.MaxStreakNames}} {{.MaxStreak}}x in Folge</span>{{end}}
+  </div>
+  <div class="gaeste">
+    {{range .Users}}
+    <div class="gast{{if .Top3}} top3{{end}}">
+      <span class="rg anton">{{if .Medal}}{{.Medal}}{{else}}{{.Rank}}{{end}}</span>
+      <span class="nm anton">{{.Name}}</span>
+      <span class="quote anton">{{.Percent}}<small>%</small></span>
+      <div class="unten">
+        <div class="mini"><span class="da" style="width: {{printf "%.1f" .PercentVal}}%"></span><span class="weg"></span></div>
+        <div class="zeile">
+          <span class="bilanz">{{.Attendance}} da · {{.Away}} weg</span>
+          {{if gt .Streak 0}}<span class="chip heiss">🔥 +{{.StreakAbs}}</span>{{else if lt .Streak 0}}<span class="chip kalt">❄️ −{{.StreakAbs}}</span>{{else}}<span class="chip null">± 0</span>{{end}}
+          {{if .Zahlt}}<span class="chip zahlt">💶 {{.Nachzahlung}} € nachzahlen</span>{{else}}<span class="chip frei">✓ nix nachzahlen</span>{{end}}
+        </div>
+      </div>
+    </div>
+    {{end}}
+  </div>
+
+  <div class="zettel hand">
+    <h2>Kassensturz!</h2>
+    <div class="regel">{{.Beitrag}} € je verpasstem Stammtisch – aber nur, wer öfter weg als da war:</div>
+    {{if .Nachzahler}}
+      {{range .Nachzahler}}
+      <div class="posten"><span>{{.Name}} <span class="klein">({{.Away}}x weg, {{.Attendance}}x da)</span></span><span class="punkte"></span><span>{{.Nachzahlung}} €</span></div>
+      {{end}}
+      <div class="summe"><span>= für die Kasse</span><span class="betrag">{{.NachzahlSumme}} €</span></div>
+    {{else}}
+      <div class="frei-text">Niemand muss nachzahlen 🎉</div>
+    {{end}}
+  </div>
+  {{else}}
+  <div class="leer hand">Keine Daten.</div>
+  {{end}}
+
+  <div class="strafen">
+    <h2 class="anton">💸 STRAFEN</h2>
+    {{if .Strafen}}
+      {{range .Strafen}}
+      <div class="strafe{{if .Beglichen}} beglichen{{end}}"><span>{{.Icon}}</span><span class="sname">{{.Name}}</span><span class="grund">{{.Grund}}{{if .Beglichen}} · beglichen{{end}}</span><span class="betrag anton">{{.Betrag}} €</span></div>
+      {{end}}
+    {{else}}
+      <div class="keine">Keine offenen Strafen 🎉</div>
+    {{end}}
+  </div>
+
+  <footer>
+    <span class="absender"><img class="bot" src="{{.Bot}}" alt="Zumba-Bot">Gefeiert vom Zumba-Bot 🥳</span>
+    <span>Stand {{.Datum}}</span>
+  </footer>
+</div>
+</body>
+</html>

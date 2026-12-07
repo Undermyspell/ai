@@ -127,6 +127,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /bild-designs", s.handleBildDesigns)
 	mux.HandleFunc("POST /bild-designs/rotation", s.handleBildDesignsRotation)
 	mux.HandleFunc("POST /bild-designs/naechster", s.handleBildDesignsNaechster)
+	mux.HandleFunc("POST /bild-designs/jahresbericht", s.handleBildDesignsJahr)
 
 	// Tisch-Erinnerung an den Wirt: KI-Text ansehen und ablehnen, Versand
 	// ein-/ausschalten (das Modell wählt die Seite KI-Modell). Nicht gesperrt bei offenem Tunnel –

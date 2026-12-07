@@ -129,16 +129,26 @@ type Woche struct {
 	Tag   time.Time
 	Style string
 	Fest  bool
+	// Jahr: an diesem Donnerstag kommt der Jahresbericht statt des
+	// Wochenreports (Style ist dann leer).
+	Jahr bool
 }
 
 // Upcoming sind die Designs der nächsten n Wochenreports ab erster: die
 // Schlange der Reihe nach, eine Einmal-Auswahl schiebt sie um eine Woche.
-func Upcoming(queue []string, next *Next, erster time.Time, n int) []Woche {
+// jahrTage sind die letzten Donnerstage der Stammtischjahre: dort kommt der
+// Jahresbericht, die Schlange rückt nicht weiter und eine Einmal-Auswahl
+// für den Tag entfällt (wie im Bot).
+func Upcoming(queue []string, next *Next, erster time.Time, n int, jahrTage ...time.Time) []Woche {
 	q := Clean(queue)
 	out := make([]Woche, 0, n)
 	pos := 0
 	for w := 0; w < n; w++ {
 		tag := erster.AddDate(0, 0, 7*w)
+		if slices.ContainsFunc(jahrTage, func(j time.Time) bool { return SameDay(j, tag) }) {
+			out = append(out, Woche{Tag: tag, Jahr: true})
+			continue
+		}
 		if next != nil && SameDay(next.Tag, tag) && Known(next.Style) {
 			out = append(out, Woche{Tag: tag, Style: next.Style, Fest: true})
 			continue

@@ -138,7 +138,13 @@
   });
 
   document.addEventListener("change", function (e) {
-    if (e.target.name === "szenario") resetBot();
+    if (e.target.name !== "szenario") return;
+    resetBot();
+    // Der Jahresbericht geht standardmäßig als Bild raus – so auch im Test.
+    if (e.target.value === "jahresbericht") {
+      var img = document.getElementById("fmt-image");
+      if (img) img.checked = true;
+    }
   });
 
   // Sperrtag per Datum: nur Donnerstage. Der Server prüft es ohnehin, die

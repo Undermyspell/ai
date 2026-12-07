@@ -24,6 +24,10 @@ type fakeStore struct {
 	penaltyInput      penalty.Input // von PenaltyInputs geliefert
 	autoStrafen       []string      // "userID|YYYY-MM-DD" der InsertAutoStrafe-Aufrufe
 	penaltyInputCalls int
+
+	season    *store.Season // nil = testSeason
+	stats     []store.Stat  // nil = ein Nutzer "A" mit 1/0
+	statsAsOf time.Time     // Stichtag des letzten UserStats-Aufrufs
 }
 
 // testSeason ist bewusst weit aufgespannt: die Tests sollen am Stichtag nicht
@@ -39,10 +43,17 @@ var testSeason = store.Season{
 }
 
 func (f *fakeStore) SeasonAt(context.Context, time.Time) (store.Season, error) {
+	if f.season != nil {
+		return *f.season, nil
+	}
 	return testSeason, nil
 }
-func (f *fakeStore) UserStats(context.Context, store.Season, time.Time) ([]store.Stat, error) {
+func (f *fakeStore) UserStats(_ context.Context, _ store.Season, asOf time.Time) ([]store.Stat, error) {
 	f.statsCalled = true
+	f.statsAsOf = asOf
+	if f.stats != nil {
+		return f.stats, nil
+	}
 	return []store.Stat{{Name: "A", Attendance: 1, Away: 0, Percent: 100}}, nil
 }
 func (f *fakeStore) MarkAbsent(_ context.Context, userID string, date time.Time, msg string) error {

@@ -804,6 +804,12 @@ func (m *Mock) SetNextCard(ctx context.Context, tag time.Time, style string) err
 	return nil
 }
 
+func (m *Mock) SetYearlyCard(ctx context.Context, style, format string) error {
+	m.CardSettings(ctx)
+	m.cards.YearlyStyle, m.cards.YearlyFormat, m.cards.UpdatedAt = style, format, time.Now()
+	return nil
+}
+
 // --- KI-Modell: Mock (in-memory, Startwerte wie im Deployment) ---
 
 func (m *Mock) ClassifierModels(context.Context) (ClassifierModels, error) {

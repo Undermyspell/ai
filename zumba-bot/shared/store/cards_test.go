@@ -78,6 +78,47 @@ func TestCardSettingsRundlauf(t *testing.T) {
 	if s, _ := GetCardSettings(ctx, db); s.Naechster != nil {
 		t.Errorf("Einmal-Auswahl nicht aufgehoben: %+v", s.Naechster)
 	}
+
+	// Jahresbericht: eigene Wahl, lässt die Schlange in Ruhe; "" = Standard.
+	if err := SetYearlyCard(ctx, db, "gala", "text"); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := GetCardSettings(ctx, db); s.YearlyStyle != "gala" || s.YearlyFormat != "text" ||
+		!slices.Equal(s.Rotation, []string{"gipfelbuch"}) {
+		t.Fatalf("Jahresbericht: %+v", s)
+	}
+	if err := SetYearlyCard(ctx, db, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := GetCardSettings(ctx, db); s.YearlyStyle != "" || s.YearlyFormat != "" {
+		t.Fatalf("Jahresbericht nicht zurückgesetzt: %+v", s)
+	}
+}
+
+// Eine Jahresbericht-Wahl vor dem ersten Seed nagelt die Rotation nicht fest.
+func TestYearlyCardOhneRotation(t *testing.T) {
+	dsn := os.Getenv("ZUMBA_TEST_DSN")
+	if dsn == "" {
+		t.Skip("ZUMBA_TEST_DSN nicht gesetzt")
+	}
+	db, err := sql.Open("postgres", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	if _, err := db.ExecContext(ctx, `DROP TABLE IF EXISTS card_settings`); err != nil {
+		t.Fatal(err)
+	}
+	if err := EnsureCardSchema(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetYearlyCard(ctx, db, "konfetti", "image"); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := GetCardSettings(ctx, db); s.RotationGesetzt || s.YearlyStyle != "konfetti" {
+		t.Fatalf("gelesen: %+v", s)
+	}
 }
 
 // Nach dem Versand wandert das oberste Design ans Ende; derselbe Tag ein

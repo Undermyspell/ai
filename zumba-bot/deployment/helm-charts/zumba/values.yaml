@@ -211,6 +211,10 @@ whatsappBot:
     timeZone: Europe/Berlin
     # "text" = WhatsApp-Nachricht (Standard), "image" = PNG-Karte über den
     # renderer-service (braucht renderer.enabled=true).
+    # Am letzten Donnerstag des Stammtischjahres (laut Tabelle seasons)
+    # schickt derselbe Lauf den Jahresbericht statt des Wochenreports – sein
+    # Format und Design stellt das Admin-UI ein (Bild-Designs), dieses
+    # format gilt für ihn nicht.
     format: text
 
   # Tisch-Erinnerung: CronJob, der den Wirt in der Zumba-Gruppe bittet, den

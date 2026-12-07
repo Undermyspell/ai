@@ -128,6 +128,10 @@ type Store interface {
 	CardSettings(ctx context.Context) (CardSettings, error)
 	SetCardRotation(ctx context.Context, rotation []string) error
 	SetNextCard(ctx context.Context, tag time.Time, style string) error
+	// SetYearlyCard speichert Design und Format des Jahresberichts ("" =
+	// Standard: Feuerwerk als Bild). Er kommt am letzten Donnerstag des
+	// Stammtischjahres statt des Wochenreports.
+	SetYearlyCard(ctx context.Context, style, format string) error
 
 	// Tisch-Erinnerung an den Wirt (wirt_settings, wirt_nachrichten): Schalter
 	// für den automatischen Versand, Modell für den KI-Text und der Stand je

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: "Playfair Display";
+    src: url("{{.Fonts.Playfair}}") format("woff2");
+    font-weight: 400 900;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: "Anton";
+    src: url("{{.Fonts.Anton}}") format("woff2");
+    font-weight: 400;
+  }
+  :root {
+    --samt: #0f0c08;
+    --samt-hell: #1a150e;
+    --gold: #d9b45b;
+    --gold-hell: #f1d892;
+    --gold-matt: rgba(217, 180, 91, .45);
+    --champagner: #efe3c4;
+    --sekt: #b9ab8a;
+    --rubin: #d0705a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 720px;
+    background: var(--samt);
+    color: var(--champagner);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif, "Noto Color Emoji";
+    font-feature-settings: "tnum";
+  }
+  .pf { font-family: "Playfair Display", "Noto Serif", serif, "Noto Color Emoji"; }
+  .anton { font-family: "Anton", "Noto Sans", sans-serif; font-weight: 400; }
+  .caps { font-size: 12px; letter-spacing: .32em; text-transform: uppercase; color: var(--sekt); }
+
+  .buehne {
+    padding: 20px;
+    background: radial-gradient(640px 420px at 50% 0%, #2a2112 0%, var(--samt) 70%);
+  }
+  .rahmen {
+    position: relative;
+    border: 1.5px solid var(--gold);
+    box-shadow: inset 0 0 0 6px var(--samt), inset 0 0 0 7px var(--gold-matt);
+    padding: 0 36px 26px;
+    overflow: hidden;
+  }
+  .ecke { position: absolute; width: 38px; height: 38px; }
+  .ecke::before, .ecke::after { content: ""; position: absolute; border: 0 solid var(--gold); }
+  .ecke::before { inset: 12px; border-width: 1.5px 0 0 1.5px; }
+  .ecke::after { width: 8px; height: 8px; left: 7px; top: 7px; background: var(--gold); transform: rotate(45deg); }
+  .ecke.or { right: 0; top: 0; transform: scaleX(-1); }
+  .ecke.ol { left: 0; top: 0; }
+  .ecke.ul { left: 0; bottom: 0; transform: scaleY(-1); }
+  .ecke.ur { right: 0; bottom: 0; transform: scale(-1, -1); }
+
+  /* Art-déco-Fächer hinter dem Emblem, Goldfeuerwerk in den Ecken. */
+  .kopf { position: relative; height: 284px; }
+  .faecher {
+    position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+    width: 600px; height: 210px;
+    border-radius: 300px 300px 0 0;
+    background: repeating-conic-gradient(from -90deg at 50% 100%, rgba(217, 180, 91, .55) 0 1.4deg, transparent 1.4deg 7.5deg);
+    -webkit-mask: radial-gradient(circle at 50% 100%, transparent 0 62px, #000 64px, #000 150px, rgba(0,0,0,.25) 210px, transparent 300px);
+            mask: radial-gradient(circle at 50% 100%, transparent 0 62px, #000 64px, #000 150px, rgba(0,0,0,.25) 210px, transparent 300px);
+  }
+  .bogen {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    border: 1px solid var(--gold-matt); border-bottom: none;
+  }
+  .burst { position: absolute; transform: translate(-50%, -50%); }
+  .burst i { position: absolute; inset: 0; border-radius: 50%; }
+  .burst .strahlen {
+    background: repeating-conic-gradient(var(--gold-hell) 0 1.6deg, transparent 1.6deg 12deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 0 22%, #000 34% 60%, transparent 100%);
+            mask: radial-gradient(closest-side, transparent 0 22%, #000 34% 60%, transparent 100%);
+  }
+  .burst .funken {
+    background: radial-gradient(circle, var(--gold-hell) 0 1.2px, transparent 2px) 0 0 / 12px 12px;
+    -webkit-mask: radial-gradient(closest-side, transparent 0 64%, #000 76% 86%, transparent 100%);
+            mask: radial-gradient(closest-side, transparent 0 64%, #000 76% 86%, transparent 100%);
+  }
+  .emblem {
+    position: absolute; left: 50%; top: 210px; transform: translate(-50%, -50%);
+    width: 116px; height: 116px; border-radius: 50%;
+    filter: sepia(.25) saturate(.95);
+    box-shadow: 0 0 0 2px var(--gold), 0 0 0 7px var(--samt), 0 0 0 8px var(--gold-matt), 0 10px 40px rgba(0,0,0,.6);
+  }
+  .titel { text-align: center; }
+  .titel .caps { margin-bottom: 4px; }
+  h1 { font-size: 56px; font-style: italic; font-weight: 700; line-height: 1.05; color: var(--gold); }
+  .titel .unter { margin-top: 8px; font-size: 14px; letter-spacing: .38em; text-transform: uppercase; color: var(--champagner); }
+  .titel .meta { margin-top: 8px; font-size: 13.5px; color: var(--sekt); }
+  .hinweis {
+    display: inline-block; margin-top: 14px; padding: 4px 14px;
+    border: 1px solid var(--gold-matt); border-radius: 999px;
+    font-size: 12.5px; letter-spacing: .08em; color: var(--gold-hell);
+  }
+  .hinweis.zwischen { color: var(--rubin); border-color: rgba(208, 112, 90, .6); }
+
+  .trenner { display: flex; align-items: center; gap: 14px; margin: 26px 0 14px; }
+  .trenner .linie { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .trenner .linie.r { background: linear-gradient(270deg, transparent, var(--gold)); }
+  .trenner .raute { width: 9px; height: 9px; background: var(--gold); transform: rotate(45deg); }
+  .trenner .t { font-size: 13px; letter-spacing: .34em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
+
+  /* Podium: 2 · 1 · 3 */
+  .podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: end; }
+  .platz { text-align: center; display: flex; flex-direction: column; }
+  .platz:nth-child(1) { order: 2; }
+  .platz:nth-child(2) { order: 1; }
+  .platz:nth-child(3) { order: 3; }
+  .platz .medaille { font-size: 34px; line-height: 1.1; }
+  .platz .nm { font-size: 22px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; margin-top: 2px; }
+  .platz .quote { font-size: 34px; line-height: 1.1; color: var(--gold); margin-top: 4px; }
+  .platz .bilanz { font-size: 13px; color: var(--sekt); }
+  .platz .serie { font-size: 13.5px; margin-top: 2px; }
+  .platz .nachtag { margin: 6px auto 0; font-size: 12.5px; color: var(--rubin); }
+  .stufe {
+    margin-top: 10px;
+    border: 1.5px solid var(--gold); border-bottom: none;
+    background: linear-gradient(180deg, rgba(217, 180, 91, .2), rgba(217, 180, 91, .03));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-style: italic; color: var(--gold-hell);
+  }
+  .platz:nth-child(1) .stufe { height: 78px; }
+  .platz:nth-child(2) .stufe { height: 56px; }
+  .platz:nth-child(3) .stufe { height: 40px; font-size: 24px; }
+  .sockel { height: 2px; background: var(--gold); }
+
+  .spalten, .eintrag {
+    display: grid;
+    grid-template-columns: 34px 1fr 78px 110px 60px 60px;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .spalten { padding-bottom: 4px; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--sekt); }
+  .spalten span:nth-child(n+3) { text-align: right; }
+  .eintrag { padding: 7px 0; border-top: 1px dotted var(--gold-matt); }
+  .eintrag .rg { font-size: 19px; font-style: italic; color: var(--gold); text-align: center; }
+  .eintrag .nm { font-size: 18.5px; font-weight: 600; overflow-wrap: anywhere; line-height: 1.15; }
+  .eintrag .r { text-align: right; font-size: 13.5px; color: var(--sekt); white-space: nowrap; }
+  .eintrag .quote { font-size: 19px; color: var(--champagner); }
+  .eintrag.top3 .quote { color: var(--gold); }
+  .eintrag .serie { color: var(--champagner); }
+  .eintrag .nach { font-family: "Anton", sans-serif; font-size: 16px; color: var(--rubin); }
+
+  .regel { text-align: center; font-size: 14px; color: var(--sekt); margin-bottom: 14px; }
+  .regel b { color: var(--champagner); font-weight: 600; }
+  .tickets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .ticket {
+    position: relative;
+    border: 1.5px solid var(--gold);
+    padding: 10px 14px 10px;
+    text-align: center;
+    background: linear-gradient(180deg, rgba(217, 180, 91, .12), rgba(217, 180, 91, .02));
+    -webkit-mask:
+      radial-gradient(circle 9px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 9px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+            mask:
+      radial-gradient(circle 9px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 9px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+  }
+  .ticket .caps { font-size: 10px; letter-spacing: .3em; color: var(--gold); }
+  .ticket .nm { font-size: 19px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; margin-top: 2px; }
+  .ticket .grund { font-size: 12px; color: var(--sekt); margin-top: 2px; }
+  .ticket .abriss { margin: 8px 0 6px; border-top: 1.5px dashed var(--gold-matt); }
+  .ticket .betrag { font-size: 28px; line-height: 1; color: var(--gold-hell); }
+  .gesamt { margin-top: 14px; text-align: center; }
+  .gesamt .caps { color: var(--gold); }
+  .gesamt .betrag { font-size: 40px; line-height: 1.1; color: var(--gold); }
+  .frei { text-align: center; font-size: 17px; font-style: italic; padding: 4px 0; }
+
+  .strafe { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-top: 1px dotted var(--gold-matt); font-size: 15px; }
+  .strafe.beglichen { opacity: .5; }
+  .strafe .nm { font-size: 18px; font-weight: 600; }
+  .strafe .grund { flex: 1; font-size: 13.5px; color: var(--sekt); }
+  .strafe .betrag { font-size: 18px; color: var(--gold); }
+
+  .leer { text-align: center; padding: 26px 0 6px; font-size: 22px; font-style: italic; color: var(--sekt); }
+
+  footer {
+    margin-top: 26px; padding-top: 14px;
+    border-top: 1px solid var(--gold-matt);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--sekt);
+  }
+  .absender { display: inline-flex; align-items: center; gap: 10px; }
+  .bot { width: 45px; height: 34px; flex-shrink: 0; border-radius: 5px; object-fit: cover; box-shadow: 0 0 0 1.5px var(--gold); }
+</style>
+</head>
+<body>
+<div class="buehne">
+<div class="rahmen">
+  <span class="ecke ol"></span><span class="ecke or"></span><span class="ecke ul"></span><span class="ecke ur"></span>
+  <div class="kopf">
+    <div class="faecher"></div>
+    <div class="bogen" style="top: 70px; width: 280px; height: 140px; border-radius: 140px 140px 0 0"></div>
+    <div class="bogen" style="top: 40px; width: 340px; height: 170px; border-radius: 170px 170px 0 0; opacity: .6"></div>
+    <div class="burst" style="left: 9%; top: 66px; width: 120px; height: 120px"><i class="strahlen"></i><i class="funken"></i></div>
+    <div class="burst" style="left: 91%; top: 54px; width: 136px; height: 136px"><i class="strahlen"></i><i class="funken"></i></div>
+    <div class="burst" style="left: 19%; top: 170px; width: 62px; height: 62px; opacity: .6"><i class="strahlen"></i></div>
+    <div class="burst" style="left: 82%; top: 168px; width: 70px; height: 70px; opacity: .6"><i class="strahlen"></i></div>
+    <img class="emblem" src="{{.Logo}}" alt="Stammtisch Zumba">
+  </div>
+  <div class="titel">
+    <div class="caps">Stammtisch Zumba präsentiert</div>
+    <h1 class="pf">Die Goldene Halbe</h1>
+    <div class="unter">Gala des Stammtischjahres {{.Year}}</div>
+    <div class="meta">{{if .Zeitraum}}{{.Zeitraum}} · {{end}}Weihnachtsfeier → Weihnachtsfeier{{if .Users}} · {{.Total}} Stammtische · Ø {{.AvgPercent}} %{{end}}</div>
+    {{if .Zwischenstand}}<div class="hinweis zwischen">Zwischenstand · die Gala ist am {{.Termin}}</div>{{else}}<div class="hinweis">🎆 Automatischer Jahresbericht</div>{{end}}
+  </div>
+
+  {{if .Users}}
+  <div class="trenner"><span class="linie"></span><span class="raute"></span><span class="t">Die Preisträger</span><span class="raute"></span><span class="linie r"></span></div>
+  <div class="podium">
+    {{range .Podium}}
+    <div class="platz">
+      <div class="medaille">{{.Medal}}</div>
+      <div class="nm pf">{{.Name}}</div>
+      <div class="quote anton">{{.Percent}} %</div>
+      <div class="bilanz">{{.Attendance}} da · {{.Away}} weg</div>
+      <div class="serie">{{if gt .Streak 0}}🔥 Serie +{{.StreakAbs}}{{else if lt .Streak 0}}❄️ Pause −{{.StreakAbs}}{{else}}Serie ± 0{{end}}</div>
+      {{if .Zahlt}}<div class="nachtag">Nachzahlung {{.Nachzahlung}} €</div>{{end}}
+      <div class="stufe pf">{{.Rank}}.</div>
+      <div class="sockel"></div>
+    </div>
+    {{end}}
+  </div>
+
+  <div class="trenner"><span class="linie"></span><span class="raute"></span><span class="t">Ehrentafel</span><span class="raute"></span><span class="linie r"></span></div>
+  <div class="spalten"><span></span><span>Name</span><span>Quote</span><span>Da / weg</span><span>Serie</span><span>Nachz.</span></div>
+  {{range .Users}}
+  <div class="eintrag{{if .Top3}} top3{{end}}">
+    <span class="rg pf">{{.Rank}}</span>
+    <span class="nm pf">{{.Name}}</span>
+    <span class="r quote anton">{{.Percent}} %</span>
+    <span class="r">{{.Attendance}} da · {{.Away}} weg</span>
+    <span class="r serie">{{if gt .Streak 0}}+{{.StreakAbs}} 🔥{{else if lt .Streak 0}}−{{.StreakAbs}} ❄️{{else}}± 0{{end}}</span>
+    {{if .Zahlt}}<span class="r nach">{{.Nachzahlung}} €</span>{{else}}<span class="r">–</span>{{end}}
+  </div>
+  {{end}}
+
+  <div class="trenner"><span class="linie"></span><span class="raute"></span><span class="t">Nachlöse-Schalter</span><span class="raute"></span><span class="linie r"></span></div>
+  <p class="regel"><b>{{.Beitrag}} € je verpasstem Stammtisch</b> – nachlösen muss, wer öfter gefehlt hat als da war.</p>
+  {{if .Nachzahler}}
+  <div class="tickets">
+    {{range .Nachzahler}}
+    <div class="ticket">
+      <div class="caps">Nachlösen</div>
+      <div class="nm pf">{{.Name}}</div>
+      <div class="grund">{{.Away}}x gefehlt · {{.Attendance}}x da</div>
+      <div class="abriss"></div>
+      <div class="betrag anton">{{.Nachzahlung}} €</div>
+    </div>
+    {{end}}
+  </div>
+  <div class="gesamt"><div class="caps">Gesamt für die Kasse</div><div class="betrag anton">{{.NachzahlSumme}} €</div></div>
+  {{else}}
+  <div class="frei pf">Alle Karten bezahlt – niemand muss nachzahlen 🥂</div>
+  {{end}}
+  {{else}}
+  <div class="leer pf">Keine Daten.</div>
+  {{end}}
+
+  <div class="trenner"><span class="linie"></span><span class="raute"></span><span class="t">Ordnungsgelder · Strafen</span><span class="raute"></span><span class="linie r"></span></div>
+  {{if .Strafen}}
+    {{range .Strafen}}
+    <div class="strafe{{if .Beglichen}} beglichen{{end}}"><span>{{.Icon}}</span><span class="nm pf">{{.Name}}</span><span class="grund">{{.Grund}}{{if .Beglichen}} · beglichen{{end}}</span><span class="betrag anton">{{.Betrag}} €</span></div>
+    {{end}}
+  {{else}}
+    <div class="frei pf">Keine offenen Strafen 🥂</div>
+  {{end}}
+
+  <footer>
+    <span class="absender"><img class="bot" src="{{.Bot}}" alt="Zumba-Bot">Durch den Abend führte der Zumba-Bot</span>
+    <span>Stand {{.Datum}}</span>
+  </footer>
+</div>
+</div>
+</body>
+</html>
