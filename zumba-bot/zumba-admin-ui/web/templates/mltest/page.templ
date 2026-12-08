@@ -5,35 +5,65 @@ import (
 	"strconv"
 
 	"github.com/michael/zumba-admin-ui/internal/store"
+	"github.com/michael/zumba-admin-ui/web/icons"
 )
 
 templ Page(tests []store.MLTestMessage, classifierConfigured bool) {
-	<section class="card">
-		<div class="card-title">Nachricht klassifizieren</div>
-		<div class="card-sub">
-			Eintippen → das eigene Modell antwortet. Danach bewerten: passt, oder das richtige
-			Label hinterlegen. Bewertete Einträge fließen als Trainingsdaten in die nächste Modell-Version.
+	<div class="grid labor">
+		<div class="span-8 stack labor-main">
+			<section class="card" aria-labelledby="mlt-title">
+				<div class="card-head"><h2 id="mlt-title">Nachricht klassifizieren</h2></div>
+				<p class="card-sub">Eintippen – das eigene Modell antwortet. Danach bewerten: passt, oder das richtige Label hinterlegen.</p>
+				if classifierConfigured {
+					<form
+						class="ml-input"
+						hx-post="/ml-test/run"
+						hx-target="#mltest-list"
+						hx-select="#mltest-list"
+						hx-swap="outerHTML"
+						hx-on::after-request="if(event.detail.successful) this.reset()"
+					>
+						<input class="input" type="text" name="message" required autocomplete="off" placeholder="z. B. „muss mi heit obmeldn ❌“ oder „bin doch dabei 🍻“" aria-label="Nachricht"/>
+						<button type="submit" class="btn btn-primary">
+							@icons.Icon("sparkles")
+							Klassifizieren
+						</button>
+					</form>
+				} else {
+					<div class="empty" style="padding:24px 8px 8px">
+						<span class="empty-ico" aria-hidden="true">🔌</span>
+						<p>Kein classifier-service konfiguriert (CLASSIFIER_URL fehlt).</p>
+					</div>
+				}
+			</section>
+			@List(tests)
 		</div>
-		if classifierConfigured {
-			<form
-				class="ml-input"
-				hx-post="/ml-test/run"
-				hx-target="#mltest-list"
-				hx-select="#mltest-list"
-				hx-swap="outerHTML"
-				hx-on::after-request="if(event.detail.successful) this.reset()"
-			>
-				<input class="input" type="text" name="message" required autocomplete="off" placeholder="z.B. „muss mi heit obmeldn ❌“ oder „bin doch dabei 🍻“" aria-label="Nachricht"/>
-				<button type="submit" class="btn btn-primary">Klassifizieren</button>
-			</form>
-		} else {
-			<div class="empty" style="padding:24px 8px 8px">
-				<span class="empty-ico" aria-hidden="true">🔌</span>
-				<p>Kein classifier-service konfiguriert (CLASSIFIER_URL fehlt).</p>
-			</div>
+		<aside class="span-4 stack labor-side">
+			@tally(tests)
+			<section class="card" aria-labelledby="mlt-how">
+				<div class="card-head"><h2 id="mlt-how">So läuft’s</h2></div>
+				<ol class="ml-steps">
+					<li>Nachricht so tippen, wie sie in der Gruppe stehen könnte – Dialekt, Emojis, Tippfehler.</li>
+					<li>Das eigene Modell ordnet ein: Zusage, Absage oder invalid.</li>
+					<li>Bewerten. Bewertete Fälle landen unter Labor › Manuell und fließen in die nächste Modell-Version.</li>
+				</ol>
+			</section>
+		</aside>
+	</div>
+}
+
+templ tally(tests []store.MLTestMessage) {
+	<section class="card" aria-labelledby="mlt-tally">
+		<div class="card-head"><h2 id="mlt-tally">Bilanz</h2><span class="card-meta">{ fmt.Sprintf("%d Testfälle", len(tests)) }</span></div>
+		<dl class="ml-counts">
+			<div><dt>Offen</dt><dd class="is-accent">{ strconv.Itoa(countWhere(tests, isOpen)) }</dd></div>
+			<div><dt>Passt</dt><dd class="is-green">{ strconv.Itoa(countWhere(tests, isCorrect)) }</dd></div>
+			<div><dt>Falsch</dt><dd class="is-red">{ strconv.Itoa(countWhere(tests, isWrong)) }</dd></div>
+		</dl>
+		if judged := countWhere(tests, isCorrect) + countWhere(tests, isWrong); judged > 0 {
+			<p class="card-note">{ fmt.Sprintf("Trefferquote %d %% bei %d bewerteten Fällen.", countWhere(tests, isCorrect)*100/judged, judged) }</p>
 		}
 	</section>
-	@List(tests)
 }
 
 templ List(tests []store.MLTestMessage) {
@@ -57,24 +87,34 @@ templ Row(t store.MLTestMessage) {
 	<div class={ "ml-row", templ.KV("is-ok", isCorrect(t)), templ.KV("is-bad", isWrong(t)) } id={ rowID(t.ID) }>
 		<div class="ml-row-head">
 			<span class="ml-time">{ t.CreatedAt.Format("02.01. 15:04") }</span>
-			switch  {
-				case t.ExpectedLabel == nil:
-					<span class="pill is-dashed-blue">offen — bitte bewerten</span>
-				case *t.ExpectedLabel == t.ModelLabel:
-					<span class="pill is-solid-green">✓ PASST</span>
-				default:
-					<span class="pill is-solid-red">✗ FALSCH</span>
-			}
+			<span class="ml-state">
+				switch  {
+					case t.ExpectedLabel == nil:
+						<span class="badge badge-outline">offen – bitte bewerten</span>
+					case *t.ExpectedLabel == t.ModelLabel:
+						<span class="badge badge-green">
+							@icons.Icon("check")
+							passt
+						</span>
+					default:
+						<span class="badge badge-red">
+							@icons.Icon("x")
+							falsch
+						</span>
+				}
+			</span>
 			<button
 				type="button"
-				class="ml-del"
+				class="btn-quiet ml-del"
 				title="Testfall löschen"
 				aria-label="Testfall löschen"
 				hx-delete={ "/ml-test/" + strconv.FormatInt(t.ID, 10) }
 				hx-target={ "#" + rowID(t.ID) }
 				hx-swap="outerHTML"
 				hx-confirm="Testfall wirklich löschen?"
-			>🗑</button>
+			>
+				@icons.Icon("trash-2")
+			</button>
 		</div>
 		<div class="ml-msg">{ t.Message }</div>
 		<div class="ml-labels">
@@ -89,11 +129,19 @@ templ Row(t store.MLTestMessage) {
 		<div class="ml-verify">
 			<span class="cap">{ judgeCaption(t) }</span>
 			for _, l := range []string{"true", "false", "invalid"} {
-				<button type="button" class={ "ml-pick", templ.KV("is-active", t.ExpectedLabel != nil && *t.ExpectedLabel == l) } hx-post={ judgeHref(t.ID, l) } hx-target={ "#" + rowID(t.ID) } hx-swap="outerHTML">
+				<button
+					type="button"
+					class={ "ml-pick", templ.KV("is-active", t.ExpectedLabel != nil && *t.ExpectedLabel == l), templ.KV("is-prev", t.ExpectedLabel == nil && l == t.ModelLabel) }
 					if t.ExpectedLabel == nil && l == t.ModelLabel {
-						{ "✓ " + labelText(l) + " (wie Modell)" }
-					} else {
-						{ labelText(l) }
+						title="wie Modell"
+					}
+					hx-post={ judgeHref(t.ID, l) }
+					hx-target={ "#" + rowID(t.ID) }
+					hx-swap="outerHTML"
+				>
+					{ labelText(l) }
+					if t.ExpectedLabel == nil && l == t.ModelLabel {
+						<small>wie Modell</small>
 					}
 				</button>
 			}
@@ -112,6 +160,18 @@ func judgeCaption(t store.MLTestMessage) string {
 		return "Richtig ist:"
 	}
 	return "Ändern:"
+}
+
+func isOpen(t store.MLTestMessage) bool { return t.ExpectedLabel == nil }
+
+func countWhere(tests []store.MLTestMessage, f func(store.MLTestMessage) bool) int {
+	n := 0
+	for _, t := range tests {
+		if f(t) {
+			n++
+		}
+	}
+	return n
 }
 
 func isCorrect(t store.MLTestMessage) bool {

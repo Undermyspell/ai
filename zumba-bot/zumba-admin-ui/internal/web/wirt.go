@@ -196,7 +196,10 @@ func (s *Server) handleWirt(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, "wirt", err)
 		return
 	}
-	s.render(w, r, s.meta("Tisch-Erinnerung", "wirt"), wirtpage.Page(vm))
+	m := s.meta("Tisch-Erinnerung", "wirt")
+	m.HeadNote = "Tisch-Erinnerung"
+	m.HeadSub = "Was der Wirt donnerstags liest – Text um 10:00, Versand um 16:00."
+	s.render(w, r, m, wirtpage.Page(vm))
 }
 
 func (s *Server) renderWirtRegion(w http.ResponseWriter, r *http.Request) {

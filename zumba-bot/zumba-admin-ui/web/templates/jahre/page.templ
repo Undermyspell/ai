@@ -1,6 +1,10 @@
 package jahre
 
-import "strconv"
+import (
+	"strconv"
+
+	"github.com/michael/zumba-admin-ui/web/icons"
+)
 
 // VM ist die fertige Anzeige der Stammtischjahre, neuestes zuerst.
 type VM struct {
@@ -42,29 +46,32 @@ templ Page(vm VM) {
 // Region ist das HTMX-Swap-Ziel: nach jeder Änderung kommt die ganze Ansicht
 // neu, damit Grenzen, Status und Anlegen-Knopf zusammenpassen.
 templ Region(vm VM) {
-	<section id="jahre-region" class="grid-side">
-		<div class="card">
+	<section id="jahre-region" class="pg-jahre grid">
+		<div class="card span-8">
 			<div class="card-head">
-				<div>
-					<div class="card-title">Stammtischjahre</div>
-					<div class="card-sub">Jedes Jahr läuft vom ersten bis zum letzten Tag, das nächste schließt lückenlos an.</div>
-				</div>
+				<h2>Stammtischjahre</h2>
 			</div>
+			<p class="card-sub">Jedes Jahr läuft vom ersten bis zum letzten Tag, das nächste schließt lückenlos an.</p>
 			<div class="rows">
 				for _, y := range vm.Years {
 					@yearRow(y)
 				}
 			</div>
 		</div>
-		<div class="stack side-col">
-			<div class="card">
-				<div class="card-title-sm">Nächstes Jahr</div>
+		<aside class="span-4 stack">
+			<section class="card" aria-labelledby="next-title">
+				<div class="card-head"><h2 id="next-title">Nächstes Jahr</h2></div>
 				if vm.Next != nil {
-					<p class="card-sub" style="margin:4px 0 12px">
+					<p class="card-sub">
 						Schließt an das letzte Jahr an. Den Beginn kannst du danach noch verschieben, solange er vor uns liegt.
 					</p>
 					if vm.Gap != "" {
-						<p class="year-gap">{ vm.Gap }</p>
+						<p class="year-gap">
+							@icons.Icon("triangle-alert")
+							<span>{ vm.Gap }</span>
+						</p>
+					} else {
+						<div style="height:12px"></div>
 					}
 					<button
 						type="button"
@@ -73,26 +80,29 @@ templ Region(vm VM) {
 						hx-target="#jahre-region"
 						hx-swap="outerHTML"
 						hx-confirm={ "Stammtischjahr " + vm.Next.Label + " (" + vm.Next.Range + ") anlegen?" }
-					>{ vm.Next.Label } anlegen</button>
-					<p class="hint" style="margin-top:8px">{ vm.Next.Range }</p>
+					>
+						@icons.Icon("calendar-plus")
+						{ vm.Next.Label } anlegen
+					</button>
+					<p class="year-next-range">{ vm.Next.Range }</p>
 				} else {
-					<p class="card-sub" style="margin-top:4px">{ vm.NextBlocked }</p>
+					<p class="card-sub">{ vm.NextBlocked }</p>
 				}
-			</div>
-			<div class="card">
-				<div class="card-title-sm">Was die Grenze bewirkt</div>
+			</section>
+			<section class="card" aria-labelledby="facts-title">
+				<div class="card-head"><h2 id="facts-title">Was die Grenze bewirkt</h2></div>
 				<ul class="year-facts">
 					<li>Rangliste, Quoten und Wrapped beginnen bei null.</li>
 					<li>Fehltage-Serien enden, Strafen zählen neu.</li>
 					<li>Das alte Jahr wird zum Archiv und ist nur noch lesbar.</li>
 				</ul>
-				<p class="hint">
+				<p class="card-note">
 					Nur ein Beginn, der noch vor uns liegt, lässt sich verschieben – sonst
 					änderten sich abgeschlossene Auswertungen. Der Bot übernimmt Änderungen
 					nach spätestens 10 Minuten.
 				</p>
-			</div>
-		</div>
+			</section>
+		</aside>
 	</section>
 }
 
@@ -102,7 +112,7 @@ templ yearRow(y Year) {
 		<div class="year-body">
 			<div class="year-head">
 				<span class="year-range">{ y.Range }</span>
-				<span class={ "pill", "pill-caps", y.Class }>{ y.Status }</span>
+				<span class={ "pill", y.Class }>{ y.Status }</span>
 			</div>
 			<div class="year-meta">
 				{ strconv.Itoa(y.Thursdays) } Donnerstage
@@ -130,10 +140,13 @@ templ yearRow(y Year) {
 						<span class="field-label">Beginn</span>
 						<input class="input" type="date" name="start" value={ y.StartISO } min={ y.MinISO } max={ y.MaxISO } required/>
 					</label>
-					<button type="submit" class="btn btn-ghost">Verschieben</button>
+					<button type="submit" class="btn btn-ghost">
+						@icons.Icon("move")
+						Verschieben
+					</button>
 				</form>
 				if y.Prev != "" {
-					<p class="hint" style="margin-top:6px">{ y.Prev } endet automatisch am Tag davor.</p>
+					<p class="hint" style="margin-top:8px">{ y.Prev } endet automatisch am Tag davor.</p>
 				}
 			}
 		</div>

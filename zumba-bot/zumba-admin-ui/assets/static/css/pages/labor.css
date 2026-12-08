@@ -1,0 +1,183 @@
+/* Bereich: Labor: ML-Daten, ML-Test, ML-Doku. Nur Tokens aus styles.css verwenden. */
+
+/* Links die Arbeit (Werkzeugzeile + Liste), rechts Zähler und Hilfe. */
+.labor { align-items: start; }
+.labor-side { position: sticky; top: 84px; }
+
+/* ============================================================
+   Kopf der Quelle (#ml-head) und Zähler
+   ============================================================ */
+.ml-head .card-sub { margin-top: 4px; }
+.ml-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 0 0; }
+.ml-counts > div { padding: 0 12px; }
+.ml-counts > div:first-child { padding-left: 0; }
+.ml-counts > div + div { border-left: 1px solid var(--line-soft); }
+.ml-counts dt { font-size: 13px; color: var(--muted); }
+.ml-counts dd { margin: 2px 0 0; font-family: var(--font-head); font-weight: 600; font-size: 28px; line-height: 1.1; }
+.ml-counts dd.is-accent { color: var(--accent-ink); }
+.ml-counts dd.is-green { color: var(--green-ink); }
+.ml-counts dd.is-red { color: var(--red-ink); }
+.ml-counts dd.ml-count-sub { font-family: var(--font); font-weight: 400; font-size: 12.5px; color: var(--muted); }
+.ml-split { display: flex; height: 8px; margin-top: 16px; border-radius: 4px; overflow: hidden; background: var(--track); gap: 2px; }
+.ml-split i { display: block; min-width: 0; flex-basis: 0; }
+.ml-split i.lbl-true { background: var(--green); }
+.ml-split i.lbl-false { background: var(--red); }
+.ml-split i.lbl-invalid { background: var(--gray); }
+.ml-labels-head { margin-top: 10px; }
+
+/* Tastatur */
+.ml-keys { font-size: 14px; color: var(--muted); }
+.ml-keymap { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 10px 0 0; }
+.ml-keymap div { display: flex; align-items: center; gap: 8px; }
+.ml-keymap dt { flex: none; }
+.ml-keymap dd { margin: 0; font-size: 14px; }
+.labor kbd, .ml-pick kbd {
+  display: inline-block; min-width: 22px; padding: 1px 6px;
+  border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px;
+  background: var(--surface);
+  font-family: var(--mono); font-size: 12px; text-align: center; color: var(--text);
+}
+
+/* ============================================================
+   Werkzeugzeile
+   ============================================================ */
+.ml-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ml-toolbar > .seg > a { flex: 0 0 auto; }
+.ml-search { position: relative; flex: 1 1 200px; min-width: 180px; }
+.ml-search .ico {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  width: 16px; height: 16px; color: var(--faint); pointer-events: none;
+}
+.ml-search .input { padding-left: 36px; }
+
+.ml-listbar { display: flex; gap: 10px 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.ml-count-line { font-size: 14px; color: var(--muted); }
+.ml-hide {
+  display: inline-flex; gap: 8px; align-items: center;
+  font-size: 14px; font-weight: 600; color: var(--text);
+  cursor: pointer; user-select: none;
+}
+.ml-hide input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+/* ============================================================
+   Zeilen (ML-Daten und ML-Test)
+   ============================================================ */
+.ml-rows { display: flex; flex-direction: column; gap: 10px; }
+.ml-row {
+  padding: 14px 18px 12px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  transition: border-color .12s ease, opacity .12s ease;
+}
+.ml-row:focus { outline: none; }
+.ml-row:focus-visible, .ml-row.is-focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.ml-row.is-bad { border-color: var(--amber-line); }
+.ml-row.is-off { opacity: .62; }
+.ml-row.is-ok .ml-msg { color: var(--muted); }
+
+.ml-row-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.ml-time { font-variant-numeric: tabular-nums; }
+.ml-user { font-weight: 600; color: var(--text); }
+.ml-meta { color: var(--faint); }
+.ml-state { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
+.ml-msg { margin: 6px 0 10px; font-size: 16px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.ml-labels { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.lbl {
+  display: inline-flex; align-items: center;
+  padding: 1px 8px; border-radius: 5px;
+  font-size: 12.5px; font-weight: 600;
+  background: var(--neutral-bg); color: var(--muted);
+}
+.lbl-true { background: var(--green-tint); color: var(--green-ink); }
+.lbl-false { background: var(--red-tint); color: var(--red-ink); }
+.lbl-invalid { background: var(--neutral-bg); color: var(--muted); }
+.lbl-missing { background: transparent; color: var(--red-ink); border: 1px dashed var(--red-line); }
+.ml-conf { font-size: 12.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+.ml-verify {
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+.ml-verify .cap { margin-right: 4px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.ml-pick {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 13.5px; font-weight: 600; color: var(--text);
+  white-space: nowrap;
+}
+.ml-pick kbd { min-width: 20px; padding: 0 4px; font-size: 11.5px; color: var(--muted); }
+.ml-pick small { font-weight: 500; font-size: 12px; color: var(--muted); }
+.ml-pick:hover { border-color: var(--accent-soft); color: var(--accent-ink); }
+/* Gestrichelt: Vorschlag (frühere Runde, Gemini, Modell oder Prompt). */
+.ml-pick.is-prev { border-style: dashed; border-color: var(--accent-soft); color: var(--accent-ink); background: var(--tint-2); }
+.ml-pick.is-active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.ml-pick.is-active kbd, .ml-pick.is-active small { color: var(--text); }
+.ml-pick.htmx-request { opacity: .55; }
+.ml-pick-discard { margin-left: auto; }
+.ml-pick-discard:hover { border-color: var(--red-line); color: var(--red-ink); }
+.ml-pick-discard.is-active { background: var(--red); border-color: var(--red); color: var(--on-accent); }
+.ml-del { margin-left: 2px; }
+
+/* „Gelabelte ausblenden": gelabelte und verworfene Zeilen verschwinden,
+   auch die gerade eben gelabelte. */
+.ml-rows.hide-done > .ml-row.is-ok,
+.ml-rows.hide-done > .ml-row.is-off { display: none; }
+.ml-all-done { display: none; }
+.ml-rows.hide-done:not(:has(> .ml-row:not(.is-ok):not(.is-off))) + .ml-all-done { display: block; }
+
+/* ML-Test */
+.ml-input { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.ml-input .input { flex: 1; min-width: 220px; }
+.ml-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14.5px; color: var(--muted); }
+.ml-steps li::marker { color: var(--accent-ink); font-weight: 600; }
+
+/* ============================================================
+   ML-Doku (gerenderte README) – Lesespalte
+   ============================================================ */
+.docs { padding: 28px 32px 32px; line-height: 1.65; }
+.docs > * { max-width: 72ch; }
+.docs > pre, .docs > table { max-width: none; }
+.docs h1, .docs h2, .docs h3 { font-family: var(--font-head); font-weight: 600; line-height: 1.25; margin: 26px 0 10px; }
+.docs h1 { font-size: 28px; margin-top: 0; }
+.docs h2 { font-size: 22px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.docs h3 { font-size: 18px; }
+.docs p, .docs ul, .docs ol { margin-bottom: 12px; color: var(--text); }
+.docs ul, .docs ol { padding-left: 22px; }
+.docs li { margin: 4px 0; }
+.docs li::marker { color: var(--accent-ink); }
+.docs strong { font-weight: 600; }
+.docs a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+.docs code { font-size: .88em; padding: 1px 6px; border-radius: 5px; background: var(--neutral-bg); }
+.docs pre { margin-bottom: 14px; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--head-row); border: 1px solid var(--line-soft); overflow-x: auto; font-size: 13px; line-height: 1.6; }
+.docs pre code { padding: 0; background: none; }
+.docs table { width: 100%; margin-bottom: 16px; border-collapse: collapse; font-size: 14px; display: block; overflow-x: auto; }
+.docs th, .docs td { padding: 7px 10px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
+.docs th { font-weight: 600; color: var(--muted); border-bottom-color: var(--line); }
+.docs hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
+.docs blockquote { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--tint-2); color: var(--muted); }
+.doc-links { display: grid; gap: 10px; }
+
+/* ============================================================
+   Handy
+   ============================================================ */
+@media (max-width: 900px) {
+  .labor-side { position: static; }
+  .labor-side.is-first-m { order: -1; }
+  .ml-keys-card { display: none; }
+  .docs { padding: 18px 16px; }
+  .ml-counts dd { font-size: 24px; }
+}
+@media (max-width: 560px) {
+  .ml-head .card-sub { display: none; }
+  .ml-row { padding: 12px 14px; }
+  .ml-pick { padding: 0 10px 0 5px; }
+  .ml-pick-discard { margin-left: 0; }
+  .ml-toolbar > .seg { width: 100%; overflow-x: auto; }
+}

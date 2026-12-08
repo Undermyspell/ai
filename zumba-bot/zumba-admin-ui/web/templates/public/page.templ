@@ -3,6 +3,7 @@ package public
 import (
 	"strconv"
 
+	"github.com/michael/zumba-admin-ui/web/icons"
 	"github.com/michael/zumba-admin-ui/web/templates/partials"
 )
 
@@ -56,36 +57,36 @@ templ Page(vm VM) {
 templ Cards(vm VM) {
 	<section
 		id="public-status"
-		class="grid-side"
+		class="grid"
 		hx-get="/public/status"
 		hx-trigger={ pollTrigger(vm) }
 		hx-target="this"
 		hx-swap="outerHTML"
 		hx-disinherit="*"
 	>
-		<div class="stack">
-			<div class="card" style="padding:20px 22px">
-				<div class="card-head">
+		<div class="stack span-8">
+			<div class="card">
+				<div class="card-head pub-head">
 					<div>
-						<div class="card-title">Zugang von außen</div>
-						<div class="card-sub">Für den Moment, in dem der Wrapped-Link in die Gruppe geht. Schließt von selbst – spätestens nachts um drei.</div>
+						<h2>Weg nach draußen</h2>
+						<p class="card-sub">Für den Moment, in dem der Wrapped-Link in die Gruppe geht. Schließt von selbst – spätestens nachts um drei.</p>
 					</div>
 					if anyOpen(vm) {
-						<span class="pill is-green">● etwas ist öffentlich</span>
+						<span class="badge badge-green"><span class="dot is-green"></span>etwas ist öffentlich</span>
 					} else {
-						<span class="pill">○ alles zu</span>
+						<span class="badge badge-neutral"><span class="dot"></span>alles zu</span>
 					}
 				</div>
-				<div class={ "route", templ.KV("is-open", anyOpen(vm)) }>
-					@routeStep("🍓", "Raspberry Pi 5", "k3s · Heimnetz")
-					@routeStep("⇄", "tunnel-service", "Sidecar am ngrok-Agent")
-					@routeStep("☁", "ngrok", "öffentliche Adresse")
-					@routeStep("📱", "Handy / Gruppe", "WhatsApp-Link")
-				</div>
+				<ol class={ "pub-route", templ.KV("is-open", anyOpen(vm)) }>
+					@routeStep("server", "Raspberry Pi 5", "k3s · Heimnetz")
+					@routeStep("arrow-left-right", "tunnel-service", "Sidecar am ngrok-Agent")
+					@routeStep("cloud", "ngrok", "öffentliche Adresse")
+					@routeStep("smartphone", "Handy / Gruppe", "WhatsApp-Link")
+				</ol>
 			</div>
 			if vm.Err != "" {
-				<div class="public-offline">
-					<span aria-hidden="true">⚠️</span>
+				<div class="public-offline" role="status">
+					@icons.Icon("triangle-alert")
 					<div>
 						<strong>tunnel-service nicht erreichbar</strong>
 						<p>{ vm.Err }</p>
@@ -98,62 +99,75 @@ templ Cards(vm VM) {
 				}
 			</div>
 		</div>
-		<div class="stack side-col">
-			<div class="card" style="padding:20px">
-				<div class="card-title-sm" style="margin-bottom:10px">Sicherheit</div>
-				<div class="stack-sm">
-					if anyOpen(vm) {
-						@safety("is-red", "Bot-Test", "gesperrt, solange ein Tunnel offen ist")
-						@safety("is-red", "ML-Test", "gesperrt (403)")
-					} else {
-						@safety("is-green", "Bot-Test", "frei – nichts öffentlich")
-						@safety("is-green", "ML-Test", "frei")
-					}
-					@safety("is-green", "Login", "bremst Fehlversuche exponentiell, keine Sperre")
-					@safety("is-blue", "Auto-Schluss", "nach Laufzeit, spätestens 03:00 Uhr")
+		<div class="stack span-4">
+			<div class="card">
+				<div class="card-head">
+					<h2>Sicherheit</h2>
 				</div>
+				<ul class="pub-safety">
+					if anyOpen(vm) {
+						@safety("is-red", "lock", "Bot-Test", "gesperrt, solange ein Tunnel offen ist")
+						@safety("is-red", "lock", "ML-Test", "gesperrt (403)")
+					} else {
+						@safety("is-green", "lock-open", "Bot-Test", "frei – nichts öffentlich")
+						@safety("is-green", "lock-open", "ML-Test", "frei")
+					}
+					@safety("is-green", "shield-check", "Login", "bremst Fehlversuche exponentiell, keine Sperre")
+					@safety("is-blue", "timer", "Auto-Schluss", "nach Laufzeit, spätestens 03:00 Uhr")
+				</ul>
 				if anyOpen(vm) {
-					<form hx-post="/public/close-all" hx-target="#public-status" hx-swap="outerHTML" style="margin-top:12px">
-						<button type="submit" class="btn btn-danger-solid btn-block" style="padding:11px;font-weight:800">Alles schließen</button>
+					<form hx-post="/public/close-all" hx-target="#public-status" hx-swap="outerHTML" class="pub-safety-close">
+						<button type="submit" class="btn btn-danger-solid btn-block">
+							@icons.Icon("power")
+							Alles schließen
+						</button>
 					</form>
 				}
+			</div>
+			<div class="card">
+				<div class="card-head">
+					<h2>So geht’s</h2>
+				</div>
+				<ol class="pub-howto">
+					<li>Laufzeit wählen und „Öffentlich schalten“ – ngrok braucht ein paar Sekunden.</li>
+					<li>„Aufs Handy“ schickt dir die Adresse per WhatsApp – von dort in die Gruppe weiterleiten.</li>
+					<li>Fertig? Schließen, oder die Laufzeit erledigt es.</li>
+				</ol>
 			</div>
 		</div>
 	</section>
 }
 
 templ routeStep(icon, label, sub string) {
-	<div class="route-step">
-		<div class="route-node">
-			<span class="emo" aria-hidden="true">{ icon }</span>
-			<div style="min-width:0">
-				<div class="route-label">{ label }</div>
-				<div class="route-sub">{ sub }</div>
-			</div>
-		</div>
-		<span class="route-link" aria-hidden="true"></span>
-	</div>
+	<li class="pub-route-step">
+		<span class="pub-route-ico" aria-hidden="true">
+			@icons.Icon(icon)
+		</span>
+		<span class="pub-route-text">
+			<span class="pub-route-label">{ label }</span>
+			<span class="pub-route-sub">{ sub }</span>
+		</span>
+	</li>
 }
 
-templ safety(class, label, text string) {
-	<div class="safety-row">
-		<span class={ "dot", class }></span>
-		<span>
-			<span class="safety-label">{ label }</span>
-			<span class="safety-text">{ text }</span>
+templ safety(class, icon, label, text string) {
+	<li class={ "pub-safety-row", class }>
+		<span class="pub-safety-ico" aria-hidden="true">
+			@icons.Icon(icon)
 		</span>
-	</div>
+		<span>
+			<span class="pub-safety-label">{ label }</span>
+			<span class="pub-safety-text">{ text }</span>
+		</span>
+	</li>
 }
 
 templ target(t TargetVM, opts []TTLOption) {
 	<div class={ "card", "target", stateClass(t) }>
-		if t.Active {
-			<span class="target-glow" aria-hidden="true"></span>
-		}
 		<div class="target-head">
 			<span class="status-ring" aria-hidden="true"><i></i></span>
-			<div style="min-width:0">
-				<div class="target-name">{ t.Label }</div>
+			<div class="target-title">
+				<h2 class="target-name">{ t.Label }</h2>
 				<div class="target-state">{ t.StateText }</div>
 			</div>
 			if t.Path != "" {
@@ -164,15 +178,21 @@ templ target(t TargetVM, opts []TTLOption) {
 			<p class="target-err">{ t.Error }</p>
 		}
 		if t.Active {
-			<div style="position:relative">
-				<div class="tile-label" style="margin-bottom:4px">Öffentliche Adresse</div>
+			<div>
+				<div class="field-label">Öffentliche Adresse</div>
 				if t.URL != "" {
 					<a class="target-url" href={ templ.SafeURL(t.URL) } target="_blank" rel="noopener noreferrer">{ t.URL }</a>
 					<div class="target-btns">
-						<button type="button" class="btn btn-primary btn-sm" data-copy={ t.URL } title="Adresse kopieren">Kopieren</button>
+						<button type="button" class="btn btn-primary btn-sm" data-copy={ t.URL } title="Adresse kopieren">
+							@icons.Icon("copy")
+							<span data-copy-label>Kopieren</span>
+						</button>
 						<form hx-post="/public/notify" hx-target="#public-status" hx-swap="outerHTML">
 							<input type="hidden" name="target" value={ t.Name }/>
-							<button type="submit" class="btn btn-ghost btn-sm" title="Adresse per WhatsApp an die eigene Nummer schicken">📱 Aufs Handy</button>
+							<button type="submit" class="btn btn-ghost btn-sm" title="Adresse per WhatsApp an die eigene Nummer schicken">
+								@icons.Icon("smartphone")
+								Aufs Handy
+							</button>
 						</form>
 					</div>
 				}
@@ -187,15 +207,21 @@ templ target(t TargetVM, opts []TTLOption) {
 			}
 			<form hx-post="/public/close" hx-target="#public-status" hx-swap="outerHTML">
 				<input type="hidden" name="target" value={ t.Name }/>
-				<button type="submit" class="btn btn-danger">Schließen</button>
+				<button type="submit" class="btn btn-danger">
+					@icons.Icon("lock")
+					Schließen
+				</button>
 			</form>
 		} else if t.Busy {
-			<div class="target-busy">ngrok { busyText(t) } – dauert ein paar Sekunden…</div>
+			<div class="target-busy">
+				@icons.IconC("refresh-cw", "spin")
+				ngrok { busyText(t) } – dauert ein paar Sekunden …
+			</div>
 		} else {
 			<form class="open-form" hx-post="/public/open" hx-target="#public-status" hx-swap="outerHTML">
 				<input type="hidden" name="target" value={ t.Name }/>
-				<div>
-					<div class="tile-label" style="margin-bottom:6px">Laufzeit</div>
+				<div class="field">
+					<span class="field-label">Laufzeit</span>
 					<div class="seg" role="radiogroup" aria-label="Laufzeit" id={ "ttl-" + t.Name } hx-preserve="true">
 						for _, o := range opts {
 							<label>
@@ -205,7 +231,10 @@ templ target(t TargetVM, opts []TTLOption) {
 						}
 					</div>
 				</div>
-				<button type="submit" class="btn btn-primary btn-lg">Öffentlich schalten</button>
+				<button type="submit" class="btn btn-primary btn-block">
+					@icons.Icon("globe")
+					Öffentlich schalten
+				</button>
 			</form>
 		}
 	</div>

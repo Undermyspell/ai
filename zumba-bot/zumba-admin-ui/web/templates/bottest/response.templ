@@ -1,6 +1,10 @@
 package bottest
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/michael/zumba-admin-ui/web/icons"
+)
 
 // Step ist ein Punkt im Verarbeitungspfad. State: wait | done | skipped | error.
 type Step struct {
@@ -72,7 +76,10 @@ templ Response(vm ResponseVM) {
 			</div>
 		} else {
 			<div class="bubble-out">
-				<div class="bubble-out-head">🤖 Zumba-Bot</div>
+				<div class="bubble-out-head">
+					@icons.Icon("bot")
+					Zumba-Bot
+				</div>
 				<pre>{ vm.Message }</pre>
 				<div class="bubble-out-foot">{ vm.Time } ✓✓</div>
 			</div>
@@ -115,26 +122,55 @@ templ Response(vm ResponseVM) {
 			}
 		}
 	} else if vm.Path == "classify" {
-		<div class={ "sys-chip", clsClass(vm.Classification) }>
-			{ "Klassifikation: " + classificationLabel(vm.Classification) + " → " + actionLabel(vm.Action) + " · keine Antwort in die Gruppe" }
+		<div class="result">
+			<div class="result-head">
+				@icons.Icon("bot")
+				Bot · Ergebnis
+				<span>{ vm.Time }</span>
+			</div>
+			<div class="result-body">
+				<div class="res-row">
+					<span class="res-label">Klassifikation</span>
+					<span class="res-line">
+						<span class={ "pill", clsClass(vm.Classification) }>
+							@icons.Icon(clsIcon(vm.Classification))
+							{ classificationLabel(vm.Classification) }
+						</span>
+						<span class="muted">keine Antwort in die Gruppe</span>
+					</span>
+				</div>
+				<div class="res-row">
+					<span class="res-label">DB-Wirkung</span>
+					<span class="res-effect">
+						{ actionLabel(vm.Action) }
+						<small>User { orDash(vm.UserID) } · Datum { orDash(vm.Date) }</small>
+					</span>
+				</div>
+				<span class="sr-only">{ "Klassifikation: " + classificationLabel(vm.Classification) + " → " + actionLabel(vm.Action) }</span>
+			</div>
 		</div>
 		if vm.Message != "" {
 			<div class="bubble-out">
-				<div class="bubble-out-head">🤖 Zumba-Bot</div>
+				<div class="bubble-out-head">
+					@icons.Icon("bot")
+					Zumba-Bot
+				</div>
 				<pre>{ vm.Message }</pre>
 				<div class="bubble-out-foot">{ vm.Time } ✓✓</div>
 			</div>
 		}
-		<div class="bot-meta">User { orDash(vm.UserID) } · Datum { orDash(vm.Date) }</div>
 	} else {
-		<div class="sys-chip">Ignoriert – die Guards haben die Nachricht aussortiert.</div>
+		<div class="sys-chip">
+			@icons.Icon("ban")
+			Ignoriert – die Guards haben die Nachricht aussortiert.
+		</div>
 	}
 	<div id="bot-path-result" hx-swap-oob="innerHTML">
-		<div class="timeline">
+		<ol class="timeline">
 			for _, st := range vm.Steps {
 				@step(st)
 			}
-		</div>
+		</ol>
 		if vm.Meta != "" {
 			<div class="tl-meta">{ vm.Meta }</div>
 		}
@@ -144,8 +180,11 @@ templ Response(vm ResponseVM) {
 // Adopted ersetzt den Übernehmen-Knopf, sobald der Text gespeichert ist.
 templ Adopted(termin string) {
 	<div id="wirt-adopt" class="adopt is-done">
-		<span>✓ Übernommen – geht { AdoptWann(termin) } um 16:00 raus.</span>
-		<a class="card-link" href="/tisch-erinnerung">Ansehen →</a>
+		<span>
+			@icons.Icon("circle-check")
+			Übernommen – geht { AdoptWann(termin) } um 16:00 raus.
+		</span>
+		<a class="link" href="/tisch-erinnerung">Ansehen →</a>
 	</div>
 }
 
@@ -158,11 +197,14 @@ func AdoptWann(termin string) string {
 }
 
 templ ErrorPanel(msg string) {
-	<div class="bot-error"><strong>Fehler:</strong> { msg }</div>
+	<div class="bot-error">
+		@icons.Icon("triangle-alert")
+		<span><strong>Fehler:</strong> { msg }</span>
+	</div>
 	<div id="bot-path-result" hx-swap-oob="innerHTML">
-		<div class="timeline">
+		<ol class="timeline">
 			@step(Step{Label: "Bot-Aufruf", Detail: "fehlgeschlagen", State: "error"})
-		</div>
+		</ol>
 	</div>
 }
 
@@ -174,6 +216,17 @@ func classificationLabel(c string) string {
 		return "Absage"
 	default:
 		return "invalid"
+	}
+}
+
+func clsIcon(c string) string {
+	switch c {
+	case "true":
+		return "user-check"
+	case "false":
+		return "user-x"
+	default:
+		return "circle-help"
 	}
 }
 

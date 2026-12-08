@@ -1,6 +1,10 @@
 package bilddesigns
 
-import "strconv"
+import (
+	"strconv"
+
+	"github.com/michael/zumba-admin-ui/web/icons"
+)
 
 // VM ist die fertige Anzeige der Seite „Bild-Designs".
 type VM struct {
@@ -67,47 +71,54 @@ templ Page(vm VM) {
 // Region ist das HTMX-Swap-Ziel: nach jedem Speichern kommt die ganze Seite
 // neu, damit Vorschau und Auswahl den gespeicherten Stand zeigen.
 templ Region(vm VM) {
-	<section id="cards-region" class="grid-side">
-		<div class="stack">
-			<div class="card">
+	<section id="cards-region" class="grid">
+		<div class="stack span-8">
+			<div class="card bd-next">
 				<div class="card-head">
 					<div>
-						<div class="card-title">Nächster Wochenreport</div>
-						<div class="card-sub">{ vm.Termin }</div>
+						<h2>Nächster Wochenreport</h2>
+						<p class="card-sub">{ vm.Termin }</p>
 					</div>
 					if vm.Fest {
-						<span class="pill pill-caps is-amber">fest gewählt</span>
+						<span class="badge badge-amber">fest gewählt</span>
 					} else {
-						<span class="pill pill-caps is-blue">Rotation</span>
+						<span class="badge badge-outline">
+							@icons.Icon("refresh-cw")
+							Rotation
+						</span>
 					}
 				</div>
 				<div class="next-card">
-					<span class="next-card-cap">Am { vm.TerminKurz } kommt</span>
-					<span class="next-card-name" data-kommt={ vm.Kommt }>{ vm.KommtLabel }</span>
+					<span class="next-card-ico" aria-hidden="true">
+						@icons.Icon("image")
+					</span>
+					<span class="next-card-text">
+						<span class="next-card-cap">Am { vm.TerminKurz } kommt</span>
+						<span class="next-card-name" data-kommt={ vm.Kommt }>{ vm.KommtLabel }</span>
+					</span>
 				</div>
 				if vm.JahrStatt {
 					<p class="hint">
 						Letzter Donnerstag des Stammtischjahres { vm.Jahr.Label }: statt des Wochenreports kommt der Jahresbericht (Karte unten). Die Warteschlange rückt dabei nicht weiter, ihr oberstes Design kommt eine Woche später.
 					</p>
 				} else {
-				<form class="next-form" hx-post="/bild-designs/naechster" hx-target="#cards-region" hx-swap="outerHTML">
-					<label class="field" style="flex:1">
-						<span class="field-label">Design für diesen Donnerstag</span>
-						<select class="select" name="style">
-							<option value="" selected?={ vm.FestID == "" }>Rotation ({ vm.RotationKommt })</option>
-							for _, d := range vm.Alle {
-								<option value={ d.ID } selected?={ vm.FestID == d.ID }>{ d.Label }</option>
-							}
-						</select>
-					</label>
-					<button type="submit" class="btn btn-primary">Übernehmen</button>
-				</form>
-				<p class="hint" style="margin-top:10px">
-					Gilt nur für den { vm.TerminKurz } – die Warteschlange rückt dann eine Woche nach hinten. „Wochenreport testen" im Bot-Test zeigt dieselbe Karte.
-				</p>
+					<form class="next-form" hx-post="/bild-designs/naechster" hx-target="#cards-region" hx-swap="outerHTML">
+						<label class="field">
+							<span class="field-label">Design nur für diesen Donnerstag</span>
+							<select class="select" name="style">
+								<option value="" selected?={ vm.FestID == "" }>Rotation ({ vm.RotationKommt })</option>
+								for _, d := range vm.Alle {
+									<option value={ d.ID } selected?={ vm.FestID == d.ID }>{ d.Label }</option>
+								}
+							</select>
+						</label>
+						<button type="submit" class="btn btn-primary">Übernehmen</button>
+					</form>
+					<p class="hint bd-gap">
+						Gilt nur für den { vm.TerminKurz } – die Warteschlange rückt dann eine Woche nach hinten. „Wochenreport testen“ im Bot-Test zeigt dieselbe Karte.
+					</p>
 				}
 			</div>
-			@jahresbericht(vm.Jahr)
 			<form
 				class="card"
 				hx-post="/bild-designs/rotation"
@@ -116,27 +127,30 @@ templ Region(vm VM) {
 				hx-swap="outerHTML"
 			>
 				<div class="card-head">
-					<div>
-						<div class="card-title">Warteschlange</div>
-						<div class="card-sub">Oben kommt am nächsten Donnerstag, dann der Reihe nach. Nach jedem Wochenreport wandert das gesendete Design ans Ende. Per ⠿ verschieben, per Häkchen raus- oder reinnehmen – speichert sofort.</div>
-					</div>
+					<h2>Warteschlange</h2>
 					if vm.Since != "" {
-						<span class="card-sub">zuletzt geändert { vm.Since }</span>
+						<span class="card-meta">zuletzt geändert { vm.Since }</span>
 					}
 				</div>
+				<p class="card-sub">
+					Oben kommt am nächsten Donnerstag, dann der Reihe nach; nach jedem Wochenreport wandert das gesendete Design ans Ende. Am Griff ziehen oder mit ↑/↓ verschieben, per Häkchen raus- oder reinnehmen – speichert sofort.
+				</p>
 				<ol class="queue" data-sortable>
 					for _, d := range vm.Schlange {
 						@queueItem(d, true)
 					}
 				</ol>
 				if vm.RotationLeer {
-					<p class="hint" style="margin-top:10px">Keine Designs in der Warteschlange – es kommt immer das Live-Design (Wrapped).</p>
+					<p class="hint bd-gap">Keine Designs in der Warteschlange – es kommt immer das Live-Design (Wrapped).</p>
 				}
 				for _, id := range vm.Unbekannt {
-					<p class="hint" style="margin-top:10px">„{ id }" steht in der Warteschlange, gibt es aber nicht (mehr) – der Bot überspringt es. Die nächste Änderung räumt es weg.</p>
+					<p class="hint bd-gap">„{ id }“ steht in der Warteschlange, gibt es aber nicht (mehr) – der Bot überspringt es. Die nächste Änderung räumt es weg.</p>
 				}
 				if len(vm.Frei) > 0 {
-					<div class="cap" style="margin:18px 2px 8px">Nicht im Umlauf · anhaken = hinten anstellen</div>
+					<div class="queue-group">
+						<span>Nicht im Umlauf</span>
+						<small>anhaken = hinten anstellen</small>
+					</div>
 					<ul class="queue queue-off">
 						for _, d := range vm.Frei {
 							@queueItem(d, false)
@@ -144,40 +158,45 @@ templ Region(vm VM) {
 					</ul>
 				}
 			</form>
+			@jahresbericht(vm.Jahr)
 		</div>
-		<div class="stack side-col">
-			<div class="card" style="padding:20px">
-				<div class="card-title-sm">Die nächsten Donnerstage</div>
-				<div class="card-sub" style="margin-bottom:12px">Wochenreport um 21:00</div>
-				if vm.Zuletzt != "" {
-					<div class="week-row is-last">
-						<span class="week-date">zuletzt</span>
-						<span class="week-name">{ vm.Zuletzt }</span>
-					</div>
-				}
-				<div class="stack-sm">
+		<div class="stack span-4">
+			<div class="card">
+				<div class="card-head">
+					<h2>Die nächsten Donnerstage</h2>
+					<span class="card-meta">je 21:00</span>
+				</div>
+				<ol class="weeks">
+					if vm.Zuletzt != "" {
+						<li class="week-row is-last">
+							<span class="week-date">zuletzt</span>
+							<span class="week-name">{ vm.Zuletzt }</span>
+						</li>
+					}
 					for i, w := range vm.Wochen {
-						<div class={ "week-row", templ.KV("is-next", i == 0), templ.KV("is-jahr", w.Jahr) }>
+						<li class={ "week-row", templ.KV("is-next", i == 0), templ.KV("is-jahr", w.Jahr) }>
 							<span class="week-date">{ w.Datum }</span>
 							<span class="week-name">{ w.Label }</span>
 							if w.Fest {
-								<span class="pill pill-caps is-amber">fest</span>
+								<span class="badge badge-amber">fest</span>
 							}
 							if w.Jahr {
-								<span class="pill pill-caps is-green">Jahr</span>
+								<span class="badge badge-green">Jahr</span>
 							}
-						</div>
+						</li>
 					}
-				</div>
+				</ol>
 			</div>
-			<div class="card" style="padding:20px">
-				<div class="card-title-sm">Woher kommt das?</div>
-				<p class="card-sub" style="margin-top:6px">
+			<div class="card">
+				<div class="card-head">
+					<h2>Woher kommt das?</h2>
+				</div>
+				<p class="card-sub">
 					Der Bot liest diese Einstellungen vor jeder Karte – Änderungen greifen sofort, ohne Deployment.
 					<code>CARD_STYLES</code> im Deployment ist nur der Startwert beim ersten Hochfahren.
 				</p>
 				if vm.OhneDB {
-					<p class="hint" style="margin-top:8px">Noch keine Rotation gespeichert: bis dahin nimmt der Bot <code>CARD_STYLES</code> – die Vorschau links kennt sie nicht und zeigt nur Wrapped.</p>
+					<p class="hint bd-gap">Noch keine Rotation gespeichert: bis dahin nimmt der Bot <code>CARD_STYLES</code> – die Vorschau links kennt sie nicht und zeigt nur Wrapped.</p>
 				}
 			</div>
 		</div>
@@ -191,26 +210,31 @@ templ jahresbericht(j JahrVM) {
 	<form class="card" id="jahresbericht" hx-post="/bild-designs/jahresbericht" hx-target="#cards-region" hx-swap="outerHTML">
 		<div class="card-head">
 			<div>
-				<div class="card-title">🎆 Jahresbericht</div>
+				<h2>Jahresbericht</h2>
 				if j.Termin != "" {
-					<div class="card-sub">{ j.Termin } · letzter Donnerstag des Stammtischjahres { j.Label }</div>
+					<p class="card-sub">{ j.Termin } · letzter Donnerstag des Stammtischjahres { j.Label }</p>
 				} else {
-					<div class="card-sub">Kein kommendes Stammtischjahr gepflegt – siehe <a href="/stammtischjahre">Stammtischjahre</a>.</div>
+					<p class="card-sub">Kein kommendes Stammtischjahr gepflegt – siehe <a class="link" href="/stammtischjahre">Stammtischjahre</a>.</p>
 				}
 			</div>
-			<span class="pill pill-caps is-green">1× im Jahr</span>
+			<span class="badge badge-green">1× im Jahr</span>
 		</div>
 		<div class="next-card">
-			if j.TerminKurz != "" {
-				<span class="next-card-cap">Am { j.TerminKurz } statt des Wochenreports</span>
-			} else {
-				<span class="next-card-cap">Am letzten Donnerstag statt des Wochenreports</span>
-			}
-			<span class="next-card-name" data-jahr={ j.Style }>
-				{ j.StyleLabel }
-				if j.Format == "text" {
-					<span class="next-card-format">· als Text</span>
+			<span class="next-card-ico" aria-hidden="true">
+				@icons.Icon("trophy")
+			</span>
+			<span class="next-card-text">
+				if j.TerminKurz != "" {
+					<span class="next-card-cap">Am { j.TerminKurz } statt des Wochenreports</span>
+				} else {
+					<span class="next-card-cap">Am letzten Donnerstag statt des Wochenreports</span>
 				}
+				<span class="next-card-name" data-jahr={ j.Style }>
+					{ j.StyleLabel }
+					if j.Format == "text" {
+						<span class="next-card-format">· als Text</span>
+					}
+				</span>
 			</span>
 		</div>
 		<div class="jahr-designs" role="radiogroup" aria-label="Design des Jahresberichts">
@@ -222,23 +246,35 @@ templ jahresbericht(j JahrVM) {
 				</label>
 			}
 		</div>
-		<div class="next-form" style="margin-top:14px">
-			<div class="field" style="flex:1">
+		<div class="next-form bd-gap">
+			<div class="field">
 				<span class="field-label">Format</span>
 				<div class="seg" role="radiogroup" aria-label="Format des Jahresberichts">
-					<label><input type="radio" name="format" value="image" checked?={ j.Format != "text" }/><span class="seg-face">🖼️ Bild</span></label>
-					<label><input type="radio" name="format" value="text" checked?={ j.Format == "text" }/><span class="seg-face">💬 Text</span></label>
+					<label>
+						<input type="radio" name="format" value="image" checked?={ j.Format != "text" }/>
+						<span class="seg-face">
+							@icons.Icon("image")
+							Bild
+						</span>
+					</label>
+					<label>
+						<input type="radio" name="format" value="text" checked?={ j.Format == "text" }/>
+						<span class="seg-face">
+							@icons.Icon("message-square")
+							Text
+						</span>
+					</label>
 				</div>
 			</div>
 			<button type="submit" class="btn btn-primary">Übernehmen</button>
 		</div>
-		<p class="hint" style="margin-top:10px">
+		<p class="hint bd-gap">
 			Mit Abschlusstabelle, Nachzahlung (2 € je Absage über den Anwesenheiten, also (gefehlt − da) × 2 €) und Strafen.
 			if !j.Gewaehlt {
 				Noch nichts gewählt – es kommt Feuerwerk als Bild.
 			}
 			Ohne Renderer oder bei einem Render-Fehler geht er als Text raus.
-			<a href="/bot-test?szenario=jahresbericht">Im Bot-Test ansehen</a>
+			<a class="link" href="/bot-test?szenario=jahresbericht">Im Bot-Test ansehen</a>
 		</p>
 	</form>
 }
@@ -248,12 +284,16 @@ templ jahresbericht(j JahrVM) {
 templ queueItem(d Design, aktiv bool) {
 	<li class={ "queue-item", templ.KV("is-on", aktiv) } data-id={ d.ID }>
 		if aktiv {
-			<button type="button" class="queue-handle" aria-label={ d.Label + " verschieben (Pfeiltasten)" } title="Ziehen oder mit ↑/↓ verschieben">⠿</button>
+			<button type="button" class="queue-handle" aria-label={ d.Label + " verschieben (Pfeiltasten)" } title="Ziehen oder mit ↑/↓ verschieben">
+				@icons.Icon("grip-vertical")
+			</button>
 			<span class="queue-pos">{ strconv.Itoa(d.Platz) }</span>
 		}
 		<label class="queue-label">
 			<input type="checkbox" name="style" value={ d.ID } checked?={ aktiv }/>
-			<span class="design-check" aria-hidden="true"></span>
+			<span class="design-check" aria-hidden="true">
+				@icons.Icon("check")
+			</span>
 			<span class="design-text">
 				<span class="design-name">{ d.Label }</span>
 				<span class="design-id">{ d.ID }</span>

@@ -36,8 +36,8 @@ const (
 type nodeDef struct {
 	id    string
 	cx, y float64 // Karten-Mittelpunkt-x, Oberkante-y
-	icon  string
-	title string // Default-Titel (falls Knoten nicht erreicht wurde)
+	icon  string  // Lucide-Name (web/icons)
+	title string  // Default-Titel (falls Knoten nicht erreicht wurde)
 }
 
 type edgeDef struct {
@@ -50,18 +50,18 @@ type edgeDef struct {
 
 // Feste Topologie (top-down; alle Kanten verlaufen abwärts).
 var nodes = []nodeDef{
-	{store.NodeReceived, colMid, 20, "📨", "Webhook empfangen"},
-	{store.NodeCheckStatistik, colMid, 140, "❓", `"statistik"?`},
-	{store.NodeBuildStats, colLeft, 290, "📊", "Statistik berechnen"},
-	{store.NodeGuardType, colMid, 290, "🛡️", "messageType?"},
-	{store.NodeSendStats, colLeft, 430, "📤", "An Gruppe senden"},
-	{store.NodeGuardGroup, colMid, 430, "🛡️", "Zumba-Gruppe?"},
-	{store.NodeIgnored, colRight, 430, "🚫", "Ignoriert"},
-	{store.NodeGuardThursday, colMid, 560, "🛡️", "Donnerstag?"},
-	{store.NodeClassify, colMid, 690, "🤖", "Classifier"},
-	{store.NodeMarkAbsent, colLeft, 820, "📝", "Absage: DB-Insert"},
-	{store.NodeMarkPresent, colMid, 820, "✅", "Zusage: DB-Delete"},
-	{store.NodeNoAction, colRight, 820, "➖", "keine Aktion"},
+	{store.NodeReceived, colMid, 20, "inbox", "Webhook empfangen"},
+	{store.NodeCheckStatistik, colMid, 140, "circle-help", `"statistik"?`},
+	{store.NodeBuildStats, colLeft, 290, "chart-column", "Statistik berechnen"},
+	{store.NodeGuardType, colMid, 290, "shield-check", "messageType?"},
+	{store.NodeSendStats, colLeft, 430, "send", "An Gruppe senden"},
+	{store.NodeGuardGroup, colMid, 430, "shield-check", "Zumba-Gruppe?"},
+	{store.NodeIgnored, colRight, 430, "ban", "Ignoriert"},
+	{store.NodeGuardThursday, colMid, 560, "shield-check", "Donnerstag?"},
+	{store.NodeClassify, colMid, 690, "brain", "Classifier"},
+	{store.NodeMarkAbsent, colLeft, 820, "user-x", "Absage: DB-Insert"},
+	{store.NodeMarkPresent, colMid, 820, "user-check", "Zusage: DB-Delete"},
+	{store.NodeNoAction, colRight, 820, "minus", "keine Aktion"},
 }
 
 func anchor(cx, yTop float64) (botX, botY, topX, topY float64) {

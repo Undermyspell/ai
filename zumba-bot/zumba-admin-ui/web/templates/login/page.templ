@@ -1,6 +1,9 @@
 package login
 
-import "github.com/michael/zumba-admin-ui/web/templates/partials"
+import (
+	"github.com/michael/zumba-admin-ui/web/icons"
+	"github.com/michael/zumba-admin-ui/web/templates/partials"
+)
 
 // VM ist das Modell der Anmeldeseite. Sie steht bewusst außerhalb des
 // App-Layouts: ohne Anmeldung gibt es weder Navigation noch Jahresumschalter.
@@ -16,52 +19,67 @@ templ Page(vm VM) {
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-			<meta name="color-scheme" content="dark light"/>
+			<meta name="color-scheme" content="light dark"/>
 			<meta name="robots" content="noindex, nofollow"/>
 			<title>Anmelden · Zumba Admin</title>
+			<link rel="icon" type="image/png" href="/static/img/logo.png"/>
 			@partials.Fonts()
 			<link rel="stylesheet" href="/static/css/styles.css"/>
 			<script src="/static/js/theme.js"></script>
 		</head>
 		<body class="login-body">
-			<div class="login-theme">
-				@partials.ThemeToggle()
+			<div class="login">
+				<section class="login-art" aria-label="Stammtisch Zumba">
+					<img class="login-crest" src="/static/img/logo.png" alt="Wappen: Stammtisch Zumba, gegründet 2015" width="220" height="220"/>
+					<p class="login-name">Stammtisch Zumba</p>
+					<p class="login-meta">Verwaltung · seit 2015</p>
+					<p class="login-quote">„Donnerstag ist Pflicht. Abmelden ist Kunst.“</p>
+				</section>
+				<main class="login-side">
+					<div class="login-theme">
+						@partials.ThemeToggle()
+					</div>
+					<div class="login-form-wrap">
+						<h1>Anmelden</h1>
+						<p class="login-sub">Servus! Willkommen zurück – mit dem Admin-Zugang geht’s zu Donnerstagen, Kasse und Bot.</p>
+						if vm.Error != "" {
+							<p class="login-error" role="alert">
+								@icons.Icon("circle-x")
+								{ vm.Error }
+							</p>
+						}
+						<form class="login-form" method="post" action="/login" autocomplete="on">
+							<input type="hidden" name="next" value={ vm.Next }/>
+							<label class="field">
+								<span class="field-label">Benutzername</span>
+								<input
+									class="input"
+									type="text"
+									name="username"
+									value={ vm.User }
+									autocomplete="username"
+									autocapitalize="none"
+									spellcheck="false"
+									required
+									autofocus
+								/>
+							</label>
+							<label class="field">
+								<span class="field-label">Passwort</span>
+								<input class="input" type="password" name="password" autocomplete="current-password" required/>
+							</label>
+							<button class="btn btn-primary btn-lg btn-block" type="submit">
+								Anmelden
+								@icons.Icon("arrow-right")
+							</button>
+						</form>
+						<p class="login-foot">
+							@icons.Icon("shield-check")
+							Nur für den Organisator. Fehlversuche werden gebremst.
+						</p>
+					</div>
+				</main>
 			</div>
-			<main class="login-card">
-				<div class="login-logo" aria-hidden="true">Z</div>
-				<p class="login-eyebrow">Zumba · Admin</p>
-				<h1 class="login-title">Willkommen zurück</h1>
-				<p class="login-sub">Anmelden, um Donnerstage, Strafen und Bot-Tests zu verwalten.</p>
-				if vm.Error != "" {
-					<p class="login-error" role="alert">
-						<span aria-hidden="true">✕</span>
-						{ vm.Error }
-					</p>
-				}
-				<form class="login-form" method="post" action="/login" autocomplete="on">
-					<input type="hidden" name="next" value={ vm.Next }/>
-					<label class="field">
-						<span class="field-label">Benutzername</span>
-						<input
-							class="input"
-							type="text"
-							name="username"
-							value={ vm.User }
-							autocomplete="username"
-							autocapitalize="none"
-							spellcheck="false"
-							required
-							autofocus
-						/>
-					</label>
-					<label class="field">
-						<span class="field-label">Passwort</span>
-						<input class="input" type="password" name="password" autocomplete="current-password" required/>
-					</label>
-					<button class="btn btn-primary" type="submit">Anmelden</button>
-				</form>
-				<p class="login-foot">Donnerstag ist Pflicht. Abmelden ist Kunst.</p>
-			</main>
 		</body>
 	</html>
 }

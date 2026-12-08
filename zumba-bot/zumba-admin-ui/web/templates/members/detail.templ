@@ -1,8 +1,10 @@
 package members
 
 import (
+	"fmt"
 	"strconv"
 
+	"github.com/michael/zumba-admin-ui/web/icons"
 	"github.com/michael/zumba-admin-ui/web/templates/partials"
 )
 
@@ -13,13 +15,29 @@ type DetailVM struct {
 	Rank   int // 0 = nicht in der Rangliste
 	U      int
 	Pct    int
+	AvgPct int // Ø der Runde
 	Attend int
 	Away   int
 	Streak int
+	// StreakSince: erster Donnerstag der laufenden Serie ("Do., 29.10.").
+	StreakSince string
+	Joined      string // Einstieg mitten im Jahr ("" = von Anfang an)
+	Season      string
 	// Strip: ein Feld je Donnerstag, links = älter (inkl. Sperrtage).
 	Strip []Dot
 	// Entries: gültige Donnerstage, neueste zuerst.
 	Entries []Entry
+	// Next: der kommende Donnerstag (Absage im Voraus), nil = keiner.
+	Next      *Entry
+	Months    []Month
+	BestMonth string
+	// Excuses: die jüngsten Abmeldungen mit Nachricht.
+	Excuses     []Entry
+	ExcuseCount int
+	Fines       []Fine
+	OpenSum     int
+	Running     bool // eine Fehltage-Strafe wächst noch
+	NextBetrag  int  // so viel wird es bei der nächsten Absage
 	// ReadOnly: abgeschlossenes Stammtischjahr (Archivansicht).
 	ReadOnly bool
 	Query    string
@@ -30,121 +48,397 @@ type Dot struct {
 	Absent   bool
 	Excluded bool
 	Title    string
+	Month    string // Beschriftung am ersten Donnerstag eines Monats
 }
 
 type Entry struct {
 	ISO     string
-	Label   string // "Do., 2. Oktober 2026"
+	Short   string // "Do., 03.12."
+	KW      int
 	Absent  bool
 	Message string
+	InDays  int // nur für den kommenden Donnerstag
 }
 
+type Month struct {
+	Label    string
+	Days     int
+	Present  int
+	Pct      int
+	RoundPct int // Ø-Quote der Runde in dem Monat
+}
+
+type Fine struct {
+	Art        string // „Fehltage" | „No-Show"
+	Detail     string
+	Betrag     int
+	Open       bool
+	Running    bool
+	NextBetrag int
+	Paid       string // beglichen am ("" = offen)
+}
+
+// entriesShown: so viele Donnerstage stehen offen da, der Rest klappt auf.
+const entriesShown = 12
+
 templ Detail(vm DetailVM) {
-	<a class="back-link" href={ templ.URL("/members" + vm.Query) }>← Alle Mitglieder</a>
-	<section class="grid-4">
-		<div class="tile who-tile">
-			<span class="who-emo" aria-hidden="true">{ vm.Emoji }</span>
-			<div>
-				<div class="who-name">{ vm.Name }</div>
-				<div class="tile-label">
+	<section class="card card-flush profile">
+		<div class="profile-top">
+			<span class="avatar profile-avatar" aria-hidden="true">{ vm.Emoji }</span>
+			<div class="profile-id">
+				<p class="profile-rank">
 					if vm.Rank > 0 {
 						Platz { strconv.Itoa(vm.Rank) } von { strconv.Itoa(vm.U) }
 					} else {
 						noch nicht in der Rangliste
 					}
+					if vm.Joined != "" {
+						{ " · dabei seit " + vm.Joined }
+					}
+				</p>
+				<div class="profile-badges">
+					if vm.Streak < 0 {
+						<span class="badge badge-red">
+							@icons.Icon("snowflake")
+							{ absagenInFolge(-vm.Streak) }
+						</span>
+					} else if vm.Streak > 0 {
+						<span class="badge badge-green">
+							@icons.Icon("flame")
+							{ daInFolge(vm.Streak) }
+						</span>
+					}
+					if vm.Running {
+						<span class="badge badge-amber">
+							@icons.Icon("trending-up")
+							Strafe läuft
+						</span>
+					} else if vm.OpenSum > 0 {
+						<span class="badge badge-amber">{ strconv.Itoa(vm.OpenSum) } € offen</span>
+					}
+					if vm.ReadOnly {
+						<span class="badge">Archiv · nur Ansicht</span>
+					}
 				</div>
 			</div>
-		</div>
-		<div class="tile">
-			<div class="tile-body">
-				<div class="tile-label">Quote</div>
-				<div class="tile-value is-big t-blue">{ strconv.Itoa(vm.Pct) }%</div>
-			</div>
-		</div>
-		<div class="tile">
-			<div class="tile-body">
-				<div class="tile-label">Da / Weg</div>
-				<div class="tile-value is-big"><span class="t-green">{ strconv.Itoa(vm.Attend) }</span> / <span class="t-red">{ strconv.Itoa(vm.Away) }</span></div>
-			</div>
-		</div>
-		<div class="tile">
-			<div class="tile-body">
-				<div class="tile-label">Aktuelle Serie</div>
-				<div class={ "tile-value", "is-big", streakColor(vm.Streak) }>{ partials.StreakText(vm.Streak) }</div>
-			</div>
-		</div>
-	</section>
-	<section class="card">
-		<div class="card-title">Verlauf</div>
-		<div class="card-sub">
-			if vm.ReadOnly {
-				Archiv, nur Ansicht · links = älter
-			} else {
-				Kachel antippen schaltet um · links = älter
-			}
-		</div>
-		<div class="strip-dots">
-			for _, d := range vm.Strip {
-				if d.Excluded {
-					<span class="strip-dot is-excluded" title={ d.Title }></span>
-				} else {
+			<div class="profile-actions">
+				if vm.Next != nil {
 					<button
 						type="button"
-						class={ "strip-dot", templ.KV("is-absent", d.Absent) }
-						title={ d.Title }
-						aria-label={ d.Title }
-						{ partials.Toggle(vm.UserID, d.ISO, vm.ReadOnly)... }
-					></button>
-				}
-			}
-		</div>
-		<div class="rows entry-list">
-			for _, e := range vm.Entries {
-				<div class={ "entry-row", templ.KV("is-absent", e.Absent) }>
-					<span class="entry-ico" aria-hidden="true">
-						if e.Absent {
-							✕
-						} else {
-							✓
-						}
-					</span>
-					<span class="entry-text">
-						<span class="entry-date">{ e.Label }</span>
-						if e.Absent {
-							<span class="entry-msg">{ entryMsg(e) }</span>
-						}
-					</span>
-					<button
-						type="button"
-						class={ "toggle-btn", templ.KV("is-absent", e.Absent) }
-						{ partials.Toggle(vm.UserID, e.ISO, vm.ReadOnly)... }
+						class={ "btn", "btn-secondary", templ.KV("btn-danger", !vm.Next.Absent) }
+						{ partials.Toggle(vm.UserID, vm.Next.ISO, vm.ReadOnly)... }
 					>
-						if e.Absent {
-							Abgemeldet
+						if vm.Next.Absent {
+							@icons.Icon("user-check")
+							{ "Für " + vm.Next.Short + " wieder anmelden" }
 						} else {
-							Anwesend
+							@icons.Icon("user-x")
+							{ "Absage für " + vm.Next.Short + " eintragen" }
 						}
 					</button>
-				</div>
-			}
+				}
+				if vm.OpenSum > 0 {
+					<a class="btn btn-success" href={ templ.URL("/strafen" + vm.Query) }>
+						@icons.Icon("wallet")
+						In der Kasse begleichen
+					</a>
+				}
+			</div>
 		</div>
+		<dl class="p-kpis">
+			<div class="p-kpi">
+				<dt>Quote</dt>
+				<dd>{ strconv.Itoa(vm.Pct) } %<span class="foot">{ "Ø Runde " + strconv.Itoa(vm.AvgPct) + " %" }</span></dd>
+			</div>
+			<div class="p-kpi">
+				<dt>Da · Weg</dt>
+				<dd>{ strconv.Itoa(vm.Attend) } <small>{ "· " + strconv.Itoa(vm.Away) }</small><span class="foot">{ "von " + strconv.Itoa(vm.Attend+vm.Away) + " Donnerstagen" }</span></dd>
+			</div>
+			<div class="p-kpi">
+				<dt>Serie</dt>
+				<dd class={ templ.KV("is-red", vm.Streak < 0), templ.KV("is-green", vm.Streak > 0) }>
+					{ streakNum(vm.Streak) }
+					<small>
+						if vm.Streak < -1 {
+							Absagen
+						} else if vm.Streak == -1 {
+							Absage
+						} else if vm.Streak > 0 {
+							da
+						}
+					</small>
+					if vm.StreakSince != "" && vm.Streak != 0 {
+						<span class="foot">{ "seit " + vm.StreakSince }</span>
+					}
+				</dd>
+			</div>
+			<div class="p-kpi">
+				<dt>Offen</dt>
+				<dd class={ templ.KV("is-red", vm.OpenSum > 0) }>
+					{ strconv.Itoa(vm.OpenSum) } €
+					<span class="foot">
+						if vm.Running {
+							+5 € je weitere Woche
+						} else if vm.OpenSum == 0 {
+							nichts offen
+						} else {
+							noch zu begleichen
+						}
+					</span>
+				</dd>
+			</div>
+		</dl>
+	</section>
+	<div class="grid">
+		<section class="card span-8 hist" aria-labelledby="hist-title">
+			<div class="card-head">
+				<h2 id="hist-title">{ "Verlauf " + vm.Season }</h2>
+				<div class="legend-inline" aria-hidden="true">
+					<span><i class="sq"></i>da</span>
+					<span><i class="sq is-a"></i>abgemeldet</span>
+					<span><i class="sq is-x"></i>gesperrt</span>
+					if vm.Next != nil {
+						<span><i class="sq is-o"></i>kommt</span>
+					}
+				</div>
+			</div>
+			if len(vm.Strip) == 0 {
+				<p class="card-sub">Noch kein Donnerstag in diesem Stammtischjahr.</p>
+			} else {
+				<div class="strip-wrap">
+					<div class="strip" style={ partials.Var("--n", strconv.Itoa(len(vm.Strip)+nextCount(vm))) }>
+						for _, d := range vm.Strip {
+							if d.Excluded {
+								<span class="sq-cell is-x" title={ d.Title }></span>
+							} else {
+								<button
+									type="button"
+									class={ "sq-cell", templ.KV("is-a", d.Absent) }
+									title={ d.Title }
+									aria-label={ d.Title }
+									{ partials.Toggle(vm.UserID, d.ISO, vm.ReadOnly)... }
+								></button>
+							}
+						}
+						if vm.Next != nil {
+							<span class={ "sq-cell", "is-o", templ.KV("is-a", vm.Next.Absent) } title={ vm.Next.Short + " · kommt" }></span>
+						}
+					</div>
+					<div class="months" style={ partials.Var("--n", strconv.Itoa(len(vm.Strip)+nextCount(vm))) } aria-hidden="true">
+						for _, d := range vm.Strip {
+							<span>{ d.Month }</span>
+						}
+						if vm.Next != nil {
+							<span></span>
+						}
+					</div>
+				</div>
+				<p class="strip-sum">
+					<span><b>{ strconv.Itoa(vm.Attend) }</b> da</span>
+					<span><b>{ strconv.Itoa(vm.Away) }</b> abgemeldet</span>
+					if vm.BestMonth != "" {
+						<span>Bester Monat: <b>{ vm.BestMonth }</b></span>
+					}
+					if !vm.ReadOnly {
+						<span>Feld antippen schaltet um</span>
+					}
+				</p>
+			}
+			<div class="days">
+				if vm.Next != nil {
+					@dayRow(vm, *vm.Next, true)
+				}
+				for i, e := range vm.Entries {
+					if i < entriesShown {
+						@dayRow(vm, e, false)
+					}
+				}
+			</div>
+			if len(vm.Entries) > entriesShown {
+				<details class="days-more">
+					<summary>
+						@icons.Icon("chevron-down")
+						{ fmt.Sprintf("Ältere Donnerstage (%d)", len(vm.Entries)-entriesShown) }
+					</summary>
+					<div class="days">
+						for i, e := range vm.Entries {
+							if i >= entriesShown {
+								@dayRow(vm, e, false)
+							}
+						}
+					</div>
+				</details>
+			}
+		</section>
+		<aside class="span-4 stack">
+			@fineCard(vm)
+			if len(vm.Months) > 1 {
+				<section class="card" aria-labelledby="mon-title">
+					<div class="card-head"><h2 id="mon-title">Quote je Monat</h2><span class="card-meta">Linie = Ø Runde</span></div>
+					<div class="mon-bars" role="img" aria-label={ monthsLabel(vm.Months) }>
+						for _, m := range vm.Months {
+							<div class="mon" title={ fmt.Sprintf("%s: %d von %d da (%d %%), Runde %d %%", m.Label, m.Present, m.Days, m.Pct, m.RoundPct) }>
+								<div class="mon-col">
+									<i class="mon-avg" style={ partials.Var("bottom", strconv.Itoa(m.RoundPct)+"%") }></i>
+									<i class={ "mon-bar", templ.KV("is-low", m.Pct < m.RoundPct) } style={ partials.Var("height", strconv.Itoa(max(m.Pct, 2))+"%") }></i>
+								</div>
+								<span>{ m.Label }</span>
+							</div>
+						}
+					</div>
+				</section>
+			}
+			if len(vm.Excuses) > 0 {
+				<section class="card" aria-labelledby="ex-title">
+					<div class="card-head"><h2 id="ex-title">Letzte Ausreden</h2><span class="card-meta">{ fmt.Sprintf("%d mit Nachricht", vm.ExcuseCount) }</span></div>
+					<div class="quotes">
+						for _, e := range vm.Excuses {
+							<blockquote>„{ e.Message }“<small>{ e.Short }</small></blockquote>
+						}
+					</div>
+				</section>
+			}
+		</aside>
+	</div>
+}
+
+templ dayRow(vm DetailVM, e Entry, next bool) {
+	<div class={ "day", templ.KV("is-absent", e.Absent), templ.KV("is-next", next) }>
+		<span class="day-ico" aria-hidden="true">
+			switch {
+				case next:
+					@icons.Icon("calendar-clock")
+				case e.Absent:
+					@icons.Icon("x")
+				default:
+					@icons.Icon("check")
+			}
+		</span>
+		<span class="day-date">
+			{ e.Short }
+			<small>
+				if next {
+					{ inDays(e.InDays) }
+				} else {
+					{ "KW " + strconv.Itoa(e.KW) }
+				}
+			</small>
+		</span>
+		<span class="day-msg">
+			switch {
+				case e.Absent && e.Message != "":
+					<q>{ e.Message }</q> abgemeldet
+				case e.Absent:
+					abgemeldet, ohne Nachricht
+				case next:
+					noch keine Absage
+					if vm.Running && vm.NextBetrag > 0 {
+						<small>{ fmt.Sprintf("Sagt er ab: %d €", vm.NextBetrag) }</small>
+					}
+				default:
+					da
+			}
+		</span>
+		<button
+			type="button"
+			class={ "btn", "btn-sm", templ.KV("btn-success", e.Absent), templ.KV("btn-danger", !e.Absent) }
+			{ partials.Toggle(vm.UserID, e.ISO, vm.ReadOnly)... }
+		>
+			if e.Absent {
+				@icons.Icon("check")
+				Doch da
+			} else {
+				@icons.Icon("user-x")
+				Abmelden
+			}
+		</button>
+	</div>
+}
+
+templ fineCard(vm DetailVM) {
+	<section class="card fine" aria-labelledby="fine-title">
+		<div class="card-head">
+			<h2 id="fine-title">
+				if vm.Running {
+					Strafe läuft
+				} else if vm.OpenSum > 0 {
+					Strafe offen
+				} else {
+					Strafen
+				}
+			</h2>
+			<a class="link" href={ templ.URL("/strafen" + vm.Query) }>
+				Kasse
+				@icons.Icon("arrow-right")
+			</a>
+		</div>
+		if vm.OpenSum > 0 {
+			<div class="fine-value">{ strconv.Itoa(vm.OpenSum) } €</div>
+			if vm.Running && vm.Next != nil && !vm.Next.Absent && vm.NextBetrag > 0 {
+				<p class="fine-next">
+					@icons.Icon("triangle-alert")
+					<span>Sagt er für { vm.Next.Short } ab, werden es <b>{ strconv.Itoa(vm.NextBetrag) } €</b>.</span>
+				</p>
+			}
+		} else if len(vm.Fines) == 0 {
+			<p class="card-sub">{ "Keine Strafe im Stammtischjahr " + vm.Season + "." }</p>
+		}
+		if len(vm.Fines) > 0 {
+			<div class="fine-list">
+				for _, f := range vm.Fines {
+					<div class={ "fine-row", templ.KV("is-paid", !f.Open) }>
+						<span class={ "badge", fineClass(f) }>{ f.Art }</span>
+						<span class="fine-detail">{ f.Detail }</span>
+						<span class="fine-amount">
+							{ strconv.Itoa(f.Betrag) } €
+							if f.Paid != "" {
+								<small>{ "beglichen " + f.Paid }</small>
+							} else if f.Running {
+								<small>läuft</small>
+							}
+						</span>
+					</div>
+				}
+			</div>
+		}
+		<p class="card-note">Ab 5 Absagen in Folge 25 €, jede weitere Woche +5 €. Begleichen setzt den Zähler zurück.</p>
 	</section>
 }
 
-func entryMsg(e Entry) string {
-	if e.Message == "" {
-		return "ohne Nachricht"
+func nextCount(vm DetailVM) int {
+	if vm.Next != nil {
+		return 1
 	}
-	return "„" + e.Message + "“"
+	return 0
 }
 
-func streakColor(streak int) string {
-	switch {
-	case streak > 0:
-		return "t-green"
-	case streak < 0:
-		return "t-red"
-	default:
-		return "faint"
+func inDays(n int) string {
+	switch n {
+	case 0:
+		return "heute"
+	case 1:
+		return "morgen"
 	}
+	return fmt.Sprintf("in %d Tagen", n)
+}
+
+func fineClass(f Fine) string {
+	switch {
+	case !f.Open:
+		return "badge-green"
+	case f.Art == "No-Show":
+		return "badge-amber"
+	}
+	return "badge-red"
+}
+
+func monthsLabel(ms []Month) string {
+	s := "Quote je Monat:"
+	for i, m := range ms {
+		if i > 0 {
+			s += ","
+		}
+		s += fmt.Sprintf(" %s %d %%", m.Label, m.Pct)
+	}
+	return s
 }

@@ -1,5 +1,7 @@
 package trace
 
+import "github.com/michael/zumba-admin-ui/web/icons"
+
 // FlowGraph rendert den festen Bot-Flow als SVG-Schaltplan. Der genommene Pfad
 // ist akzentuiert, übersprungene Knoten ausgegraut, Fehler in Danger-Farbe.
 templ FlowGraph(vm GraphVM) {
@@ -35,7 +37,9 @@ templ FlowGraph(vm GraphVM) {
 						class={ "flow-node", "is-" + n.State }
 						style={ "animation-delay:" + F(float64(i)*45) + "ms" }
 					>
-						<span class="fn-icon">{ n.Icon }</span>
+						<span class="fn-icon">
+							@icons.Icon(n.Icon)
+						</span>
 						<span class="fn-body">
 							<span class="fn-title">{ n.Title }</span>
 							if n.Detail != "" {

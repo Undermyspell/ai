@@ -22,13 +22,30 @@ Repo. Fehlt das Secret, startet der Pod nicht — lieber kein Admin-UI als
 eines ohne Anmeldung. Lokal ist der Login aus, solange kein Passwort gesetzt
 ist.
 
+## Aufbau
+
+Oben eine Bordeaux-Kopfleiste mit dem Stammtisch-Wappen und sechs Bereichen:
+**Übersicht · Donnerstage · Runde · Kasse · Bot ▾ · Labor ▾**. Bereiche mit
+mehreren Seiten zeigen diese als Reiter im Seitenkopf (Donnerstage: Übersicht,
+Sperrtage, Stammtischjahre; Bot: Bot-Test, Verlauf, Tisch-Erinnerung,
+Bild-Designs, KI-Modell; Labor: Synthetics, Whatsapp, Manuell, ML-Test, Doku).
+Bot und Labor klappen zusätzlich an der Kopfleiste ein Menü mit allen
+Werkzeugen auf. Rechts daneben: Tunnel-Status (führt zu *Öffentlich*), das
+Stammtischjahr, Mitgliedersuche, Hell/Dunkel und Abmelden.
+
+Die Arbeitsfläche nutzt die volle Fensterbreite; am Handy wandern die Bereiche in
+eine Leiste am unteren Rand (Start, Donnerstage, Runde, Kasse, Mehr).
+Hell/Dunkel folgt der Systemeinstellung, bis man umschaltet; die Wahl merkt
+sich der Browser.
+
 ## Was man damit macht
 
 ### Anwesenheiten korrigieren
 Dashboard, Donnerstage (Kacheln + Matrix Mitglieder × Donnerstage) und
 Mitglieder. Anwesenheit lässt sich überall pro Person/Tag umschalten – in der
 Matrix, im Mitglieder-Verlauf und im Bottom-Sheet „Donnerstag bearbeiten", das
-sich von jedem Donnerstag aus öffnet (Seitenleiste: „Letzten Do. eintragen").
+sich von jedem Donnerstag aus öffnet (Übersicht: „Absage eintragen“ am nächsten
+Donnerstag; am Desktop zeigt *Donnerstage* den gewählten Tag rechts im Panel).
 Fachlich heißt das: eine Absage-Zeile anlegen oder löschen (Anwesenheit per
 Default, es gibt nur Absagen). Typische Fälle:
 jemand hat mündlich abgesagt, jemand stand trotz Absage plötzlich da,
@@ -70,8 +87,10 @@ Vollständige Strafenverwaltung, Regeln siehe [strafen.md](strafen.md):
   laufende Fehltage-Serien.
 - **Löschen** (soft) — Strafe war unberechtigt. Verschwindet aus allen
   Reports, bleibt aber als Reset-Marker bestehen.
-- **Simulierter Stichtag** (`?stichtag=`) — zeigt die Strafenlage, wie sie
-  an einem beliebigen Datum aussähe. Für „was passiert nächsten Donnerstag?"
+- **Am Donnerstag fällig** — Vorschau für „was passiert nächsten
+  Donnerstag?": die Strafenlage zum nächsten Donnerstag mit den schon
+  eingetragenen Absagen, verglichen mit heute. Gespeichert wird dabei nichts.
+  (Einen frei wählbaren Stichtag gibt es nur im Bot-Test beim Wochenreport.)
 
 Wichtig: Fehltage-Strafen entstehen nie im Admin-UI — sie werden automatisch
 vom Bot erkannt. Das UI zeigt auch erkannte, noch nicht persistierte
@@ -207,8 +226,8 @@ oberste Design kommt eine Woche später).
 
 ### ML-Daten (`/ml-daten`)
 
-Die Nachrichten fürs eigene Modell, je Quelle ein eigener Menüpunkt (oben
-auf der Seite zusätzlich als Reiter mit der Zahl offener Einträge):
+Die Nachrichten fürs eigene Modell, je Quelle ein Reiter im Bereich Labor
+(mit der Zahl offener Einträge; das Menü „Labor ▾" führt ebenfalls hin):
 
 - **Synthetics** – generierte Nachrichten fürs Training
   (`ml_synthetic_messages`, befüllt vom Import-Skript; exakte Duplikate blockt

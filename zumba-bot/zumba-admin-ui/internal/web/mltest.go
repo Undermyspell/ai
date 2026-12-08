@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/michael/zumba-admin-ui/internal/store"
 	"github.com/michael/zumba-admin-ui/web/templates/mltest"
 )
 
@@ -23,7 +24,9 @@ func (s *Server) handleMLTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	configured := s.cfg.ClassifierURL != "" || s.mockMode
-	s.render(w, r, s.meta("ML-Test", "mltest"), mltest.Page(tests, configured))
+	meta := s.labMeta("ML-Test", "mltest", s.mlHead(r, store.MLManuell))
+	meta.HeadNote, meta.HeadSub = "ML-Test", "Eine Nachricht vom eigenen Modell einordnen lassen"
+	s.render(w, r, meta, mltest.Page(tests, configured))
 }
 
 // handleMLTestRun klassifiziert die eingetippte Nachricht per classifier-service,

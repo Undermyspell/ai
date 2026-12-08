@@ -46,7 +46,9 @@ func (s *Server) handleBotTest(w http.ResponseWriter, r *http.Request) {
 		def = ex
 	}
 	jahre, jahrDefault := jahrOptionen(s.seasonsOrNil(r), botTestNow())
-	s.render(w, r, s.meta("Bot-Test", "bottest"),
+	meta := s.meta("Bot-Test", "bottest")
+	meta.HeadNote, meta.HeadSub = "Bot-Test", "Der echte Bot, ohne WhatsApp – Ergebnis und Weg der Nachricht."
+	s.render(w, r, meta,
 		bottest.Page(bottest.PageVM{
 			DefaultKind: kind, DefaultJSON: def,
 			Model: s.primaryModel(r), Time: time.Now().Format("15:04"),

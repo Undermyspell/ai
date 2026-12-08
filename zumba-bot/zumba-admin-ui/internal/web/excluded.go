@@ -24,6 +24,9 @@ func (s *Server) handleExcluded(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	meta := s.seasonMeta(r, "Sperrtage", "excluded", season)
+	meta.HeadNote = "Stammtischjahr " + season.Label
+	meta.HeadSub = "Gesperrte Tage zählen nirgends mit – Statistik, Strafen, Wrapped."
+	meta.TabCounts = []partials.TabCount{{Key: "excluded", Count: fmt.Sprint(len(vm.Locked))}}
 	meta.RefreshURL = r.URL.RequestURI()
 	s.render(w, r, meta, excluded.List(vm))
 }
@@ -109,7 +112,17 @@ func (s *Server) excludedVM(ctx context.Context, season store.Season) (excluded.
 		current = timeutil.FormatISO(valid[len(valid)-1].Date)
 	}
 
-	vm := excluded.ListVM{Label: season.Label, ReadOnly: archived(season)}
+	holidays := make(map[string]string)
+	for _, h := range thursdayHolidays(season.Start, season.End) {
+		holidays[timeutil.FormatISO(h.Date)] = h.Name
+	}
+
+	vm := excluded.ListVM{
+		Label:    season.Label,
+		Range:    dateNum(season.Start) + " – " + dateNum(season.End),
+		ReadOnly: archived(season),
+	}
+	nextSet := false
 	for _, t := range thursdaysIn(season.Start, season.End) {
 		iso := timeutil.FormatISO(t)
 		if len(vm.Months) == 0 || vm.Months[len(vm.Months)-1].Label != partials.MonthsLong[t.Month()-1] {
@@ -120,24 +133,39 @@ func (s *Server) excludedVM(ctx context.Context, season store.Season) (excluded.
 		switch {
 		case d.Locked:
 			d.Class, d.Sub = "is-locked", "✕"
-			d.Title = timeutil.FormatDE(t) + " – gesperrt (klicken = freigeben)"
+			d.Title = timeutil.FormatDE(t) + " – gesperrt"
+			if name := holidays[iso]; name != "" {
+				d.Title += ": " + name
+			}
+			d.Title += " (Klick gibt frei)"
 		case wasPast:
 			pct := data.pct(sd)
-			d.Class, d.Sub = partials.Tier(pct), fmt.Sprintf("%d%%", pct)
-			d.Title = fmt.Sprintf("%s – %d/%d da (klicken = sperren)", timeutil.FormatDE(t), data.present(sd), data.members(sd.Date))
+			d.Sub = fmt.Sprintf("%d %%", pct)
+			d.Title = fmt.Sprintf("%s – %d von %d da (Klick sperrt)", timeutil.FormatDE(t), data.present(sd), data.members(sd.Date))
+		case !nextSet:
+			nextSet = true
+			d.Class, d.Sub = "is-next", "kommt"
+			d.Title = timeutil.FormatDE(t) + " – nächster Stammtisch (Klick sperrt)"
 		default:
 			d.Class, d.Sub = "is-upcoming", fmt.Sprintf("KW %d", partials.KW(t))
-			d.Title = timeutil.FormatDE(t) + " – kommend (klicken = sperren)"
+			d.Title = timeutil.FormatDE(t) + " – kommend (Klick sperrt)"
 		}
 		m := &vm.Months[len(vm.Months)-1]
 		m.Days = append(m.Days, d)
 	}
 	for _, d := range locked {
-		vm.Locked = append(vm.Locked, excluded.Locked{
-			ISO:   timeutil.FormatISO(d),
-			Label: timeutil.FormatDE(d),
-			Sub:   fmt.Sprintf("KW %d · %s", partials.KW(d), timeutil.FormatISO(d)),
-		})
+		iso := timeutil.FormatISO(d)
+		l := excluded.Locked{
+			ISO:  iso,
+			DM:   partials.DM(d),
+			Year: d.Year(),
+			Name: holidays[iso],
+			Sub:  fmt.Sprintf("Do. · KW %d", partials.KW(d)),
+		}
+		if l.Name == "" {
+			l.Name = "Sperrtag"
+		}
+		vm.Locked = append(vm.Locked, l)
 	}
 	for _, h := range thursdayHolidays(season.Start, season.End) {
 		iso := timeutil.FormatISO(h.Date)

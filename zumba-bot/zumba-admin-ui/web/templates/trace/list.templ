@@ -1,13 +1,16 @@
 package trace
 
-import "github.com/michael/zumba-admin-ui/internal/store"
+import (
+	"github.com/michael/zumba-admin-ui/internal/store"
+	"github.com/michael/zumba-admin-ui/web/icons"
+)
 
 templ List(traces []store.Trace) {
 	<section id="trace-list" class="card card-flush">
 		<div class="trace-head">
 			<div>
-				<div class="card-title">Gruppen-Events</div>
-				<div class="card-sub">letzte 3 Wochen, nur donnerstags · { countLabel(len(traces)) } · Zeile öffnen zeigt den Verarbeitungspfad</div>
+				<h2 class="card-title">Gruppen-Events</h2>
+				<p class="card-sub">letzte 3 Wochen, nur donnerstags · { countLabel(len(traces)) } · eine Zeile öffnet den Verarbeitungspfad</p>
 			</div>
 			<button
 				type="button"
@@ -16,34 +19,51 @@ templ List(traces []store.Trace) {
 				hx-target="#trace-list"
 				hx-select="#trace-list"
 				hx-swap="outerHTML"
-			>↻ Aktualisieren</button>
+			>
+				@icons.Icon("refresh-cw")
+				Aktualisieren
+			</button>
 		</div>
 		if len(traces) == 0 {
 			<div class="empty">
-				<span class="empty-ico" aria-hidden="true">📭</span>
+				<span class="empty-ico">
+					@icons.Icon("inbox")
+				</span>
 				<p>Noch keine Aufzeichnungen. Sobald in der Zumba-Gruppe an einem Donnerstag etwas passiert, erscheint es hier.</p>
 			</div>
 		} else {
+			<div class="trace-cols" aria-hidden="true">
+				<span>Zeit</span><span>Von</span><span>Nachricht</span><span>Weg</span>
+			</div>
 			for _, t := range traces {
 				<a class="trace-row" href={ templ.URL(rowHref(t.ID)) }>
 					<span class="tr-time">{ FmtTime(t.CreatedAt) }</span>
 					<span class="tr-user">{ orDash(t.UserName) }</span>
 					<span class="tr-msg">{ msgPreview(t) }</span>
 					<span class={ "tr-path", "path-" + t.Path }>
-						{ PathIcon(t.Path) } { PathLabel(t.Path) }
+						@icons.Icon(PathIcon(t.Path))
+						{ PathLabel(t.Path) }
 						if t.Classification != "" {
-							<span class={ "lbl", "lbl-" + t.Classification }>{ ClassLabel(t.Classification) }</span>
+							<span class={ "pill", classPill(t.Classification) }>{ ClassLabel(t.Classification) }</span>
 						}
 						if t.ReplayOf > 0 {
-							<span title={ "Nachverarbeitung von Event #" + itoa(t.ReplayOf) }>🔁</span>
+							<span class="tr-replay" title={ "Nachverarbeitung von Event #" + itoa(t.ReplayOf) }>
+								@icons.Icon("rotate-ccw")
+								<span class="sr-only">Nachverarbeitung</span>
+							</span>
 						}
 					</span>
 					if t.HasError {
-						<span class="tr-flag" title="Fehler im Verlauf">⚠</span>
+						<span class="tr-flag" title="Fehler im Verlauf">
+							@icons.Icon("triangle-alert")
+							<span class="sr-only">Fehler im Verlauf</span>
+						</span>
 					} else {
 						<span class="tr-flag"></span>
 					}
-					<span class="tr-go" aria-hidden="true">›</span>
+					<span class="tr-go" aria-hidden="true">
+						@icons.Icon("chevron-right")
+					</span>
 				</a>
 			}
 		}

@@ -180,7 +180,10 @@ func (s *Server) handleBildDesigns(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, "card settings", err)
 		return
 	}
-	s.render(w, r, s.meta("Bild-Designs", "bilddesigns"), bilddesigns.Page(bildDesignsVM(cs, kartenNow(), s.seasonsOrNil(r))))
+	m := s.meta("Bild-Designs", "bilddesigns")
+	m.HeadNote = "Bild-Designs"
+	m.HeadSub = "Welche Karte der Bot donnerstags um 21:00 schickt."
+	s.render(w, r, m, bilddesigns.Page(bildDesignsVM(cs, kartenNow(), s.seasonsOrNil(r))))
 }
 
 // seasonsOrNil: die Stammtischjahre für die Termine des Jahresberichts; ein

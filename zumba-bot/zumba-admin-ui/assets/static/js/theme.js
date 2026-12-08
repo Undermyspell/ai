@@ -13,11 +13,9 @@
     return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   }
 
+  // Das Symbol im Knopf (Mond/Sonne) wählt das CSS über data-theme.
   function apply(theme) {
     root.setAttribute("data-theme", theme);
-    document.querySelectorAll(".theme-toggle .icon").forEach(function (el) {
-      el.textContent = theme === "dark" ? "☾" : "☀";
-    });
   }
 
   apply(effectiveTheme(stored()));

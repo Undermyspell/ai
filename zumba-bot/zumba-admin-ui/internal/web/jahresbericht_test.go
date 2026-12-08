@@ -52,7 +52,7 @@ func TestBildDesignsJahresberichtKarte(t *testing.T) {
 	stelleKartenUhr(t, time.Date(2026, 10, 12, 9, 0, 0, 0, time.Local))
 	body := getBody(t, jahresSpy(), "/bild-designs")
 	for _, want := range []string{
-		"🎆 Jahresbericht",
+		"<h2>Jahresbericht</h2>",
 		"Do., 26. November 2026 · 21:00 · letzter Donnerstag des Stammtischjahres 2026",
 		`data-jahr="feuerwerk"`,
 		`value="geschaeftsbericht"`,
@@ -86,7 +86,7 @@ func TestBildDesignsWocheDesJahresberichts(t *testing.T) {
 		`data-kommt="gala"`, "Jahresbericht · Gala",
 		"statt des Wochenreports kommt der Jahresbericht",
 		`class="queue-date is-next">03.12.`, `>10.12.</span>`, // arena, zeitung nach dem Jahresbericht
-		`<span class="pill pill-caps is-green">Jahr</span>`,
+		`<span class="badge badge-green">Jahr</span>`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("Seite enthält %q nicht", want)

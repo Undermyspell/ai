@@ -1,6 +1,9 @@
 package bottest
 
-import "github.com/michael/zumba-shared/cards"
+import (
+	"github.com/michael/zumba-admin-ui/web/icons"
+	"github.com/michael/zumba-shared/cards"
+)
 
 type PageVM struct {
 	DefaultKind string // "statistik"
@@ -56,7 +59,7 @@ var styleOptions = []styleOption{
 // szenarien sind die sechs Testläufe. Die ersten drei schicken eine
 // Beispiel-Nachricht an /test, "wochenreport" ruft /weekly-report,
 // "jahresbericht" /yearly-report und "wirt" /wirt-reminder auf – deshalb
-// haben die drei kein Beispiel-JSON.
+// haben die drei kein Beispiel-JSON. Icon ist ein Lucide-Name (web/icons).
 type szenario struct {
 	ID, Icon, Label, Hint string
 	HasPayload            bool
@@ -73,12 +76,12 @@ func KnownSzenario(id string) bool {
 }
 
 var szenarien = []szenario{
-	{"statistik", "📊", "Statistik", "Rangliste auf Zuruf", true},
-	{"absage", "🚫", "Absage", "Klassifikation prüfen", true},
-	{"zusage", "✅", "Zusage", "Klassifikation prüfen", true},
-	{"wochenreport", "📅", "Wochenreport", "Donnerstag 21:00", false},
-	{"jahresbericht", "🎆", "Jahresbericht", "letzter Donnerstag des Jahres · 21:00", false},
-	{"wirt", "🍽️", "Tisch-Erinnerung", "Donnerstag 16:00 · Wirt markiert", false},
+	{"statistik", "chart-column", "Statistik", "„statistik“ → Rangliste auf Zuruf", true},
+	{"absage", "user-x", "Absage", "klassifizieren + DB-Wirkung", true},
+	{"zusage", "user-check", "Zusage", "klassifizieren + DB-Wirkung", true},
+	{"wochenreport", "calendar-clock", "Wochenreport", "Donnerstag 21:00", false},
+	{"jahresbericht", "trophy", "Jahresbericht", "letzter Donnerstag des Jahres · 21:00", false},
+	{"wirt", "bell-ring", "Tisch-Erinnerung", "Donnerstag 16:00 · Wirt markiert", false},
 }
 
 templ Page(vm PageVM) {
@@ -89,20 +92,33 @@ templ Page(vm PageVM) {
 		hx-swap="innerHTML"
 		hx-indicator="#bt-start"
 	>
-		<div class="card bot-settings">
-			<div>
-				<div class="cap">Szenario</div>
-				<div class="scen-list" role="radiogroup" aria-label="Szenario">
+		<section class="card bot-settings" aria-labelledby="bt-settings">
+			<div class="card-head"><h2 id="bt-settings">Einstellungen</h2></div>
+			<div class="f-block">
+				<span class="f-label" id="bt-scen">Szenario</span>
+				<div class="scn-list" role="radiogroup" aria-labelledby="bt-scen">
 					for _, s := range szenarien {
 						@szenarioOption(s, vm.DefaultKind)
 					}
 				</div>
 			</div>
-			<div class="only-output">
-				<div class="cap">Ausgabe</div>
+			<div class="f-block only-output">
+				<span class="f-label">Ausgabe</span>
 				<div class="seg" role="radiogroup" aria-label="Ausgabeformat">
-					<label><input type="radio" name="format" value="text" id="fmt-text" checked?={ vm.DefaultKind != "jahresbericht" }/><span class="seg-face">💬 Nachricht</span></label>
-					<label><input type="radio" name="format" value="image" id="fmt-image" checked?={ vm.DefaultKind == "jahresbericht" }/><span class="seg-face">🖼️ Bild</span></label>
+					<label>
+						<input type="radio" name="format" value="text" id="fmt-text" checked?={ vm.DefaultKind != "jahresbericht" }/>
+						<span class="seg-face">
+							@icons.Icon("message-square")
+							Nachricht
+						</span>
+					</label>
+					<label>
+						<input type="radio" name="format" value="image" id="fmt-image" checked?={ vm.DefaultKind == "jahresbericht" }/>
+						<span class="seg-face">
+							@icons.Icon("image")
+							Bild
+						</span>
+					</label>
 				</div>
 				<label class="field only-text not-jahr">
 					<span class="field-label">Text-Design</span>
@@ -111,7 +127,7 @@ templ Page(vm PageVM) {
 							<option value={ o.ID }>{ o.Label }</option>
 						}
 					</select>
-					<span class="hint">Live geht immer „Klassik" raus.</span>
+					<span class="hint">Live geht immer „Klassik“ raus.</span>
 				</label>
 				<label class="field only-image not-jahr">
 					<span class="field-label">Bild-Design</span>
@@ -120,7 +136,7 @@ templ Page(vm PageVM) {
 							<option value={ o.ID }>{ o.Label }</option>
 						}
 					</select>
-					<span class="hint">PNG-Karte über den Renderer. Welche Designs live laufen, steht unter <a href="/bild-designs">Bild-Designs</a>.</span>
+					<span class="hint">PNG-Karte über den Renderer. Welche Designs live laufen, steht unter <a class="link" href="/bild-designs">Bild-Designs</a>.</span>
 				</label>
 				<label class="field only-image only-jahr">
 					<span class="field-label">Jahresbericht-Design</span>
@@ -129,102 +145,158 @@ templ Page(vm PageVM) {
 							<option value={ o.ID }>{ o.Label }</option>
 						}
 					</select>
-					<span class="hint">Live kommt das auf <a href="/bild-designs#jahresbericht">Bild-Designs</a> gewählte Design (Standard: Feuerwerk als Bild).</span>
+					<span class="hint">Live kommt das auf <a class="link" href="/bild-designs#jahresbericht">Bild-Designs</a> gewählte Design (Standard: Feuerwerk als Bild).</span>
 				</label>
 			</div>
-			<div class="only-jahr">
-				<div class="cap">Stammtischjahr</div>
+			<div class="f-block only-jahr">
 				<label class="field">
+					<span class="f-label">Stammtischjahr</span>
 					<select class="select" name="jahr" aria-label="Stammtischjahr">
 						for _, j := range vm.Jahre {
 							<option value={ j.Label } selected?={ j.Label == vm.JahrDefault }>{ j.Text }</option>
 						}
 					</select>
-					<span class="hint">Gerechnet wird mit den Daten bis zum letzten Donnerstag des Jahres, beim laufenden Jahr bis heute. Die Grenzen kommen aus <a href="/stammtischjahre">Stammtischjahre</a>.</span>
+					<span class="hint">Gerechnet wird mit den Daten bis zum letzten Donnerstag des Jahres, beim laufenden Jahr bis heute. Die Grenzen kommen aus <a class="link" href="/stammtischjahre">Stammtischjahre</a>.</span>
 				</label>
 			</div>
-			<div class="only-wirt">
-				<div class="cap">Nachricht</div>
+			<div class="f-block only-wirt">
+				<span class="f-label">Nachricht</span>
 				<div class="seg" role="radiogroup" aria-label="Nachricht">
 					<label><input type="radio" name="wirtNachricht" value="live" id="wn-live" checked/><span class="seg-face">Wie live</span></label>
 					<label><input type="radio" name="wirtNachricht" value="standard" id="wn-standard"/><span class="seg-face">Standard</span></label>
-					<label><input type="radio" name="wirtNachricht" value="neu" id="wn-neu"/><span class="seg-face">✨ Neu (KI)</span></label>
+					<label>
+						<input type="radio" name="wirtNachricht" value="neu" id="wn-neu"/>
+						<span class="seg-face">
+							@icons.Icon("sparkles")
+							Neu (KI)
+						</span>
+					</label>
 				</div>
 				<p class="hint only-wn-live">Was am Donnerstag rausginge: der vorgenerierte KI-Text, sonst die Standardnachricht.</p>
 				<p class="hint only-wn-standard">Die feste Nachricht – der Fallback, wenn es keinen KI-Text gibt oder du ihn ablehnst.</p>
-				<p class="hint only-wn-neu">Das Modell schreibt jetzt einen neuen Text (dauert einige Sekunden). Gespeichert wird er erst, wenn du ihn übernimmst. Welches Modell: <a href="/ki-modell#tisch-erinnerung">KI-Modell</a>.</p>
+				<p class="hint only-wn-neu">Das Modell schreibt jetzt einen neuen Text (dauert einige Sekunden). Gespeichert wird er erst, wenn du ihn übernimmst. Welches Modell: <a class="link" href="/ki-modell#tisch-erinnerung">KI-Modell</a>.</p>
 			</div>
-			<div>
-				<div class="cap">Versand</div>
+			<div class="f-block">
+				<span class="f-label">Versand</span>
 				<div class="seg" role="radiogroup" aria-label="Versand">
 					<label><input type="radio" name="mode" value="dryrun" id="mode-dryrun" checked/><span class="seg-face">Dry-Run</span></label>
-					<label><input type="radio" name="mode" value="preview" id="mode-preview"/><span class="seg-face">📱 An mich</span></label>
-					<label><input type="radio" name="mode" value="group" id="mode-group"/><span class="seg-face">👥 Testgruppe</span></label>
+					<label>
+						<input type="radio" name="mode" value="preview" id="mode-preview"/>
+						<span class="seg-face">
+							@icons.Icon("smartphone")
+							An mich
+						</span>
+					</label>
+					<label>
+						<input type="radio" name="mode" value="group" id="mode-group"/>
+						<span class="seg-face">
+							@icons.Icon("users")
+							Testgruppe
+						</span>
+					</label>
 				</div>
-				<p class="hint only-dry">Nur hier im UI — nichts gesendet, nichts in die DB geschrieben.</p>
-				<p class="hint only-me">Zusätzlich als echte WhatsApp an deine Nummer — nie an die Stammtisch-Gruppe.</p>
-				<p class="hint only-group">Zusätzlich als echte WhatsApp in deine Testgruppe — nie an die Stammtisch-Gruppe.</p>
+				<p class="hint only-dry">Nur hier im UI – nichts gesendet, nichts in die DB geschrieben.</p>
+				<p class="hint only-me">Zusätzlich als echte WhatsApp an deine Nummer – nie an die Stammtisch-Gruppe.</p>
+				<p class="hint only-group">Zusätzlich als echte WhatsApp in deine Testgruppe – nie an die Stammtisch-Gruppe.</p>
 				<p class="hint only-preview only-wirt">Markiert wirst du, nicht der Wirt. Als Namen zeigt WhatsApp die Markierung nur in der Testgruppe.</p>
 				<label class="field not-wirt not-jahr">
-					<span class="field-label">Stichtag <span style="opacity:.7">optional</span></span>
-					<input class="input" type="date" name="date"/>
+					<span class="field-label">Stichtag <span class="faint">· optional</span></span>
+					<span class="date-input">
+						@icons.Icon("calendar-days")
+						<input class="input" type="date" name="date"/>
+					</span>
 					<span class="hint">Simuliert den Versandtag für Rangliste und Strafen. Beim Wochenreport erzwingt ein Stichtag den Dry-Run; am letzten Donnerstag des Stammtischjahres kommt der Jahresbericht.</span>
 				</label>
 			</div>
-			<button type="submit" id="bt-start" class="btn btn-primary" style="padding:12px;font-size:14px;font-weight:800">▶ Test starten</button>
-			<p class="hint">Ein Testlauf schickt nie etwas an die Stammtisch-Gruppe. Echte Gruppen-Nachrichten entstehen nur durch reale „statistik"-Anfragen und die CronJobs für Wochenreport und Tisch-Erinnerung – ein hier übernommener KI-Text geht mit der nächsten Tisch-Erinnerung raus.</p>
-		</div>
-		<div class="card chat">
+			<button type="submit" id="bt-start" class="btn btn-primary btn-block start-btn">
+				@icons.Icon("play")
+				Test starten
+			</button>
+			<p class="safety">
+				@icons.Icon("shield-check")
+				<span>Ein Testlauf schickt nie etwas an die Stammtisch-Gruppe. Echte Gruppen-Nachrichten entstehen nur durch reale „statistik“-Anfragen und die CronJobs für Wochenreport und Tisch-Erinnerung – ein hier übernommener KI-Text geht mit der nächsten Tisch-Erinnerung raus.</span>
+			</p>
+		</section>
+		<section class="card chat-card" aria-label="Chat-Simulation">
 			<div class="chat-head">
-				<span class="chat-avatar" aria-hidden="true">🍻</span>
-				<div>
-					<div class="chat-title">Zumba-Gruppe <small>· Simulation</small></div>
-					<div class="chat-sub">Donnerstag</div>
+				<span class="group-ava" aria-hidden="true"><img src="/static/img/logo.png" alt="" width="34" height="34"/></span>
+				<div class="chat-title">
+					<b>Zumba-Gruppe · Simulation</b>
+					<small>15 Mitglieder · die Nachricht läuft durch die komplette Verarbeitung</small>
 				</div>
 				<span class="chat-mode">
-					<span class="pill pill-mono is-blue only-dry">DRY-RUN</span>
-					<span class="pill pill-mono is-amber only-me">VORSCHAU → eigene Nummer</span>
-					<span class="pill pill-mono is-amber only-group">VORSCHAU → Testgruppe</span>
+					<span class="pill is-blue only-dry">
+						@icons.Icon("flask-conical")
+						Dry-Run
+					</span>
+					<span class="pill is-amber only-me">
+						@icons.Icon("smartphone")
+						Vorschau an mich
+					</span>
+					<span class="pill is-amber only-group">
+						@icons.Icon("users")
+						Vorschau Testgruppe
+					</span>
 				</span>
 			</div>
 			<div class="chat-body">
+				<span class="day-sep">Donnerstag</span>
 				<div class="msg-in only-payload">
-					<span class="msg-avatar" aria-hidden="true">🍺</span>
 					<div class="bubble-in">
 						<div class="bubble-sender" id="bot-sender">Max</div>
 						<textarea id="bot-msg" rows="2" aria-label="Nachricht (bearbeitbar)" spellcheck="false"></textarea>
-						<div class="bubble-foot"><span>✎ Text direkt bearbeiten</span><span>{ vm.Time }</span></div>
+						<div class="bubble-foot">
+							<span>
+								@icons.Icon("pencil")
+								Text direkt bearbeitbar
+							</span><span>{ vm.Time }</span>
+						</div>
 					</div>
 				</div>
-				<div class="cron-chip only-cron">⏰ CronJob · Donnerstag 21:00 · Wochenreport</div>
-				<div class="cron-chip only-jahr">⏰ CronJob · letzter Donnerstag des Stammtischjahres 21:00 · Jahresbericht statt Wochenreport</div>
-				<div class="cron-chip only-wirt">⏰ CronJob · Donnerstag 16:00 · Tisch-Erinnerung an den Wirt</div>
+				<div class="cron-chip only-cron">
+					@icons.Icon("clock")
+					CronJob · Donnerstag 21:00 · Wochenreport
+				</div>
+				<div class="cron-chip only-jahr">
+					@icons.Icon("clock")
+					CronJob · letzter Donnerstag des Stammtischjahres 21:00 · Jahresbericht statt Wochenreport
+				</div>
+				<div class="cron-chip only-wirt">
+					@icons.Icon("clock")
+					CronJob · Donnerstag 16:00 · Tisch-Erinnerung an den Wirt
+				</div>
 				<div id="bot-response" aria-live="polite"></div>
-				<div class="bot-idle">Noch kein Durchlauf – links Szenario wählen und „Test starten".</div>
+				<div class="bot-idle">Noch kein Durchlauf – links Szenario wählen und „Test starten“.</div>
 			</div>
 			<details class="chat-json only-payload">
-				<summary>{ "{ }" } Webhook-JSON (Evolution-Event) anzeigen</summary>
+				<summary>
+					@icons.Icon("webhook")
+					Webhook-JSON (Evolution-Event) anzeigen
+					@icons.IconC("chevron-down", "chev")
+				</summary>
 				<textarea id="bot-json" name="payload" rows="14" spellcheck="false" aria-label="Webhook-JSON">{ vm.DefaultJSON }</textarea>
 			</details>
-		</div>
-		<div class="card bot-path" style="padding:20px">
-			<div class="card-title-sm">Verarbeitungspfad</div>
-			<div class="card-sub path-note-wait">füllt sich nach dem Testlauf</div>
-			<div class="card-sub path-note-done">so lief die Verarbeitung</div>
+		</section>
+		<section class="card bot-path" aria-labelledby="bt-path">
+			<div class="card-head stacked">
+				<h2 id="bt-path">Verarbeitungspfad</h2>
+				<p class="card-sub path-note-wait">füllt sich nach dem Testlauf</p>
+				<p class="card-sub path-note-done">so lief die Verarbeitung</p>
+			</div>
 			for _, s := range szenarien {
-				<div class="timeline steps-wait" data-for={ s.ID }>
+				<ol class="timeline steps-wait" data-for={ s.ID }>
 					for _, st := range WaitingSteps(s.ID, vm.Model) {
 						@step(st)
 					}
-				</div>
+				</ol>
 			}
 			<div id="bot-path-result"></div>
-		</div>
+		</section>
 	</form>
 }
 
 templ szenarioOption(s szenario, active string) {
-	<label class="scen">
+	<label class="scn">
 		if s.HasPayload {
 			<input
 				type="radio"
@@ -240,23 +312,36 @@ templ szenarioOption(s szenario, active string) {
 		} else {
 			<input type="radio" name="szenario" value={ s.ID } id={ "sz-" + s.ID } checked?={ s.ID == active }/>
 		}
-		<span class="scen-ico" aria-hidden="true">{ s.Icon }</span>
-		<span>
-			<span class="scen-label">{ s.Label }</span>
-			<span class="scen-hint">{ s.Hint }</span>
+		<span class="scn-ico">
+			@icons.Icon(s.Icon)
 		</span>
-		<span class="scen-radio" aria-hidden="true"></span>
+		<span class="scn-text">
+			<b>{ s.Label }</b>
+			<small>{ s.Hint }</small>
+		</span>
+		<span class="scn-radio" aria-hidden="true"></span>
 	</label>
 }
 
+// step ist ein Punkt im Verarbeitungspfad; der Punkt trägt das Icon des
+// Zustands (erledigt, übersprungen, Fehler, wartet).
 templ step(st Step) {
-	<div class={ "tl-step", "is-" + st.State }>
-		<span class="tl-rail"><span class="tl-dot"></span><span class="tl-line"></span></span>
-		<div class="tl-body">
-			<div class="tl-label">{ st.Label }</div>
-			if st.Detail != "" {
-				<div class="tl-detail">{ st.Detail }</div>
+	<li class={ "tl-step", "is-" + st.State }>
+		<span class="tl-dot">
+			switch st.State {
+				case "done":
+					@icons.Icon("check")
+				case "error":
+					@icons.Icon("x")
+				case "skipped":
+					@icons.Icon("minus")
 			}
-		</div>
-	</div>
+		</span>
+		<span class="tl-body">
+			<b class="tl-label">{ st.Label }</b>
+			if st.Detail != "" {
+				<small class="tl-detail">{ st.Detail }</small>
+			}
+		</span>
+	</li>
 }

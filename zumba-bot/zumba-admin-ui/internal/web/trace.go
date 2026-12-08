@@ -20,7 +20,9 @@ func (s *Server) handleTraceList(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, "ListTraces", err)
 		return
 	}
-	s.render(w, r, s.meta("Verlauf", "trace"), trace.List(traces))
+	m := s.meta("Verlauf", "trace")
+	m.HeadNote, m.HeadSub = "Verlauf", "Gruppen-Events der letzten drei Wochen, nur donnerstags."
+	s.render(w, r, m, trace.List(traces))
 }
 
 // handleTraceDetail zeigt den Flow-Graphen einer einzelnen Aufzeichnung.
@@ -35,7 +37,11 @@ func (s *Server) handleTraceDetail(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Aufzeichnung nicht gefunden", http.StatusNotFound)
 		return
 	}
-	s.render(w, r, s.meta(fmt.Sprintf("Verlauf · #%d", t.ID), "trace"), trace.Detail(*t))
+	m := s.meta(fmt.Sprintf("Verlauf · #%d", t.ID), "trace")
+	m.Heading = fmt.Sprintf("Event #%d", t.ID)
+	m.BackHref, m.BackLabel = "/trace", "Verlauf"
+	m.HeadNote, m.HeadSub = trace.PathLabel(t.Path), trace.FmtTime(t.CreatedAt)
+	s.render(w, r, m, trace.Detail(*t))
 }
 
 // replayClient: der Bot klassifiziert live – entscheidet Gemini, bis zu

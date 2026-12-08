@@ -1,55 +1,81 @@
 package trace
 
-import "github.com/michael/zumba-admin-ui/internal/store"
+import (
+	"github.com/michael/zumba-admin-ui/internal/store"
+	"github.com/michael/zumba-admin-ui/web/icons"
+)
 
+// Detail ist eine Aufzeichnung: Eckdaten, ggf. Erneut-verarbeiten, dann der
+// Verarbeitungspfad als Graph und die Roh-Payload. Den Rückweg zur Liste
+// setzt der Handler im Seitenkopf (BackHref).
 templ Detail(t store.Trace) {
-	<a class="back-link" href="/trace">← Verlauf</a>
-	<section class="card">
-		<div class="card-head" style="margin-bottom:14px">
-			<div>
-				<div class="card-title">Event #{ itoa(t.ID) }</div>
-				<div class="card-sub">{ FmtTime(t.CreatedAt) } · { orDash(t.UserName) }</div>
+	<div class="grid trace-detail">
+		<section class="card span-8">
+			<div class="card-head">
+				<div>
+					<h2>{ orDash(t.UserName) }</h2>
+					<p class="card-sub">{ FmtTime(t.CreatedAt) } · Event #{ itoa(t.ID) }</p>
+				</div>
+				if t.HasError {
+					<span class="pill is-red">
+						@icons.Icon("triangle-alert")
+						Fehler im Verlauf
+					</span>
+				}
 			</div>
-			if t.HasError {
-				<span class="pill is-red">⚠ Fehler im Verlauf</span>
+			if t.Message != "" {
+				<blockquote class="quote">
+					<span class="cap">Nachricht</span>
+					<p>{ t.Message }</p>
+				</blockquote>
+			} else {
+				<p class="muted">Keine Textnachricht (Typ { orDash(t.MessageType) }).</p>
 			}
-		</div>
-		<dl class="facts">
-			<div><dt>Pfad</dt><dd>{ PathIcon(t.Path) } { PathLabel(t.Path) }</dd></div>
-			if t.Classification != "" {
-				<div><dt>Klassifizierung</dt><dd>{ ClassLabel(t.Classification) } <span class="muted">({ t.Classification })</span></dd></div>
-			}
-			<div><dt>Aktion</dt><dd>{ ActionLabel(t.Action) }</dd></div>
-			<div><dt>Typ</dt><dd class="is-mono">{ orDash(t.MessageType) }</dd></div>
-			if t.ReplayOf > 0 {
-				<div><dt>Nachverarbeitung von</dt><dd><a class="card-link" href={ templ.URL(rowHref(t.ReplayOf)) }>Event #{ itoa(t.ReplayOf) }</a></dd></div>
-			}
-		</dl>
-		if t.Message != "" {
-			<div class="quote" style="margin-top:16px">
-				<span class="cap">Nachricht</span>
-				<p>{ t.Message }</p>
+		</section>
+		<section class="card span-4">
+			<dl class="facts">
+				<div>
+					<dt>Pfad</dt>
+					<dd class="fact-path">
+						@icons.Icon(PathIcon(t.Path))
+						{ PathLabel(t.Path) }
+					</dd>
+				</div>
+				if t.Classification != "" {
+					<div><dt>Klassifizierung</dt><dd><span class={ "pill", classPill(t.Classification) }>{ ClassLabel(t.Classification) }</span> <span class="muted">({ t.Classification })</span></dd></div>
+				}
+				<div><dt>Aktion</dt><dd>{ ActionLabel(t.Action) }</dd></div>
+				<div><dt>Typ</dt><dd class="is-mono">{ orDash(t.MessageType) }</dd></div>
+				if t.ReplayOf > 0 {
+					<div><dt>Nachverarbeitung von</dt><dd><a class="link" href={ templ.URL(rowHref(t.ReplayOf)) }>Event #{ itoa(t.ReplayOf) }</a></dd></div>
+				}
+			</dl>
+		</section>
+		if CanReplay(t) {
+			<div class="span-12">
+				@ReplayCard(t)
 			</div>
 		}
-	</section>
-	if CanReplay(t) {
-		@ReplayCard(t)
-	}
-	<section class="card card-flush">
-		<div class="flow-card-head">
-			<div class="card-title">Verarbeitungspfad</div>
-			<div class="flow-legend">
-				<span class="lg taken">genommen</span>
-				<span class="lg skipped">übersprungen</span>
-				<span class="lg error">Fehler</span>
+		<section class="card card-flush span-12">
+			<div class="flow-card-head">
+				<h2 class="card-title">Verarbeitungspfad</h2>
+				<div class="flow-legend">
+					<span class="lg taken">genommen</span>
+					<span class="lg skipped">übersprungen</span>
+					<span class="lg error">Fehler</span>
+				</div>
 			</div>
-		</div>
-		@FlowGraph(BuildGraph(t.Steps))
-		if t.RawPayload != "" {
-			<details class="raw" style="border-top:1px solid var(--line)">
-				<summary>{ "{ }" } Roh-Payload (Evolution-Event)</summary>
-				<pre>{ t.RawPayload }</pre>
-			</details>
-		}
-	</section>
+			@FlowGraph(BuildGraph(t.Steps))
+			if t.RawPayload != "" {
+				<details class="raw">
+					<summary>
+						@icons.Icon("webhook")
+						Roh-Payload (Evolution-Event)
+						@icons.IconC("chevron-down", "chev")
+					</summary>
+					<pre>{ t.RawPayload }</pre>
+				</details>
+			}
+		</section>
+	</div>
 }

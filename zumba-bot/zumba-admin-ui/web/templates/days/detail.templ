@@ -3,14 +3,16 @@ package days
 import (
 	"strconv"
 
+	"github.com/michael/zumba-admin-ui/web/icons"
 	"github.com/michael/zumba-admin-ui/web/templates/partials"
 )
 
-// SheetVM ist ein Donnerstag zum Bearbeiten – im Bottom-Sheet oder als
-// eigene Seite (Direktaufruf /days/{date}).
+// SheetVM ist ein Donnerstag zum Bearbeiten – im Bottom-Sheet, als Panel
+// neben den Kacheln oder als eigene Seite (Direktaufruf /days/{date}).
 type SheetVM struct {
 	ISO      string
 	Long     string // "Donnerstag, 2. Oktober 2026"
+	Short    string // "Do., 2. Oktober"
 	KW       int
 	Excluded bool
 	Present  int
@@ -22,6 +24,9 @@ type SheetVM struct {
 	// ReadOnly: der Tag liegt in einem abgeschlossenen (oder gar keinem)
 	// Stammtischjahr – Anzeige ja, Änderungen nein.
 	ReadOnly bool
+	// Season ist das Label des Stammtischjahres (für Links zurück in den
+	// Jahresüberblick), leer ohne gepflegtes Jahr.
+	Season string
 }
 
 type Person struct {
@@ -52,6 +57,7 @@ templ Sheet(vm SheetVM) {
 templ SheetBody(vm SheetVM, inSheet bool) {
 	<div
 		id="sheet-body"
+		class="day-sheet"
 		if inSheet {
 			hx-get={ "/days/" + vm.ISO + "?sheet=1" }
 			hx-trigger="absenceChanged from:body"
@@ -62,9 +68,9 @@ templ SheetBody(vm SheetVM, inSheet bool) {
 		}
 	>
 		<div class="sheet-head">
-			@stepButton(vm.PrevISO, "‹", "Vorheriger Donnerstag", inSheet)
+			@stepButton(vm.PrevISO, "chevron-left", "Vorheriger Donnerstag", inSheet)
 			<div class="sheet-title">
-				<div class="sheet-date">{ vm.Long }</div>
+				<div class="sheet-date">{ vm.Short }</div>
 				<div class="sheet-meta">
 					if vm.Excluded {
 						Sperrtag · KW { strconv.Itoa(vm.KW) }
@@ -75,7 +81,12 @@ templ SheetBody(vm SheetVM, inSheet bool) {
 					}
 				</div>
 			</div>
-			@stepButton(vm.NextISO, "›", "Nächster Donnerstag", inSheet)
+			@stepButton(vm.NextISO, "chevron-right", "Nächster Donnerstag", inSheet)
+			if inSheet {
+				<button type="button" class="btn-quiet sheet-x" data-sheet-close aria-label="Schließen" title="Schließen">
+					@icons.Icon("x")
+				</button>
+			}
 		</div>
 		if len(vm.Strip) > 0 {
 			<div class="sheet-strip">
@@ -95,29 +106,9 @@ templ SheetBody(vm SheetVM, inSheet bool) {
 				}
 			</div>
 		}
-		if vm.Excluded {
-			<p class="sheet-note">Dieser Donnerstag ist gesperrt und zählt nicht in die Auswertung.</p>
-		} else {
-			if vm.ReadOnly {
-				<p class="sheet-note" style="padding-top:0">Abgeschlossenes Stammtischjahr – nur Ansicht.</p>
-			}
-			<div class="sheet-grid">
-				for _, c := range vm.Cells {
-					<button
-						type="button"
-						class={ "person", templ.KV("is-absent", c.Absent) }
-						title={ personTitle(c, vm.ReadOnly) }
-						{ partials.Toggle(c.UserID, vm.ISO, vm.ReadOnly)... }
-					>
-						<span class="emo-box is-34" aria-hidden="true">{ c.Emoji }</span>
-						<span class="person-text">
-							<span class="person-name">{ c.Name }</span>
-							<span class="person-status">{ status(c) }</span>
-						</span>
-					</button>
-				}
-			</div>
-		}
+		<div class="sheet-body">
+			@People(vm)
+		</div>
 		if inSheet {
 			<div class="sheet-foot">
 				<button type="button" class="btn btn-primary" data-sheet-close>Fertig</button>
@@ -126,48 +117,161 @@ templ SheetBody(vm SheetVM, inSheet bool) {
 	</div>
 }
 
-templ stepButton(iso, glyph, label string, inSheet bool) {
+// People sind die Personen eines Donnerstags: oben, wer abgemeldet ist (mit
+// Nachricht), darunter, wer da ist. Jede Zeile ist ein Schalter.
+templ People(vm SheetVM) {
+	if vm.Excluded {
+		<p class="dp-empty">
+			@icons.Icon("calendar-off")
+			Dieser Donnerstag ist gesperrt und zählt nicht in die Auswertung.
+		</p>
+	} else {
+		<h3 class="dp-group">Abgemeldet <span>{ strconv.Itoa(vm.Absent) }</span></h3>
+		if vm.Absent == 0 {
+			<p class="dp-empty is-good">
+				@icons.Icon("party-popper")
+				Niemand abgemeldet – volle Runde.
+			</p>
+		} else {
+			<ul class="dp-list" role="list">
+				for _, c := range vm.Cells {
+					if c.Absent {
+						<li>
+							<button
+								type="button"
+								class="dp-row is-absent"
+								role="switch"
+								aria-checked="false"
+								aria-label={ switchLabel(c, vm.ReadOnly) }
+								title={ personTitle(c, vm.ReadOnly) }
+								{ partials.Toggle(c.UserID, vm.ISO, vm.ReadOnly)... }
+							>
+								<span class="avatar" aria-hidden="true">{ c.Emoji }</span>
+								<span class="dp-text">
+									<b>{ c.Name }</b>
+									<span>{ status(c) }</span>
+								</span>
+								<span class="switch" aria-hidden="true"></span>
+							</button>
+						</li>
+					}
+				}
+			</ul>
+		}
+		<h3 class="dp-group">Da <span>{ strconv.Itoa(vm.Present) }</span></h3>
+		<ul class="dp-chips" role="list">
+			for _, c := range vm.Cells {
+				if !c.Absent {
+					<li>
+						<button
+							type="button"
+							class="dp-chip"
+							role="switch"
+							aria-checked="true"
+							aria-label={ switchLabel(c, vm.ReadOnly) }
+							title={ personTitle(c, vm.ReadOnly) }
+							{ partials.Toggle(c.UserID, vm.ISO, vm.ReadOnly)... }
+						>
+							<span class="avatar sm" aria-hidden="true">{ c.Emoji }</span>
+							<b>{ c.Name }</b>
+							<span class="switch" aria-hidden="true"></span>
+						</button>
+					</li>
+				}
+			}
+		</ul>
+	}
+}
+
+templ stepButton(iso, icon, label string, inSheet bool) {
 	if iso == "" {
-		<button type="button" class="btn btn-nav" disabled aria-label={ label }>{ glyph }</button>
+		<button type="button" class="btn-nav" disabled aria-label={ label }>
+			@icons.Icon(icon)
+		</button>
 	} else if inSheet {
 		<button
 			type="button"
-			class="btn btn-nav"
+			class="btn-nav"
 			aria-label={ label }
 			title={ label }
 			hx-get={ "/days/" + iso + "?sheet=1" }
 			hx-select="#sheet-body"
 			hx-target="#sheet-body"
 			hx-swap="outerHTML"
-		>{ glyph }</button>
+		>
+			@icons.Icon(icon)
+		</button>
 	} else {
-		<a class="btn btn-nav" href={ templ.URL("/days/" + iso) } aria-label={ label } title={ label }>{ glyph }</a>
+		<a class="btn-nav" href={ templ.URL("/days/" + iso) } aria-label={ label } title={ label }>
+			@icons.Icon(icon)
+		</a>
 	}
 }
 
 // Detail ist der Direktaufruf als eigene Seite.
 templ Detail(vm SheetVM) {
-	<a class="back-link" href="/days">← Alle Donnerstage</a>
-	<section class="card card-flush" style="max-width:720px">
-		@SheetBody(vm, false)
-	</section>
+	<div class="pg-day-detail grid">
+		<section class="card span-8 day-detail-card">
+			@SheetBody(vm, false)
+		</section>
+		<aside class="span-4 stack">
+			<div class="card">
+				<div class="card-head"><h2>So geht’s</h2></div>
+				<p class="card-sub">
+					if vm.ReadOnly {
+						Abgeschlossenes Stammtischjahr – nur Ansicht.
+					} else {
+						Ein Klick auf eine Person schaltet zwischen da und abgemeldet um und wird sofort gespeichert.
+					}
+				</p>
+				<p class="card-note">
+					<a class="link" href={ templ.URL(overviewURL(vm)) }>
+						Im Jahresüberblick zeigen
+						@icons.Icon("arrow-right")
+					</a>
+				</p>
+			</div>
+		</aside>
+	</div>
+}
+
+// overviewURL: die Donnerstage-Seite mit diesem Tag im passenden Jahr.
+func overviewURL(vm SheetVM) string {
+	u := "/days?tag=" + vm.ISO
+	if vm.Season != "" {
+		u += "&jahr=" + vm.Season
+	}
+	return u
 }
 
 func status(c Person) string {
 	if !c.Absent {
-		return "anwesend"
+		return "da"
 	}
 	if c.Message != "" {
 		return "„" + c.Message + "“"
 	}
-	return "abgemeldet"
+	return "abgemeldet, ohne Nachricht"
+}
+
+func switchLabel(c Person, readOnly bool) string {
+	if readOnly {
+		if c.Absent {
+			return c.Name + ": abgemeldet"
+		}
+		return c.Name + ": da"
+	}
+	if c.Absent {
+		return c.Name + ": abgemeldet – auf da setzen"
+	}
+	return c.Name + ": da – auf abgemeldet setzen"
 }
 
 func personTitle(c Person, readOnly bool) string {
 	t := c.Name + " – " + status(c)
 	if !readOnly {
 		if c.Absent {
-			t += " · Klick = anwesend"
+			t += " · Klick = da"
 		} else {
 			t += " · Klick = abgemeldet"
 		}

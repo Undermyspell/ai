@@ -7,8 +7,10 @@ import (
 	"strings"
 
 	"github.com/michael/zumba-admin-ui/internal/store"
+	"github.com/michael/zumba-admin-ui/web/templates"
 	"github.com/michael/zumba-admin-ui/web/templates/mldaten"
 	"github.com/michael/zumba-admin-ui/web/templates/mldocs"
+	"github.com/michael/zumba-admin-ui/web/templates/partials"
 )
 
 // mlListLimit begrenzt die Liste je Quelle; mehr ist zum Labeln nicht nötig
@@ -34,7 +36,32 @@ func (s *Server) handleMLDaten(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	vm := mldaten.VM{Head: s.mlHead(r, q), Filter: f, Items: items, Limit: mlListLimit}
-	s.render(w, r, s.meta("ML-Daten", "ml-"+string(q)), mldaten.Page(vm))
+	meta := s.labMeta("ML-Daten", "ml-"+string(q), vm.Head)
+	meta.HeadNote, meta.HeadSub = "Daten fürs eigene Modell", mlQuelleKurz(q)
+	s.render(w, r, meta, mldaten.Page(vm))
+}
+
+// labMeta ist die Meta der Labor-Seiten: die Reiter Synthetics, Whatsapp und
+// Manuell tragen die Zahl offener Einträge.
+func (s *Server) labMeta(title, active string, head mldaten.HeadVM) templates.PageMeta {
+	meta := s.meta(title, active)
+	for _, t := range head.Tabs {
+		if c := mldaten.TabCount(t.Counts); c != "" {
+			meta.TabCounts = append(meta.TabCounts, partials.TabCount{Key: "ml-" + string(t.Quelle), Count: c})
+		}
+	}
+	return meta
+}
+
+func mlQuelleKurz(q store.MLQuelle) string {
+	switch q {
+	case store.MLSynthetics:
+		return "Generierte Nachrichten labeln oder verwerfen"
+	case store.MLWhatsapp:
+		return "Echte Gruppennachrichten – das Testset"
+	default:
+		return "Eigene Prüffälle von ML-Test"
+	}
 }
 
 // handleMLDatenKopf liefert nur Tabs und Zähler – nach jedem Label lädt sich
@@ -92,7 +119,9 @@ func (s *Server) handleMLShadowRedirect(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *Server) handleMLDocs(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, s.meta("ML-Doku", "mldocs"), mldocs.Page())
+	meta := s.labMeta("ML-Doku", "mldocs", s.mlHead(r, store.MLWhatsapp))
+	meta.HeadNote, meta.HeadSub = "Doku", "Wie das eigene Modell gebaut ist"
+	s.render(w, r, meta, mldocs.Page())
 }
 
 // mlHead zählt alle drei Quellen für die Tabs. Fehlt eine Tabelle (der Bot

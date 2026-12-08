@@ -1,9 +1,14 @@
 package excluded
 
-import "strconv"
+import (
+	"strconv"
+
+	"github.com/michael/zumba-admin-ui/web/icons"
+)
 
 type ListVM struct {
 	Label       string // Stammtischjahr, z. B. "2026"
+	Range       string // "04.12.2025 – 14.12.2026"
 	Months      []Month
 	Locked      []Locked // neueste zuerst
 	Suggestions []Suggestion
@@ -20,7 +25,7 @@ type Month struct {
 type Day struct {
 	ISO     string
 	Day     int
-	Sub     string // "65%", "KW 41" oder "✕"
+	Sub     string // "65 %", "KW 41", "kommt" oder "✕"
 	Title   string
 	Class   string
 	Locked  bool
@@ -28,9 +33,11 @@ type Day struct {
 }
 
 type Locked struct {
-	ISO   string
-	Label string
-	Sub   string // "KW 20 · 2026-05-14"
+	ISO  string
+	DM   string // "25.12."
+	Year int
+	Name string // Feiertag, sonst „Sperrtag"
+	Sub  string // "Do. · KW 52"
 }
 
 type Suggestion struct {
@@ -44,32 +51,44 @@ templ List(vm ListVM) {
 	@ListRegion(vm)
 }
 
+// legendSpan füllt die letzte Kalenderzeile (3 Spalten) mit der Legende.
+func legendSpan(months int) string {
+	switch months % 3 {
+	case 0:
+		return "span-3"
+	case 1:
+		return "span-2"
+	default:
+		return ""
+	}
+}
+
 // ListRegion ist das HTMX-Swap-Ziel: nach jedem Sperren/Freigeben kommt die
 // ganze Ansicht neu, damit Kalender, Liste und Vorschläge zusammenpassen.
 templ ListRegion(vm ListVM) {
-	<section id="excluded-region" class="grid-side">
-		<div class="card">
+	<section id="excluded-region" class="pg-excluded grid">
+		<div class="card span-8 cal-card">
 			<div class="card-head">
-				<div>
-					<div class="card-title">Stammtischjahr { vm.Label } · alle Donnerstage</div>
-					<div class="card-sub">
-						if vm.ReadOnly {
-							Archiv, nur Ansicht. Gesperrte Tage fallen aus Statistik, Strafen und Wrapped.
-						} else {
-							Donnerstag anklicken = sperren / freigeben. Gesperrte Tage fallen aus Statistik, Strafen und Wrapped.
-						}
-					</div>
-				</div>
-				<div class="legend">
-					<span><i class="lg-good"></i>stattgefunden</span>
-					<span><i class="lg-up"></i>kommend</span>
-					<span><i class="lg-red"></i>gesperrt</span>
-				</div>
+				<h2>
+					Jahreskalender { vm.Label }
+					if vm.Range != "" {
+						<small>{ vm.Range }</small>
+					}
+				</h2>
+				<span class="cal-hint">
+					if vm.ReadOnly {
+						@icons.Icon("lock")
+						Archiv, nur Ansicht
+					} else {
+						@icons.Icon("check-check")
+						Klick sperrt oder gibt frei
+					}
+				</span>
 			</div>
-			<div class="cal-grid">
+			<div class="cal">
 				for _, m := range vm.Months {
 					<div class="cal-month">
-						<div class="cal-month-head"><span>{ m.Label }</span><span>{ strconv.Itoa(m.Year) }</span></div>
+						<h3>{ m.Label } { strconv.Itoa(m.Year) }</h3>
 						<div class="cal-days">
 							for _, d := range m.Days {
 								<button
@@ -80,91 +99,110 @@ templ ListRegion(vm ListVM) {
 									aria-pressed={ strconv.FormatBool(d.Locked) }
 									{ dayToggle(d, vm.ReadOnly)... }
 								>
-									<span class="d">{ strconv.Itoa(d.Day) }</span>
-									<span class="s">{ d.Sub }</span>
+									<b>{ strconv.Itoa(d.Day) }</b>
+									<span>{ d.Sub }</span>
 								</button>
 							}
 						</div>
 					</div>
 				}
-			</div>
-		</div>
-		<div class="stack side-col">
-			<div class="card">
-				<div class="card-head">
-					<div class="card-title-sm">Gesperrt</div>
-					<span class="card-meta">{ strconv.Itoa(len(vm.Locked)) } Tage</span>
-				</div>
-				<div class="rows" style="margin-top:6px">
-					for _, l := range vm.Locked {
-						<div class="ex-row">
-							<span>
-								<span class="ex-label">{ l.Label }</span>
-								<span class="ex-iso">{ l.Sub }</span>
-							</span>
-							if !vm.ReadOnly {
-								<button
-									type="button"
-									class="btn btn-danger btn-xs"
-									hx-delete={ "/excluded/" + l.ISO }
-									hx-target="#excluded-region"
-									hx-swap="outerHTML"
-									hx-confirm="Sperrtag wirklich freigeben? Der Donnerstag zählt dann wieder in Statistik und Strafen."
-								>Freigeben</button>
-							}
-						</div>
-					}
-				</div>
-				if len(vm.Locked) == 0 {
-					<p class="card-sub" style="padding:10px 0">Keine Sperrtage – jeder Donnerstag zählt.</p>
-				}
-			</div>
-			if len(vm.Suggestions) > 0 {
-				<div class="card">
-					<div class="card-title-sm">Vorschläge</div>
-					<div class="card-sub" style="margin-bottom:10px">Feiertage, die auf einen Donnerstag fallen</div>
-					<div class="stack-sm" style="gap:6px">
-						for _, sg := range vm.Suggestions {
-							<button
-								type="button"
-								class="suggest"
-								disabled?={ sg.Done || vm.ReadOnly }
-								if !sg.Done && !vm.ReadOnly {
-									hx-post="/excluded"
-									hx-vals={ `{"date":"` + sg.ISO + `"}` }
-									hx-target="#excluded-region"
-									hx-swap="outerHTML"
-								}
-							>
-								<span>
-									<span class="suggest-label">{ sg.Label }</span>
-									<span class="suggest-date">{ sg.Date }</span>
-								</span>
-								<span class="suggest-act">
-									if sg.Done {
-										✓ gesperrt
-									} else {
-										+ sperren
-									}
-								</span>
-							</button>
-						}
+				<div class={ "cal-month", "cal-legend", legendSpan(len(vm.Months)) }>
+					<h3>So liest du den Kalender</h3>
+					<div class="cal-legend-items" aria-hidden="true">
+						<span><span class="cal-day mini"><b>8</b><span>80 %</span></span>gelaufen, mit Quote</span>
+						<span><span class="cal-day mini is-locked"><b>13</b><span>✕</span></span>gesperrt</span>
+						<span><span class="cal-day mini is-next"><b>10</b><span>kommt</span></span>steht noch aus</span>
 					</div>
 				</div>
+			</div>
+		</div>
+		<aside class="span-4 stack">
+			<section class="card" aria-labelledby="bl-title">
+				<div class="card-head">
+					<h2 id="bl-title">Gesperrt <small>{ strconv.Itoa(len(vm.Locked)) }</small></h2>
+				</div>
+				if len(vm.Locked) == 0 {
+					<p class="bl-empty">Keine Sperrtage – jeder Donnerstag zählt.</p>
+				} else {
+					<ul class="bl-list" role="list">
+						for _, l := range vm.Locked {
+							<li class="bl-row">
+								<span class="bl-date"><b>{ l.DM }</b><small>{ strconv.Itoa(l.Year) }</small></span>
+								<span class="bl-text"><b>{ l.Name }</b><small>{ l.Sub }</small></span>
+								if !vm.ReadOnly {
+									<button
+										type="button"
+										class="btn btn-ghost btn-sm"
+										hx-delete={ "/excluded/" + l.ISO }
+										hx-target="#excluded-region"
+										hx-swap="outerHTML"
+										hx-confirm="Sperrtag wirklich freigeben? Der Donnerstag zählt dann wieder in Statistik und Strafen."
+									>Freigeben</button>
+								}
+							</li>
+						}
+					</ul>
+				}
+			</section>
+			if len(vm.Suggestions) > 0 {
+				<section class="card" aria-labelledby="sg-title">
+					<div class="card-head">
+						<h2 id="sg-title">Vorschläge</h2>
+					</div>
+					<p class="card-sub">Feiertage, die auf einen Donnerstag fallen.</p>
+					<ul class="sg-list" role="list">
+						for _, sg := range vm.Suggestions {
+							<li class={ "sg-row", templ.KV("is-done", sg.Done) }>
+								<span class="sg-ico">
+									if sg.Done {
+										@icons.Icon("calendar-check")
+									} else {
+										@icons.Icon("calendar-plus")
+									}
+								</span>
+								<span class="sg-text"><b>{ sg.Label }</b><small>{ sg.Date }</small></span>
+								if sg.Done {
+									<span class="sg-done">
+										@icons.Icon("check")
+										gesperrt
+									</span>
+								} else if !vm.ReadOnly {
+									<button
+										type="button"
+										class="btn btn-ghost btn-sm"
+										hx-post="/excluded"
+										hx-vals={ `{"date":"` + sg.ISO + `"}` }
+										hx-target="#excluded-region"
+										hx-swap="outerHTML"
+									>
+										@icons.Icon("plus")
+										sperren
+									</button>
+								}
+							</li>
+						}
+					</ul>
+				</section>
 			}
 			if !vm.ReadOnly {
-				<div class="card">
-					<div class="card-title-sm" style="margin-bottom:8px">Datum eingeben</div>
+				<section class="card" aria-labelledby="add-title">
+					<div class="card-head">
+						<h2 id="add-title">Datum sperren</h2>
+					</div>
 					<form data-thursday-form hx-post="/excluded" hx-target="#excluded-region" hx-swap="outerHTML">
-						<div class="ex-form">
-							<input class="input" type="date" name="date" required aria-label="Donnerstag wählen"/>
-							<button type="submit" class="btn btn-primary">Sperren</button>
+						<div class="field">
+							<label class="field-label" for="ex-date">Donnerstag</label>
+							<div class="add-row">
+								<input class="input" id="ex-date" type="date" name="date" required/>
+								<button type="submit" class="btn btn-primary">Sperren</button>
+							</div>
 						</div>
 						<div class="form-msg" role="status"></div>
+						<p class="hint">Nur Donnerstage. Gesperrte Tage fallen aus Statistik, Strafen und Wrapped.</p>
 					</form>
-				</div>
+				</section>
 			}
-		</div>
+		</aside>
 	</section>
 }
 

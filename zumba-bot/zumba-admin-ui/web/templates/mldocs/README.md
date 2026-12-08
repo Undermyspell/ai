@@ -349,7 +349,7 @@ ihrer Herkunft, nicht nach ihrer Rolle – die Rolle ändert sich mit der Zeit.
 - **Echte Nachrichten ins Training** erst, wenn genug da sind (Richtwert ~300
   echte, davon ≥ 30 Zusagen), dann rollierend: ältere ins Training, die
   jüngsten Wochen als Test.
-- **Gelabelt wird alles im Admin-UI** (Menüpunkte Synthetics · Whatsapp ·
+- **Gelabelt wird alles im Admin-UI** (Bereich Labor, Reiter Synthetics · Whatsapp ·
   Manuell, Seite `/ml-daten`). „Offen" heißt: in dieser Runde noch nicht von
   Hand gelabelt (`labeled_at` leer). Tasten 1/2/3, 0 verwirft eine Synthetic.
 

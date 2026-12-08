@@ -99,9 +99,34 @@
     }
   });
 
+  /* ── Zahlen an den Reitern ───────────────────────────────────────────
+     Die Reiter Synthetics/Whatsapp/Manuell stehen im Seitenkopf (Layout).
+     Der Kopf der Quelle (#ml-head) lädt sich nach jedem Label neu und trägt
+     die offenen Einträge aller Quellen in data-tab-counts. */
+  function syncTabCounts() {
+    var head = document.getElementById("ml-head");
+    if (!head || !head.dataset.tabCounts) return;
+    var counts;
+    try { counts = JSON.parse(head.dataset.tabCounts); } catch (e) { return; }
+    Object.keys(counts).forEach(function (key) {
+      var q = key.replace(/^ml-/, "");
+      var tab = document.querySelector('.tabs a.tab[href="/ml-daten?quelle=' + q + '"]');
+      if (!tab) return;
+      var c = tab.querySelector(".count");
+      if (!counts[key]) { if (c) c.remove(); return; }
+      if (!c) {
+        c = document.createElement("span");
+        c.className = "count";
+        tab.appendChild(c);
+      }
+      c.textContent = counts[key];
+    });
+  }
+
   // Nach dem Label: nächste sichtbare Zeile, sonst die vorige, sonst die
   // eben gelabelte selbst (wenn sie sichtbar geblieben ist).
   document.addEventListener("htmx:afterSettle", function () {
+    syncTabCounts();
     if (!advanceFrom) return;
     var r = document.getElementById(advanceFrom);
     advanceFrom = null;

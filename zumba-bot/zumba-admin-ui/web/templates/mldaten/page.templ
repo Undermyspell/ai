@@ -1,12 +1,14 @@
 package mldaten
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
 
 	"github.com/michael/zumba-admin-ui/internal/store"
+	"github.com/michael/zumba-admin-ui/web/icons"
 )
 
 // Tab ist ein Reiter (eine Quelle) mit ihren Zählern.
@@ -34,57 +36,89 @@ type VM struct {
 var labels = []string{"true", "false", "invalid"}
 
 templ Page(vm VM) {
-	@Head(vm.Head)
-	@toolbar(vm)
-	@list(vm)
+	<div class="grid labor">
+		<div class="span-8 stack labor-main">
+			@toolbar(vm)
+			@list(vm)
+		</div>
+		<aside class="span-4 stack labor-side is-first-m">
+			@Head(vm.Head)
+			<section class="card ml-keys-card" aria-labelledby="keys-title">
+				<div class="card-head"><h2 id="keys-title">Tastatur</h2></div>
+				<p class="ml-keys">Zeile anklicken, dann:</p>
+				<dl class="ml-keymap">
+					<div><dt><kbd>1</kbd></dt><dd>Zusage</dd></div>
+					<div><dt><kbd>2</kbd></dt><dd>Absage</dd></div>
+					<div><dt><kbd>3</kbd></dt><dd>invalid</dd></div>
+					if vm.Head.Active == store.MLSynthetics {
+						<div><dt><kbd>0</kbd></dt><dd>verwerfen</dd></div>
+					}
+					<div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>blättern</dd></div>
+				</dl>
+				<p class="card-note">Nach dem Label springt es zur nächsten Zeile. Ein Label lässt sich jederzeit ändern.</p>
+			</section>
+		</aside>
+	</div>
 }
 
+// Head ist die Karte der aktiven Quelle mit ihren Zählern. Sie lädt sich nach
+// jedem Label selbst neu (Ereignis „mlLabeled"); data-tab-counts trägt die
+// offenen Einträge aller Quellen, mldaten.js setzt damit die Zahlen an den
+// Reitern im Seitenkopf.
 templ Head(h HeadVM) {
-	<div
+	<section
 		id="ml-head"
-		class="stack"
-		style="gap:14px"
+		class="card ml-head"
+		aria-labelledby="ml-head-title"
+		data-tab-counts={ tabCountsJSON(h) }
 		hx-get={ "/ml-daten/kopf?quelle=" + string(h.Active) }
 		hx-trigger="mlLabeled from:body"
 		hx-swap="outerHTML"
 	>
-		<nav class="seg ml-tabs" aria-label="Quelle">
-			for _, t := range h.Tabs {
-				<a href={ templ.SafeURL("/ml-daten?quelle=" + string(t.Quelle)) } class={ templ.KV("is-active", t.Quelle == h.Active) }>
-					{ quelleName(t.Quelle) }
-					<span class="ml-tab-count">{ tabCount(t.Counts) }</span>
-				</a>
+		<div class="card-head">
+			<h2 id="ml-head-title">{ quelleName(h.Active) }</h2>
+			if h.Counts.Total > 0 && h.Counts.Offen == 0 {
+				<span class="badge badge-green">
+					@icons.Icon("check")
+					alles gelabelt
+				</span>
 			}
-		</nav>
-		<p class="card-sub" style="margin:0">{ quelleText(h.Active) }</p>
-		<section class="grid-4">
-			<div class="tile">
-				<div class="tile-body">
-					<div class="tile-label">Nachrichten</div>
-					<div class="tile-value is-big">{ strconv.Itoa(h.Counts.Total) }</div>
-					if h.Counts.Verworfen > 0 {
-						<div class="tile-sub">{ strconv.Itoa(h.Counts.Verworfen) } verworfen</div>
-					}
-				</div>
+		</div>
+		<p class="card-sub">{ quelleText(h.Active) }</p>
+		<dl class="ml-counts">
+			<div>
+				<dt>Nachrichten</dt>
+				<dd>{ strconv.Itoa(h.Counts.Total) }</dd>
+				if h.Counts.Verworfen > 0 {
+					<dd class="ml-count-sub">{ strconv.Itoa(h.Counts.Verworfen) } verworfen</dd>
+				}
 			</div>
-			<div class="tile"><div class="tile-body"><div class="tile-label">Offen</div><div class="tile-value is-big t-blue">{ strconv.Itoa(h.Counts.Offen) }</div></div></div>
-			<div class="tile"><div class="tile-body"><div class="tile-label">Gelabelt</div><div class="tile-value is-big t-green">{ strconv.Itoa(h.Counts.Geprueft) }</div></div></div>
-			<div class="tile">
-				<div class="tile-body">
-					<div class="tile-label">Je Label</div>
-					<div class="ml-labels" style="margin-top:8px">
-						<span class="lbl lbl-true">Zusage { strconv.Itoa(h.Counts.Zusage) }</span>
-						<span class="lbl lbl-false">Absage { strconv.Itoa(h.Counts.Absage) }</span>
-						<span class="lbl lbl-invalid">invalid { strconv.Itoa(h.Counts.Invalid) }</span>
-					</div>
-				</div>
+			<div>
+				<dt>Offen</dt>
+				<dd class="is-accent">{ strconv.Itoa(h.Counts.Offen) }</dd>
 			</div>
-		</section>
-	</div>
+			<div>
+				<dt>Gelabelt</dt>
+				<dd class="is-green">{ strconv.Itoa(h.Counts.Geprueft) }</dd>
+			</div>
+		</dl>
+		if n := h.Counts.Zusage + h.Counts.Absage + h.Counts.Invalid; n > 0 {
+			<div class="ml-split" role="img" aria-label={ fmt.Sprintf("Je Label: %d Zusage, %d Absage, %d invalid", h.Counts.Zusage, h.Counts.Absage, h.Counts.Invalid) }>
+				<i class="lbl-true" style={ splitWidth(h.Counts.Zusage, n) }></i>
+				<i class="lbl-false" style={ splitWidth(h.Counts.Absage, n) }></i>
+				<i class="lbl-invalid" style={ splitWidth(h.Counts.Invalid, n) }></i>
+			</div>
+		}
+		<div class="ml-labels ml-labels-head">
+			<span class="lbl lbl-true">Zusage { strconv.Itoa(h.Counts.Zusage) }</span>
+			<span class="lbl lbl-false">Absage { strconv.Itoa(h.Counts.Absage) }</span>
+			<span class="lbl lbl-invalid">invalid { strconv.Itoa(h.Counts.Invalid) }</span>
+		</div>
+	</section>
 }
 
 templ toolbar(vm VM) {
-	<div class="toolbar ml-toolbar">
+	<div class="ml-toolbar">
 		<div class="seg seg-inline" role="group" aria-label="Status">
 			for _, o := range statusOptions(vm.Head.Active) {
 				<a href={ filterURL(vm, o.value, vm.Filter.Label) } class={ templ.KV("is-active", vm.Filter.Status == o.value) }>{ o.label }</a>
@@ -96,14 +130,14 @@ templ toolbar(vm VM) {
 				<a href={ filterURL(vm, vm.Filter.Status, l) } class={ templ.KV("is-active", vm.Filter.Label == l) }>{ labelText(l) }</a>
 			}
 		</div>
-		<form class="search chrome ml-search" method="get" action="/ml-daten" role="search">
+		<form class="ml-search" method="get" action="/ml-daten" role="search">
 			<input type="hidden" name="quelle" value={ string(vm.Head.Active) }/>
 			<input type="hidden" name="status" value={ vm.Filter.Status }/>
 			if vm.Filter.Label != "" {
 				<input type="hidden" name="label" value={ vm.Filter.Label }/>
 			}
-			<span aria-hidden="true">⌕</span>
-			<input type="search" name="q" value={ vm.Filter.Query } placeholder="Text suchen" aria-label="Text suchen"/>
+			@icons.Icon("search")
+			<input class="input" type="search" name="q" value={ vm.Filter.Query } placeholder="Text suchen" aria-label="Text suchen"/>
 		</form>
 	</div>
 }
@@ -118,13 +152,8 @@ templ list(vm VM) {
 		</section>
 	} else {
 		<div class="ml-listbar">
-			<p class="ml-keys">
-				Tastatur: Zeile anklicken, dann
-				<kbd>1</kbd> Zusage · <kbd>2</kbd> Absage · <kbd>3</kbd> invalid
-				if vm.Head.Active == store.MLSynthetics {
-					· <kbd>0</kbd> verwerfen
-				}
-				· <kbd>↑</kbd> <kbd>↓</kbd> blättern. Nach dem Label springt es zur nächsten Zeile.
+			<p class="ml-count-line">
+				{ itemsLine(vm) }
 			</p>
 			if vm.Filter.Status != store.MLGeprueft {
 				<label class="ml-hide">
@@ -144,9 +173,6 @@ templ list(vm VM) {
 				<p>Alles in dieser Liste gelabelt – ausgeblendet. Haken bei „Gelabelte ausblenden“ raus zeigt sie wieder.</p>
 			</div>
 		</section>
-		if len(vm.Items) >= vm.Limit {
-			<p class="card-sub">Die ersten { strconv.Itoa(vm.Limit) } – Filter oder Suche grenzen ein.</p>
-		}
 	}
 }
 
@@ -158,19 +184,25 @@ templ Row(it store.MLItem) {
 				<span class="ml-user">{ it.UserName }</span>
 			}
 			if it.DecidedBy == "modell" {
-				<span class="pill is-blue">eigenes Modell entschied</span>
+				<span class="badge badge-outline">eigenes Modell entschied</span>
 			}
 			if meta := synthMeta(it); meta != "" {
 				<span class="ml-meta">{ meta }</span>
 			}
 			<span class="ml-state">
+				if rowClass(it) == "is-bad" {
+					<span class="badge badge-amber" title="Gemini und das eigene Modell sind sich uneins">weicht ab</span>
+				}
 				switch  {
 					case it.Offen():
-						<span class="pill is-dashed-blue">offen</span>
+						<span class="badge badge-outline">offen</span>
 					case it.Verworfen:
-						<span class="pill is-red">verworfen</span>
+						<span class="badge badge-red">verworfen</span>
 					default:
-						<span class="pill is-green">✓ gelabelt { it.LabeledAt.Format("02.01.") }</span>
+						<span class="badge badge-green">
+							@icons.Icon("check")
+							{ "gelabelt " + it.LabeledAt.Format("02.01.") }
+						</span>
 				}
 			</span>
 		</div>
@@ -239,9 +271,15 @@ templ Row(it store.MLItem) {
 
 templ verdict(who string, ok bool) {
 	if ok {
-		<span class="pill is-solid-green">{ who } ✓</span>
+		<span class="badge badge-green">
+			@icons.Icon("check")
+			{ who }
+		</span>
 	} else {
-		<span class="pill is-solid-red">{ who } ✗</span>
+		<span class="badge badge-red">
+			@icons.Icon("x")
+			{ who }
+		</span>
 	}
 }
 
@@ -254,7 +292,7 @@ func statusOptions(q store.MLQuelle) []option {
 		{store.MLAlle, "Alle"},
 	}
 	if q == store.MLWhatsapp {
-		opts = append(opts, option{store.MLAbweichung, "Gemini ≠ Modell"})
+		opts = append(opts, option{store.MLAbweichung, "Abweichung"})
 	}
 	return opts
 }
@@ -371,15 +409,36 @@ func quelleText(q store.MLQuelle) string {
 	}
 }
 
-func tabCount(c store.MLCounts) string {
-	switch {
-	case c.Total == 0:
-		return "leer"
-	case c.Offen == 0:
-		return "✓"
-	default:
-		return strconv.Itoa(c.Offen) + " offen"
+// TabCount ist die Zahl am Reiter einer Quelle: offene Einträge, sonst nichts.
+func TabCount(c store.MLCounts) string {
+	if c.Offen > 0 {
+		return strconv.Itoa(c.Offen)
 	}
+	return ""
+}
+
+func tabCountsJSON(h HeadVM) string {
+	m := map[string]string{}
+	for _, t := range h.Tabs {
+		m["ml-"+string(t.Quelle)] = TabCount(t.Counts)
+	}
+	b, _ := json.Marshal(m)
+	return string(b)
+}
+
+func splitWidth(n, _ int) templ.SafeCSS {
+	return templ.SafeCSS(fmt.Sprintf("flex-grow:%d", n))
+}
+
+func itemsLine(vm VM) string {
+	n := len(vm.Items)
+	switch {
+	case n >= vm.Limit:
+		return fmt.Sprintf("Die ersten %d – Filter oder Suche grenzen ein.", vm.Limit)
+	case n == 1:
+		return "1 Nachricht"
+	}
+	return fmt.Sprintf("%d Nachrichten", n)
 }
 
 func emptyIcon(vm VM) string {

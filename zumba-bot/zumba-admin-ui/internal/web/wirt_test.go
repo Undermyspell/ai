@@ -130,7 +130,7 @@ func TestWirtVersandSchalter(t *testing.T) {
 		t.Fatal("Versand ist noch an")
 	}
 	mustContain(t, rec.Body.String(), "Versand aus", "geht nichts an den Wirt")
-	if strings.Contains(rec.Body.String(), "bubble-out") {
+	if strings.Contains(rec.Body.String(), "wr-bubble") {
 		t.Error("bei ausgeschaltetem Versand darf keine Nachricht als anstehend dastehen")
 	}
 

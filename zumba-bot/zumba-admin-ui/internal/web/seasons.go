@@ -145,7 +145,10 @@ func (s *Server) handleSeasons(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, "list seasons", err)
 		return
 	}
-	s.render(w, r, s.meta("Stammtischjahre", "jahre"), jahre.Page(seasonsVM(seasons, seasonToday())))
+	meta := s.meta("Stammtischjahre", "jahre")
+	meta.HeadNote = fmt.Sprintf("%d Stammtischjahre gepflegt", len(seasons))
+	meta.HeadSub = "Lückenlos, ohne Überlappung – Löschen gibt es bewusst nicht."
+	s.render(w, r, meta, jahre.Page(seasonsVM(seasons, seasonToday())))
 }
 
 func (s *Server) handleSeasonStart(w http.ResponseWriter, r *http.Request) {

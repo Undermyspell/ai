@@ -1,0 +1,284 @@
+/* Bereich: Bild-Designs, Tisch-Erinnerung. Nur Tokens aus styles.css verwenden.
+   Eigene Klassen (bd-, wr-, wirt-, queue-, week-, jahr-), damit die Seiten
+   nicht an den Chat-Klassen des Bot-Tests hängen. */
+
+.bd-gap, .wr-gap { margin-top: 12px; }
+
+/* ── Bild-Designs (/bild-designs) ─────────────────────────────── */
+
+/* „Am 15.10. kommt …" – das, worum es auf der Seite geht */
+.next-card {
+  display: flex; align-items: center; gap: 14px;
+  margin: 14px 0 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--tint-2);
+  border: 1px solid var(--tint-line);
+}
+.next-card-ico {
+  width: 44px; height: 44px; flex: none; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--tint); color: var(--accent-ink);
+}
+.next-card-ico .ico { width: 20px; height: 20px; }
+.next-card-text { display: grid; min-width: 0; }
+.next-card-cap { font-size: 13.5px; color: var(--muted); }
+.next-card-name { font-family: var(--font-head); font-size: 28px; font-weight: 600; line-height: 1.15; }
+.next-card-format { font-family: var(--font); font-size: 15px; font-weight: 500; color: var(--muted); }
+.next-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.next-form .field { flex: 1 1 240px; }
+
+/* Warteschlange: oben = nächster Donnerstag, per Griff sortierbar (ui.js). */
+.queue { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.queue-item {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 50px;
+  padding: 6px 14px 6px 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.queue-item.is-on { border-color: var(--line-strong); }
+.queue-item.is-on:first-child { border-color: var(--accent-soft); background: var(--tint-2); }
+.queue-off .queue-item { padding-left: 14px; background: var(--head-row); }
+.queue-off .design-name { color: var(--muted); font-weight: 500; }
+.queue-item.is-dragging {
+  position: relative; z-index: 2;
+  background: var(--card);
+  border-color: var(--accent-soft);
+  box-shadow: var(--shadow-pop);
+}
+body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: none; }
+.queue-handle {
+  flex-shrink: 0;
+  display: grid; place-items: center;
+  width: 30px; height: 38px;
+  border: 0; border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+  cursor: grab;
+  touch-action: none; /* sonst scrollt der Finger statt zu ziehen */
+}
+.queue-handle:hover { color: var(--text); background: var(--tint-2); }
+.queue-pos {
+  width: 20px; text-align: right;
+  font-family: var(--font-head); font-size: 15px; font-weight: 600;
+  color: var(--accent-ink);
+}
+.queue-label { position: relative; flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; cursor: pointer; }
+.queue-label input { position: absolute; opacity: 0; width: 0; height: 0; }
+.design-check {
+  flex-shrink: 0;
+  width: 20px; height: 20px;
+  display: grid; place-items: center;
+  border-radius: 5px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface);
+  color: transparent;
+}
+.design-check .ico { width: 14px; height: 14px; stroke-width: 3; }
+input:checked ~ .design-check { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+input:focus-visible ~ .design-check { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.design-text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+.design-name { font-size: 15px; font-weight: 600; }
+.design-id { font-family: var(--mono); font-size: 12px; color: var(--faint); }
+.queue-date { font-size: 13.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.queue-date.is-next {
+  padding: 2px 8px; border-radius: 5px;
+  background: var(--tint); color: var(--accent-ink); font-weight: 600;
+}
+.queue-group { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 20px 2px 0; }
+.queue-group span { font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.queue-group small { font-size: 13px; color: var(--faint); }
+.queue-group + .queue { margin-top: 8px; }
+
+/* Die nächsten Donnerstage */
+.weeks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.week-row {
+  display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 14.5px;
+}
+.week-row:last-child { border-bottom: 0; }
+.week-date { font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.week-name { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.week-row.is-next { border-radius: var(--radius-sm); border-bottom-color: transparent; background: var(--tint); }
+.week-row.is-next .week-date { color: var(--accent-ink); font-weight: 600; }
+.week-row.is-next .week-name { font-weight: 600; }
+.week-row.is-last { color: var(--muted); }
+.week-row.is-last .week-name { font-style: italic; }
+.week-row.is-jahr .week-name { font-weight: 600; }
+
+/* Jahresbericht: fünf Designs als Kacheln, eines gewählt. */
+.jahr-designs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.jahr-design {
+  position: relative;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  cursor: pointer;
+}
+.jahr-design:hover { border-color: var(--accent-soft); }
+.jahr-design input { position: absolute; opacity: 0; width: 0; height: 0; }
+.jahr-design-name { font-size: 14.5px; font-weight: 600; }
+.jahr-design:has(input:checked) { border-color: var(--accent); background: var(--tint-2); box-shadow: inset 0 0 0 1px var(--accent); }
+.jahr-design:has(input:checked) .jahr-design-name { color: var(--accent-ink); }
+.jahr-design:has(input:focus-visible) { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+/* ── Tisch-Erinnerung an den Wirt (/tisch-erinnerung) ─────────── */
+
+/* Vorschau und Verlauf links, Einstellungen rechts – auf dem Handy rückt
+   der Verlauf ans Ende, damit der Schalter nicht darunter verschwindet. */
+.wirt-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-areas: "main side" "log side";
+  gap: 20px;
+  align-items: start;
+}
+.wirt-card { grid-area: main; }
+.wirt-side { grid-area: side; }
+.wirt-verlauf { grid-area: log; }
+
+/* Chat-Fläche: so sieht der Wirt die Nachricht in WhatsApp */
+.wr-chat {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--head-row);
+}
+.wr-chat-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line-soft);
+}
+.wr-chat-head b { display: block; font-size: 14.5px; font-weight: 600; }
+.wr-chat-head small { display: block; font-size: 12.5px; color: var(--muted); }
+.wr-chat-avatar {
+  width: 36px; height: 36px; flex: none; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--tint); font-size: 18px;
+}
+.wr-chat-body {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  padding: 22px 18px 24px;
+  background-image: radial-gradient(var(--line-soft) 1px, transparent 1.4px);
+  background-size: 18px 18px;
+}
+.wr-bubble {
+  max-width: min(500px, 94%);
+  padding: 9px 12px 7px;
+  border-radius: 10px 10px 10px 3px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.wr-bubble-head { font-size: 12.5px; font-weight: 600; color: var(--accent-ink); margin-bottom: 2px; }
+.wr-bubble pre {
+  font-family: var(--font); font-size: 15px; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.wr-bubble-foot { margin-top: 2px; text-align: right; font-size: 11.5px; color: var(--faint); }
+.wr-bubble .mention {
+  padding: 0 3px; border-radius: 4px;
+  background: var(--tint); color: var(--accent-ink); font-weight: 600;
+}
+/* abgelehnter Text: bleibt lesbar, tritt aber zurück */
+.wr-bubble.is-off { background: transparent; border-style: dashed; border-color: var(--line-strong); box-shadow: none; color: var(--muted); }
+.wr-bubble.is-off pre { text-decoration: line-through; text-decoration-color: var(--faint); }
+.wr-bubble.is-off .mention { background: var(--neutral-bg); color: var(--muted); }
+.wr-bubble.is-off .wr-bubble-head { color: var(--muted); }
+/* Standardnachricht als Fallback, solange der KI-Text noch nicht da ist */
+.wr-bubble.is-ghost { background: var(--tint-2); border-style: dashed; border-color: var(--accent-soft); box-shadow: none; }
+.wr-meta { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.wr-meta .ico { width: 14px; height: 14px; color: var(--accent-ink); }
+.wr-divider {
+  align-self: stretch;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; font-weight: 600; color: var(--amber-ink);
+}
+.wr-divider::before, .wr-divider::after { content: ""; flex: 1; height: 1px; background: var(--amber-line); }
+.wr-notice {
+  display: flex; align-items: flex-start; gap: 8px;
+  max-width: min(500px, 94%);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--tint-2); border: 1px solid var(--tint-line);
+  color: var(--accent-ink); font-size: 14px; line-height: 1.45;
+}
+.wr-notice .ico { width: 17px; height: 17px; margin-top: 1px; }
+.wr-notice.is-red { background: var(--red-tint); border-color: var(--red-line); color: var(--red-ink); }
+
+.wirt-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
+  margin-top: 16px; padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+.wirt-next { flex: 1 1 260px; font-size: 14px; color: var(--muted); max-width: 60ch; }
+.wirt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+
+/* Ablauf am Donnerstag */
+.wr-steps { list-style: none; margin: 0; padding: 0; }
+.wr-step { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding-bottom: 16px; }
+.wr-step:last-child { padding-bottom: 0; }
+.wr-step:not(:last-child)::before {
+  content: ""; position: absolute; left: 13px; top: 30px; bottom: 2px;
+  width: 2px; border-radius: 1px; background: var(--line);
+}
+.wr-step-mark {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--tint-2); color: var(--accent-ink);
+  border: 1px solid var(--tint-line);
+}
+.wr-step-mark .ico { width: 14px; height: 14px; stroke-width: 2.25; }
+.wr-step.is-done .wr-step-mark { background: var(--green-tint); border-color: var(--green-line); color: var(--green-ink); }
+.wr-step.is-error .wr-step-mark { background: var(--red-tint); border-color: var(--red-line); color: var(--red-ink); }
+.wr-step.is-skipped .wr-step-mark { background: transparent; border-style: dashed; border-color: var(--line-strong); color: var(--faint); }
+.wr-step.is-skipped .wr-step-label { color: var(--muted); }
+.wr-step-label { font-size: 14.5px; font-weight: 600; line-height: 1.3; padding-top: 3px; }
+.wr-step-detail { font-size: 13.5px; color: var(--muted); }
+
+.wirt-model {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+  margin-top: 16px; padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+.wirt-model .field-label { flex-basis: 100%; }
+.wirt-model-name { font-weight: 600; }
+/* Modellwahl für den Text (Seite KI-Modell): drei Namen, auf dem Handy untereinander */
+.wirt-model-seg { margin-top: 16px; }
+.wirt-rules { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.wirt-rules li + li { margin-top: 6px; }
+
+/* Verlauf */
+.wirt-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.wirt-log-row {
+  display: grid; grid-template-columns: 56px auto minmax(0, 1fr); gap: 12px; align-items: baseline;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: 14px;
+}
+.wirt-log-row:first-child { border-top: 0; padding-top: 2px; }
+.wirt-log-row .pill { justify-self: start; }
+.wirt-log-date { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wirt-log-text { color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
+.wirt-log-text.is-empty { color: var(--faint); font-style: italic; }
+
+@media (max-width: 900px) {
+  .wirt-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "side" "log"; }
+  .wr-chat-body { padding: 16px 12px 18px; }
+  .next-card-name { font-size: 24px; }
+}
+@media (max-width: 560px) {
+  .wirt-model-seg { flex-direction: column; }
+  .wirt-log-row { grid-template-columns: 56px minmax(0, 1fr); }
+  .wirt-log-text { grid-column: 1 / -1; }
+  .queue-item { padding-right: 10px; }
+  .design-id { display: none; }
+}

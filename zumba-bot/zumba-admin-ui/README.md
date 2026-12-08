@@ -5,10 +5,24 @@ Admin-Weboberfläche für Stammtisch-Daten. Sister-App zu `../wrapped/`, teilt s
 ## Stack
 - Go 1.27 + a-h/templ + lib/pq
 - HTMX 2.0.10 (vendored unter `assets/static/js/htmx.min.js`) für inline Edits
-- Plain CSS mit Custom Properties: dunkler Glas-Look mit blauem Akzent, helles
-  Theme per `data-theme` (Tokens oben in `assets/static/css/styles.css`)
-- Wenig JavaScript (`assets/static/js/ui.js`): Bottom-Sheet, „Mehr"-Menü,
-  Matrix-Spaltenauswahl, Bot-Test-Sprechblase ↔ Webhook-JSON
+- Plain CSS mit Custom Properties, Look „Vereinsakte": Bordeaux-Kopfleiste mit
+  Stammtisch-Wappen und sechs Bereichen, Arbeitsfläche über die volle Breite, hell
+  und dunkel. Jedes Farb-Token ist ein Paar `light-dark(hell, dunkel)` in
+  `assets/static/css/styles.css`; `theme.js` setzt `data-theme` (ohne
+  gespeicherte Wahl gilt die Systemeinstellung, Schlüssel `zumba-admin-theme`).
+  Die Seiten der Bereiche stehen in `assets/static/css/pages/*.css`; jede
+  Seite lädt nur die ihres Bereichs (`areaCSS` in `layout.templ`), Klassen
+  zweier Bereiche kollidieren also nicht.
+- Navigation in `web/templates/partials/nav.templ`: Bereiche, ihre Seiten (als
+  Reiter im Seitenkopf), die Menüs „Bot ▾"/„Labor ▾" und die Leiste am Handy
+  kommen alle aus einer Liste. Öffentlich hängt als Tunnel-Status rechts oben.
+- Schriften Barlow + Barlow Semi Condensed liegen im Image
+  (`assets/static/fonts`, SIL OFL), kein Google-Aufruf. Icons sind Lucide als
+  Inline-SVG (`web/icons`, `@icons.Icon("name")`); neue Icons per
+  `web/icons/set.go` ergänzen.
+- Wenig JavaScript: `ui.js` (Bottom-Sheet, „Mehr"-Menü, Matrix-Spaltenauswahl,
+  Bot-Test-Sprechblase ↔ Webhook-JSON, Warteschlange der Bild-Designs),
+  `nav.js` (Menüs der Kopfleiste), `theme.js`
 - Embedded static assets (`go:embed`)
 
 ## Lokal starten
@@ -64,7 +78,7 @@ Schreibzugriffe auf sie ab (HTTP 409), unabhängig vom Parameter.
 - **Donnerstage** (`/days`): Kacheln aller Donnerstage und die Anwesenheits-Matrix
   Mitglieder × Donnerstage (Zelle = umschalten).
 - **Bottom-Sheet „Donnerstag bearbeiten"**: `GET /days/{date}?sheet=1` lädt es in
-  `#sheet` – von Kacheln, Balken, der Seitenleiste („Letzten Do. eintragen") und
+  `#sheet` – von Kacheln (am Handy; am Desktop zeigt `/days?tag=` den Tag im Panel), Balken, „Absage eintragen" und
   dem Dashboard aus. Ohne `?sheet` ist `/days/{date}` eine eigene Seite.
 - **Mitglieder** (`/members`, Suche oben per `?q=`, ein Treffer springt direkt
   zum Mitglied) und Mitglied-Detail mit Verlauf.

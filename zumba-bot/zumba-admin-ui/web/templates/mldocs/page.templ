@@ -1,7 +1,34 @@
 package mldocs
 
+import "github.com/michael/zumba-admin-ui/web/icons"
+
 templ Page() {
-	<article class="card docs">
-		@templ.Raw(HTML())
-	</article>
+	<div class="grid labor">
+		<article class="card docs span-8">
+			@templ.Raw(HTML())
+		</article>
+		<aside class="span-4 stack labor-side docs-side">
+			<section class="card" aria-labelledby="doc-src">
+				<div class="card-head"><h2 id="doc-src">Woher die Doku kommt</h2></div>
+				<p class="card-sub">Eine Kopie von <code>ml-classifier/README.md</code>. Ändert sich die Doku dort, wird sie hierher kopiert.</p>
+			</section>
+			<section class="card" aria-labelledby="doc-go">
+				<div class="card-head"><h2 id="doc-go">Weiter im Labor</h2></div>
+				<nav class="doc-links">
+					<a class="link" href="/ml-daten?quelle=whatsapp">
+						@icons.Icon("message-circle")
+						Whatsapp-Nachrichten labeln
+					</a>
+					<a class="link" href="/ml-test">
+						@icons.Icon("flask-conical")
+						Eine Nachricht testen
+					</a>
+					<a class="link" href="/ki-modell">
+						@icons.Icon("brain")
+						Wer gerade entscheidet
+					</a>
+				</nav>
+			</section>
+		</aside>
+	</div>
 }

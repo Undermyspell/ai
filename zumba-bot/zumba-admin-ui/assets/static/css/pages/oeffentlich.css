@@ -1,0 +1,137 @@
+/* Bereich: Öffentlich (/public). Nur Tokens aus styles.css verwenden.
+   Eigene Klassen mit Präfix pub-/target-, damit nichts auf andere Seiten
+   durchschlägt (die KI-Modell-Seite hat ihre eigene .route). */
+
+/* Weg nach draußen: Pi → tunnel-service → ngrok → Handy */
+.pub-route {
+  list-style: none; margin: 18px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px;
+}
+.pub-route-step {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  min-width: 0;
+  padding: 12px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--head-row);
+  text-align: center;
+}
+/* Verbindungslinie zur nächsten Station, auf Höhe der Icons */
+.pub-route-step + .pub-route-step::before {
+  content: ""; position: absolute; left: -29px; top: 29px;
+  width: 28px; height: 2px; border-radius: 1px;
+  background: var(--line-strong);
+}
+.pub-route-ico {
+  width: 34px; height: 34px; flex: none; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--neutral-bg); color: var(--muted);
+}
+.pub-route-ico .ico { width: 17px; height: 17px; }
+.pub-route-text { display: grid; justify-items: center; min-width: 0; line-height: 1.3; }
+.pub-route-label { font-weight: 600; font-size: 14px; }
+.pub-route-sub { font-size: 12.5px; color: var(--faint); }
+.pub-route.is-open .pub-route-step { border-color: var(--green-line); background: var(--green-tint); }
+.pub-route.is-open .pub-route-ico { background: var(--card); color: var(--green-ink); }
+.pub-route.is-open .pub-route-step + .pub-route-step::before { background: var(--green); }
+.pub-head > div:first-child { flex: 1 1 320px; min-width: 0; }
+
+/* Ziele (Wrapped, Admin-UI) */
+.target-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.target { display: flex; flex-direction: column; gap: 16px; }
+.target.is-active { border-color: var(--green-line); box-shadow: inset 3px 0 0 var(--green), var(--shadow); }
+.target.is-busy { border-color: var(--accent-soft); }
+.target.is-error { border-color: var(--red-line); }
+.target-head { display: flex; align-items: center; gap: 14px; }
+.target-title { min-width: 0; }
+.status-ring {
+  width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--neutral-bg);
+}
+.status-ring i { width: 12px; height: 12px; border-radius: 50%; background: var(--gray); }
+.target.is-active .status-ring { background: var(--green-tint); }
+.target.is-active .status-ring i { background: var(--green); }
+.target.is-busy .status-ring { background: var(--tint); }
+.target.is-busy .status-ring i { background: var(--accent); animation: g-pulse 1s ease-in-out infinite; }
+.target.is-error .status-ring { background: var(--red-tint); }
+.target.is-error .status-ring i { background: var(--red); }
+.target-name { font-size: 21px; line-height: 1.15; }
+.target-state { font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.target.is-active .target-state { color: var(--green-ink); }
+.target.is-busy .target-state { color: var(--accent-ink); }
+.target.is-error .target-state { color: var(--red-ink); }
+.target-path {
+  margin-left: auto; align-self: flex-start;
+  padding: 2px 8px; border-radius: 5px;
+  background: var(--neutral-bg);
+  font-family: var(--mono); font-size: 12.5px; color: var(--muted); white-space: nowrap;
+}
+.target .field-label { margin-bottom: 4px; }
+.target-url {
+  display: block;
+  font-family: var(--mono); font-size: 14.5px; font-weight: 600;
+  color: var(--accent-ink); overflow-wrap: anywhere;
+}
+.target-url:hover { text-decoration: underline; text-underline-offset: 3px; }
+.target-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.target-btns form { display: flex; }
+.target-left { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.meter-green > span { background: var(--green); }
+.target-busy {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 14px; border-radius: var(--radius-sm);
+  background: var(--tint-2); border: 1px dashed var(--accent-soft);
+  font-size: 14px; color: var(--accent-ink); text-align: center;
+}
+.target-busy .spin { animation: g-spin 1.2s linear infinite; }
+.target-err {
+  padding: 8px 10px; border-radius: var(--radius-sm);
+  background: var(--red-tint); color: var(--red-ink); font-size: 13.5px;
+}
+.target form.open-form { display: flex; flex-direction: column; gap: 14px; margin-top: auto; }
+.target > form:last-child:not(.open-form) { margin-top: auto; }
+[data-copy].is-copied { background: var(--green); box-shadow: none; }
+
+/* Sicherheit */
+.pub-safety { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pub-safety-row {
+  display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.pub-safety-row:last-child { border-bottom: 0; }
+.pub-safety-ico {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--neutral-bg); color: var(--muted);
+}
+.pub-safety-ico .ico { width: 16px; height: 16px; }
+.pub-safety-row.is-green .pub-safety-ico { background: var(--green-tint); color: var(--green-ink); }
+.pub-safety-row.is-red .pub-safety-ico { background: var(--red-tint); color: var(--red-ink); }
+.pub-safety-row.is-blue .pub-safety-ico { background: var(--tint); color: var(--accent-ink); }
+.pub-safety-label { display: block; font-weight: 600; font-size: 14.5px; }
+.pub-safety-text { display: block; font-size: 13.5px; color: var(--muted); }
+.pub-safety-close { margin-top: 14px; }
+
+.pub-howto { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+.pub-howto li + li { margin-top: 6px; }
+
+/* tunnel-service antwortet nicht */
+.public-offline {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--red-line);
+  background: var(--red-tint);
+  color: var(--red-ink);
+}
+.public-offline strong { display: block; }
+.public-offline p { font-size: 13.5px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .pub-route { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pub-route-step + .pub-route-step::before { display: none; }
+  .target-grid { grid-template-columns: 1fr; }
+}

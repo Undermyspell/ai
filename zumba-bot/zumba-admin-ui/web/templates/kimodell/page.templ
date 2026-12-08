@@ -1,6 +1,10 @@
 package kimodell
 
-import "strconv"
+import (
+	"strconv"
+
+	"github.com/michael/zumba-admin-ui/web/icons"
+)
 
 // VM ist die fertige Anzeige der KI-Modell-Seite.
 type VM struct {
@@ -76,6 +80,7 @@ type Quota struct {
 
 type Shadow struct {
 	AgreePct string
+	AgreeNum int // 0..100 für den Balken; -1 = noch keine Vergleichswerte
 	Verified int
 	Total    int
 }
@@ -87,145 +92,167 @@ templ Page(vm VM) {
 // Region ist das HTMX-Swap-Ziel: nach jedem Umschalten kommt die ganze Seite
 // neu, damit Routing, Karten und Kontingent den echten Stand zeigen.
 templ Region(vm VM) {
-	<section id="model-region" class="grid-side">
-		<div class="stack">
+	<section id="model-region" class="grid ki-grid">
+		<div class="span-8 stack">
 			<div class="card">
 				<div class="card-head">
-					<div>
-						<div class="card-title">Wer entscheidet?</div>
-						<div class="card-sub">Jede Gruppen-Nachricht am Donnerstag läuft diesen Weg. Eine Umstellung gilt ab der nächsten Nachricht.</div>
-					</div>
+					<h2>Wer entscheidet?</h2>
 					if vm.EntscheiderSince != "" {
-						<span class="card-sub">umgestellt { vm.EntscheiderSince }</span>
+						<span class="card-meta">umgestellt { vm.EntscheiderSince }</span>
 					} else if vm.Since != "" {
-						<span class="card-sub">zuletzt geändert { vm.Since }</span>
+						<span class="card-meta">zuletzt geändert { vm.Since }</span>
 					}
 				</div>
-				<div class="seg entscheider-seg" role="group" aria-label="Wer entscheidet">
-					@entscheiderButton(vm, "gemini", "Gemini (LLM)")
-					@entscheiderButton(vm, "modell", "Eigenes Modell")
-				</div>
-				<div class="flow">
-					<div class="flow-box is-msg">
-						<span class="emo" aria-hidden="true">💬</span>
-						<div>
-							<div class="flow-name" style="font-size:12px">Nachricht</div>
-							<div class="flow-sub">„obmeldn muas i mi heid“</div>
-						</div>
+				<div class="decide-top">
+					<p>Jede Gruppen-Nachricht am Donnerstag läuft diesen Weg. Eine Umstellung gilt ab der nächsten Nachricht.</p>
+					<div class="seg entscheider-seg" role="group" aria-label="Wer entscheidet">
+						@entscheiderButton(vm, "gemini", "Gemini (LLM)")
+						@entscheiderButton(vm, "modell", "Eigenes Modell")
 					</div>
-					<span class="flow-arrow" aria-hidden="true">──▶</span>
+				</div>
+				<div class="route">
+					<div class="node is-msg">
+						<span class="node-kicker">Nachricht</span>
+						<span class="node-msg">„obmeldn muas i mi heid“</span>
+						<span class="node-sub">aus der Gruppe</span>
+					</div>
+					<span class="conn" aria-hidden="true">
+						@icons.Icon("arrow-right")
+					</span>
 					if vm.Entscheider == "modell" {
-						<div class="flow-box is-primary">
-							<div class="flow-cap">Eigenes Modell</div>
-							<div class="flow-name">{ orUnset(vm.ML.Name) }</div>
-							<div class="flow-sub">Schwelle { vm.ML.Threshold } · darunter invalid</div>
+						<div class="node is-main">
+							<span class="node-kicker">Eigenes Modell</span>
+							<span class="node-name">{ orUnset(vm.ML.Name) }</span>
+							<span class="node-sub">Schwelle { vm.ML.Threshold } · darunter invalid</span>
 						</div>
-						<span class="flow-arrow" aria-hidden="true"><span class="when">bei Ausfall</span><span>──▶</span></span>
-						<div class="flow-box is-fallback">
-							<div class="flow-cap">Gemini</div>
-							<div class="flow-name">{ orUnset(vm.Primary.Label) }</div>
-							<div class="flow-sub">bei Fehler { orUnset(vm.Fallback.Label) }</div>
+						<span class="conn-fail" aria-hidden="true">
+							@icons.Icon("arrow-right")
+							<small>bei Ausfall</small>
+						</span>
+						<div class="node is-fallback">
+							<span class="node-kicker">Gemini</span>
+							<span class="node-name">{ orUnset(vm.Primary.Label) }</span>
+							<span class="node-sub">bei Fehler { orUnset(vm.Fallback.Label) }</span>
 						</div>
 					} else {
-						<div class="flow-box is-primary">
-							<div class="flow-cap">Hauptmodell</div>
-							<div class="flow-name">{ orUnset(vm.Primary.Label) }</div>
-							<div class="flow-sub">{ vm.Primary.Limits }</div>
+						<div class="node is-main">
+							<span class="node-kicker">Hauptmodell</span>
+							<span class="node-name">{ orUnset(vm.Primary.Label) }</span>
+							<span class="node-sub">{ vm.Primary.Limits }</span>
 						</div>
-						<span class="flow-arrow" aria-hidden="true"><span class="when">bei Fehler</span><span>──▶</span></span>
-						<div class="flow-box is-fallback">
-							<div class="flow-cap">Fallback</div>
-							<div class="flow-name">{ orUnset(vm.Fallback.Label) }</div>
-							<div class="flow-sub">{ vm.Fallback.Limits }</div>
+						<span class="conn-fail" aria-hidden="true">
+							@icons.Icon("arrow-right")
+							<small>bei Fehler</small>
+						</span>
+						<div class="node is-fallback">
+							<span class="node-kicker">Fallback</span>
+							<span class="node-name">{ orUnset(vm.Fallback.Label) }</span>
+							<span class="node-sub">{ vm.Fallback.Limits }</span>
 						</div>
 					}
-					<span class="flow-arrow" aria-hidden="true">──▶</span>
-					<div class="flow-box">
-						<div class="flow-name" style="font-size:12px">Label</div>
-						<div class="flow-labels">
+					<span class="conn" aria-hidden="true">
+						@icons.Icon("arrow-right")
+					</span>
+					<div class="node is-label">
+						<span class="node-kicker">Label</span>
+						<span class="node-chips">
 							<span class="pill is-green">Zusage</span>
 							<span class="pill is-red">Absage</span>
 							<span class="pill">invalid</span>
-						</div>
+						</span>
 					</div>
 				</div>
-				<p class="hint" style="margin-top:12px">{ mitlaeuferText(vm) }</p>
+				<p class="route-note">
+					@icons.Icon("info")
+					<span>{ mitlaeuferText(vm) }</span>
+				</p>
 				if vm.Entscheider == "modell" && !vm.ML.OK {
-					<p class="hint" style="color:var(--red-text)">classifier-service antwortet gerade nicht – bis er wieder da ist, entscheidet Gemini.</p>
+					<p class="route-note is-warn">
+						@icons.Icon("triangle-alert")
+						<span>classifier-service antwortet gerade nicht – bis er wieder da ist, entscheidet Gemini.</span>
+					</p>
 				}
 				for _, u := range vm.Unknown {
-					<p class="hint" style="margin-top:12px">{ u }</p>
+					<p class="route-note is-warn">
+						@icons.Icon("triangle-alert")
+						<span>{ u }</span>
+					</p>
 				}
 			</div>
 			<div>
-				<div class="cap" style="margin:0 4px 10px">Verfügbare Modelle · Rolle per Klick zuweisen</div>
-				<div class="model-grid">
+				<div class="section-title">
+					<h2>Verfügbare Modelle</h2>
+					<p>Rolle per Klick – Haupt- und Fallback-Modell müssen sich unterscheiden.</p>
+				</div>
+				<div class="models model-grid">
 					for _, m := range vm.Models {
 						@modelCard(m)
 					}
 				</div>
-				<p class="hint" style="margin:10px 4px 0">
-					Grenzen pro Minute und Tag: kostenloses Kontingent von Google AI Studio.
-					Haupt- und Fallback-Modell müssen sich unterscheiden.
-				</p>
+				<p class="hint models-foot">Grenzen pro Minute und Tag: kostenloses Kontingent von Google AI Studio.</p>
 			</div>
 			<div class="card" id="tisch-erinnerung">
 				<div class="card-head">
-					<div>
-						<div class="card-title">Tisch-Erinnerung an den Wirt</div>
-						<div class="card-sub">Dieses Modell schreibt donnerstags um 10:00 den Text der Erinnerung. Antwortet es nicht, springen Haupt- und Fallback-Modell ein.</div>
-					</div>
+					<h2>Tisch-Erinnerung an den Wirt</h2>
 					if vm.Wirt.Limits != "" {
 						<span class="card-meta">{ vm.Wirt.Limits }</span>
 					}
 				</div>
-				<div class="seg wirt-model-seg" role="group" aria-label="Modell für die Tisch-Erinnerung">
-					for _, o := range vm.Wirt.Options {
-						@wirtModelButton(vm.Wirt.Model, o)
-					}
+				<div class="wirt-row">
+					<p>Dieses Modell schreibt donnerstags um 10:00 den Text der Erinnerung. Antwortet es nicht, springen Haupt- und Fallback-Modell ein.</p>
+					<div class="seg wirt-model-seg" role="group" aria-label="Modell für die Tisch-Erinnerung">
+						for _, o := range vm.Wirt.Options {
+							@wirtModelButton(vm.Wirt.Model, o)
+						}
+					</div>
 				</div>
 				if vm.Wirt.Hinweis != "" {
-					<p class="hint" style="margin-top:12px">{ vm.Wirt.Hinweis }</p>
+					<p class="route-note is-warn">
+						@icons.Icon("triangle-alert")
+						<span>{ vm.Wirt.Hinweis }</span>
+					</p>
 				}
-				<p class="hint" style="margin-top:12px">
+				<p class="card-note">
 					Ein Text kostet zwei bis vier Aufrufe: schreiben und den Ton prüfen, bei Bedarf ein zweiter Versuch. Liefert keines der Modelle etwas Brauchbares, geht die Standardnachricht raus.
-					<a class="card-link" href="/tisch-erinnerung">Zur Tisch-Erinnerung →</a>
+					<a class="link" href="/tisch-erinnerung">Zur Tisch-Erinnerung →</a>
 				</p>
 			</div>
 		</div>
-		<div class="stack side-col">
-			<div class="card" style="padding:20px">
-				<div class="card-title-sm">Reicht das Kontingent?</div>
-				<div class="card-sub" style="margin-bottom:12px">Ein Donnerstag braucht etwa 10 Aufrufe, fehlgeschlagene zählen mit.</div>
-				<div class="stack-sm" style="gap:10px">
+		<div class="span-4 stack side-col">
+			<div class="card">
+				<div class="card-head stacked">
+					<h2>Reicht das Kontingent?</h2>
+					<p class="card-sub">Ein Donnerstag braucht etwa 10 Aufrufe, fehlgeschlagene zählen mit.</p>
+				</div>
+				<div class="quota">
 					for _, q := range vm.Quota {
-						<div class="quota-row">
+						<div class={ "quota-row", q.Class }>
 							<span class={ "dot", q.Class }></span>
 							<span>
-								<span class="quota-title">{ q.Role } · { q.Label }</span>
-								<span class="quota-text">{ q.Text }</span>
+								<b>{ q.Role } · { q.Label }</b>
+								<small>{ q.Text }</small>
 							</span>
-							<span class={ "quota-pct", quotaText(q.Class) }>{ q.Pct }</span>
+							<span class="pct">{ q.Pct }</span>
 						</div>
 					}
 				</div>
 			</div>
-			<div class="card" style="padding:20px">
+			<div class="card">
 				<div class="card-head">
-					<div class="card-title-sm">Eigenes Modell</div>
+					<h2>Eigenes Modell</h2>
 					if vm.Entscheider == "modell" {
-						<span class="pill pill-caps is-green">entscheidet</span>
+						<span class="pill is-green">entscheidet</span>
 					} else {
-						<span class="pill pill-caps is-amber">läuft mit</span>
+						<span class="pill is-amber">läuft mit</span>
 					}
 				</div>
 				switch {
 					case !vm.ML.Configured:
-						<div class="card-meta" style="margin:2px 0 10px">kein classifier-service konfiguriert</div>
+						<p class="card-sub ml-state">kein classifier-service konfiguriert</p>
 					case !vm.ML.OK:
-						<div class="card-meta" style="margin:2px 0 10px;color:var(--red-text)">classifier-service nicht erreichbar</div>
+						<p class="card-sub ml-state t-red">classifier-service nicht erreichbar</p>
 					default:
-						<div class="card-meta" style="margin:2px 0 12px">{ vm.ML.Name } · trainiert { vm.ML.Trained }</div>
+						<p class="card-sub ml-state">{ vm.ML.Name } · trainiert { vm.ML.Trained }</p>
 						<dl class="ml-facts">
 							for _, f := range vm.ML.Facts {
 								<div>
@@ -235,18 +262,14 @@ templ Region(vm VM) {
 							}
 						</dl>
 				}
-				<div class="grid-2">
-					<div class="mini-stat">
-						<div class="mini-stat-label">Übereinstimmung</div>
-						<div class="mini-stat-value t-blue">{ vm.Shadow.AgreePct }</div>
-					</div>
-					<div class="mini-stat">
-						<div class="mini-stat-label">Geprüft</div>
-						<div class="mini-stat-value">{ strconv.Itoa(vm.Shadow.Verified) }<span class="muted" style="font-size:13px;font-weight:600">/ { strconv.Itoa(vm.Shadow.Total) }</span></div>
-					</div>
+				<div class="agree">
+					<div class="agree-top"><span>Übereinstimmung mit Gemini</span><b>{ vm.Shadow.AgreePct }</b></div>
+					if vm.Shadow.AgreeNum >= 0 {
+						<span class="meter meter-6"><span style={ "width:" + strconv.Itoa(vm.Shadow.AgreeNum) + "%" }></span></span>
+					}
+					<p class="card-sub agree-sub">über alle mitgeschriebenen Nachrichten · geprüft { strconv.Itoa(vm.Shadow.Verified) } von { strconv.Itoa(vm.Shadow.Total) }</p>
+					<a class="link" href="/ml-daten?quelle=whatsapp">Nachrichten labeln →</a>
 				</div>
-				<p class="card-sub" style="margin:10px 0">Übereinstimmung mit Gemini über alle mitgeschriebenen Nachrichten.</p>
-				<a class="card-link" href="/ml-daten?quelle=whatsapp">Nachrichten labeln →</a>
 			</div>
 		</div>
 	</section>
@@ -254,29 +277,36 @@ templ Region(vm VM) {
 
 templ modelCard(m Model) {
 	<section
-		class={ "card", "model-card", templ.KV("is-primary", m.IsPrimary), templ.KV("is-fallback", m.IsFallback) }
+		class={ "card", "model", templ.KV("is-primary", m.IsPrimary), templ.KV("is-fallback", m.IsFallback) }
 		data-model={ m.ID }
 		data-role={ role(m) }
 	>
 		<div class="model-head">
-			<div>
-				<div class="model-name">{ m.Label }</div>
-				<div class="model-id">{ m.ID }</div>
-			</div>
+			<b>{ m.Label }</b>
+			<code>{ m.ID }</code>
 			if m.IsPrimary {
-				<span class="pill pill-caps is-blue">Hauptmodell</span>
+				<span class="pill pill-main">Hauptmodell</span>
 			} else if m.IsFallback {
-				<span class="pill pill-caps is-amber">Fallback</span>
+				<span class="pill is-amber">Fallback</span>
 			} else {
-				<span class="pill pill-caps">frei</span>
+				<span class="pill">frei</span>
 			}
 		</div>
-		<div class="model-limits">
-			<div class="model-kv"><span>pro Tag</span><span>{ m.PerDay }</span></div>
-			<span class={ "meter", "meter-5", m.MeterClass }><span style={ "width:" + strconv.Itoa(m.Meter) + "%" }></span></span>
-			<div class="model-kv"><span>pro Minute</span><span>{ m.PerMin }</span></div>
-			<div class={ "model-note", templ.KV("is-red", m.NoteRed) }>{ m.Note }</div>
+		<div class="limits">
+			<div class="limit">
+				<span>pro Tag</span><b>{ m.PerDay }</b>
+				<span class={ "meter", "meter-5", "limit-bar", m.MeterClass }><span style={ "width:" + strconv.Itoa(m.Meter) + "%" }></span></span>
+			</div>
+			<div class="limit"><span>pro Minute</span><b>{ m.PerMin }</b></div>
 		</div>
+		<p class={ "model-note", templ.KV("is-warn", m.NoteRed) }>
+			if m.NoteRed {
+				@icons.Icon("triangle-alert")
+			} else {
+				@icons.Icon("circle-check")
+			}
+			<span>{ m.Note }</span>
+		</p>
 		<div class="model-actions">
 			@roleButton(m, "primary", "Hauptmodell", m.IsPrimary, m.IsFallback, "btn-role-p")
 			@roleButton(m, "fallback", "Fallback", m.IsFallback, m.IsPrimary, "btn-role-f")
@@ -292,7 +322,7 @@ templ roleButton(m Model, rolle, title string, on, otherRole bool, class string)
 		<input type="hidden" name="model" value={ m.ID }/>
 		<button
 			type="submit"
-			class={ "btn", "btn-ghost", class, templ.KV("is-on", on) }
+			class={ "btn", "btn-ghost", "btn-sm", "btn-block", class, templ.KV("is-on", on) }
 			disabled?={ on || otherRole }
 			aria-pressed={ boolStr(on) }
 			if otherRole {
@@ -300,7 +330,8 @@ templ roleButton(m Model, rolle, title string, on, otherRole bool, class string)
 			}
 		>
 			if on {
-				✓ { title }
+				@icons.Icon("check")
+				{ title }
 			} else {
 				Als { title }
 			}
@@ -368,7 +399,14 @@ templ entscheiderButton(vm VM, wer, label string) {
 		hx-vals={ `{"wer":"` + wer + `"}` }
 		hx-target="#model-region"
 		hx-swap="outerHTML"
-	>{ label }</button>
+	>
+		if wer == "gemini" {
+			@icons.Icon("sparkles")
+		} else {
+			@icons.Icon("brain")
+		}
+		{ label }
+	</button>
 }
 
 func boolAttr(b bool) string {

@@ -140,7 +140,7 @@ func kiModellVM(m store.ClassifierModels, shadow store.MLShadowStats) kimodell.V
 		thursdays := o.PerDay / callsPerThursday
 		switch {
 		case o.PerDay < 50:
-			card.Note = fmt.Sprintf("⚠ höchstens %d Donnerstage pro Tag – als Hauptmodell knapp", thursdays)
+			card.Note = fmt.Sprintf("höchstens %d Donnerstage pro Tag – als Hauptmodell knapp", thursdays) // das Warnsymbol setzt das Template
 			card.NoteRed = true
 		case o.PerDay < 1000:
 			card.Note = fmt.Sprintf("~%d Donnerstage pro Tag", thursdays)
@@ -178,9 +178,11 @@ func kiModellVM(m store.ClassifierModels, shadow store.MLShadowStats) kimodell.V
 		vm.Quota = append(vm.Quota, q)
 	}
 
-	vm.Shadow = kimodell.Shadow{AgreePct: "—", Verified: shadow.Verified, Total: shadow.Total}
+	vm.Shadow = kimodell.Shadow{AgreePct: "—", AgreeNum: -1, Verified: shadow.Verified, Total: shadow.Total}
 	if shadow.WithModel > 0 {
-		vm.Shadow.AgreePct = fmt.Sprintf("%.0f %%", float64(shadow.Agree)/float64(shadow.WithModel)*100)
+		pct := float64(shadow.Agree) / float64(shadow.WithModel) * 100
+		vm.Shadow.AgreePct = fmt.Sprintf("%.0f %%", pct)
+		vm.Shadow.AgreeNum = int(pct + .5)
 	}
 	return vm
 }
@@ -402,7 +404,9 @@ func (s *Server) handleKIModell(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, "classifier models", err)
 		return
 	}
-	s.render(w, r, s.meta("KI-Modell", "kimodell"), kimodell.Page(s.buildKIModellVM(r.Context(), m)))
+	meta := s.meta("KI-Modell", "kimodell")
+	meta.HeadNote, meta.HeadSub = "KI-Modell", "Welches Modell die Gruppen-Nachrichten einordnet – gilt ab der nächsten Nachricht."
+	s.render(w, r, meta, kimodell.Page(s.buildKIModellVM(r.Context(), m)))
 }
 
 // handleKIModellEntscheider stellt um, wer entscheidet. Ist der

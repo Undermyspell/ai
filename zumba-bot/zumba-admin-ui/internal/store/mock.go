@@ -59,13 +59,28 @@ func NewMock(season Season, seasons []Season) *Mock {
 		{ID: "u15", Name: "Jan", Emoji: "🏀"},
 	}
 
-	thursdays := generateThursdays(p.Start, p.EffectiveEnd())
+	// Zeitraum: alle Mock-Jahre bis heute. Nur das laufende Jahr zu füllen
+	// ließe die Archivjahre leer (alle immer da) – zum Durchklicken taugt
+	// das nicht.
+	start := p.Start
+	for _, s := range seasons {
+		if s.Start.Before(start) {
+			start = s.Start
+		}
+	}
+	thursdays := generateThursdays(start, p.EffectiveEnd())
 	rng := rand.New(rand.NewSource(42))
 
-	// Excluded days: pick a couple of Thursdays in the future-ish range
+	// Sperrtage wie im echten Kalender: Weihnachten/Neujahr und zwei
+	// Wochen Sommerpause.
 	var excluded []time.Time
-	if len(thursdays) > 4 {
-		excluded = []time.Time{thursdays[len(thursdays)/3]}
+	for _, d := range thursdays {
+		switch {
+		case d.Month() == time.December && d.Day() >= 24,
+			d.Month() == time.January && d.Day() == 1,
+			d.Month() == time.August && d.Day() >= 8 && d.Day() <= 21:
+			excluded = append(excluded, d)
+		}
 	}
 
 	excludedSet := make(map[string]bool, len(excluded))
@@ -103,8 +118,59 @@ func NewMock(season Season, seasons []Season) *Mock {
 		}
 	}
 
-	return &Mock{users: users, absences: absences, excludedDays: excluded, seasons: seasons,
+	m := &Mock{users: users, absences: absences, excludedDays: excluded, seasons: seasons,
 		ml: sampleMLItems()}
+	m.seedStrafen(thursdays, excludedSet)
+	return m
+}
+
+// seedStrafen legt ein paar Strafen an – offene und beglichene –, damit die
+// Kasse im Mock nicht leer ist. Fehltage-Strafen erkennt die Seite ohnehin
+// selbst aus den Absagen.
+func (m *Mock) seedStrafen(thursdays []time.Time, excluded map[string]bool) {
+	var valid []time.Time
+	for _, d := range thursdays {
+		if !excluded[timeutil.FormatISO(d)] {
+			valid = append(valid, d)
+		}
+	}
+	at := func(back int) (time.Time, bool) {
+		if back >= len(valid) {
+			return time.Time{}, false
+		}
+		return valid[len(valid)-1-back], true
+	}
+	paid := func(d time.Time) *time.Time { t := d.AddDate(0, 0, 14); return &t }
+	seed := []struct {
+		user   string
+		back   int
+		art    penalty.Art
+		betrag int
+		paid   bool
+	}{
+		{"u09", 3, penalty.ArtNoShow, 50, false},
+		{"u12", 25, penalty.ArtNoShow, 50, true},
+		{"u14", 20, penalty.ArtNoShow, 50, true},
+		{"u02", 14, penalty.ArtFehltage, 0, false},
+		{"u11", 40, penalty.ArtFehltage, 0, true},
+	}
+	for _, s := range seed {
+		d, ok := at(s.back)
+		if !ok {
+			continue
+		}
+		m.nextStrafeID++
+		r := penalty.Row{
+			ID: m.nextStrafeID, UserID: s.user, Art: s.art,
+			Datum: timeutil.StartOfDay(d), Betrag: s.betrag,
+			Status: penalty.StatusOffen, CreatedAt: d,
+		}
+		if s.paid {
+			r.Status = penalty.StatusBeglichen
+			r.BeglichenAm = paid(d)
+		}
+		m.strafen = append(m.strafen, r)
+	}
 }
 
 // --- Stammtischjahre: Mock (feste Liste, siehe DefaultSeasons) ---
@@ -231,8 +297,10 @@ func (m *Mock) Leaderboard(ctx context.Context, p timeutil.Period) ([]Leaderboar
 	thursdays, _ := m.ListThursdays(ctx, p)
 	thursdayCount := len(thursdays)
 
+	// Nur Absagen im Zeitraum – der Mock hält Daten aller Jahre.
+	inPeriod, _ := m.ListAbsences(ctx, p)
 	absenceByUser := make(map[string][]time.Time)
-	for _, a := range m.absences {
+	for _, a := range inPeriod {
 		absenceByUser[a.UserID] = append(absenceByUser[a.UserID], a.Date)
 	}
 

@@ -88,7 +88,13 @@ func (s *Server) blockWhilePublic(next http.HandlerFunc) http.Handler {
 }
 
 func (s *Server) handlePublic(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, s.meta("Öffentlich", "public"), public.Page(s.publicVM(r.Context())))
+	// Erst den Status holen: er setzt das Tunnel-Gate, und erst danach zeigt
+	// die Kopfleiste (Tunnel-Pill, gesperrter Bot-Test) denselben Stand.
+	vm := s.publicVM(r.Context())
+	m := s.meta("Öffentlich", "public")
+	m.HeadNote = "Wrapped und Admin-UI über ngrok"
+	m.HeadSub = "schließt von selbst – spätestens nachts um drei"
+	s.render(w, r, m, public.Page(vm))
 }
 
 func (s *Server) handlePublicStatus(w http.ResponseWriter, r *http.Request) {

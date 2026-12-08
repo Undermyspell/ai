@@ -3,30 +3,65 @@ package days
 import (
 	"strconv"
 
+	"github.com/michael/zumba-admin-ui/web/icons"
 	"github.com/michael/zumba-admin-ui/web/templates/partials"
 )
 
-// ListVM ist die Donnerstage-Seite: Kacheln aller Donnerstage und die
+// ListVM ist die Donnerstage-Seite: alle Donnerstage des Jahres als Kacheln
+// je Monat, daneben der gewählte Donnerstag zum Umschalten, darunter die
 // Anwesenheits-Matrix Mitglieder × Donnerstage.
 type ListVM struct {
-	Tiles []Tile
-	Cols  []Col
-	Rows  []Row
-	// SelISO ist die vorausgewählte Matrix-Spalte (jüngster gültiger Tag).
+	Months   []Month
+	Avgs     []MonthAvg
+	AvgLabel string // "Saison-Ø 11,3"
+	Facts    []Fact
+	Range    string // "04.12.2025 – 14.12.2026"
+	// Panel ist der gewählte Donnerstag (rechts neben den Kacheln).
+	Panel    SheetVM
+	HasPanel bool
+
+	Cols []Col
+	Rows []Row
+	// SelISO ist der gewählte Donnerstag – im Panel und als Matrix-Spalte.
 	SelISO   string
 	SelInfo  string
 	ReadOnly bool
 	Query    string // ?jahr= für Links
+	Jahr     string // Label des angezeigten Archivjahres, sonst leer
+}
+
+// Month ist eine Spalte der Kacheln.
+type Month struct {
+	Label string // "Dez"
+	Year  string // "’25" an Jahresgrenzen, sonst leer
+	Tiles []Tile
 }
 
 type Tile struct {
 	ISO      string
-	Day      int
-	Month    string
+	Day      string // "04"
+	Sub      string // "13/15", "gesperrt", "kommt"
 	Title    string
-	Class    string // Farbstufe (partials.Tier)
+	Level    int // 1–5: Flächenstärke nach Anwesenheit
 	Excluded bool
-	Current  bool
+	Future   bool // liegt noch vor uns
+	Next     bool // der nächste Donnerstag
+	Selected bool
+}
+
+// MonthAvg ist ein Balken „Ø anwesend je Monat".
+type MonthAvg struct {
+	Label  string
+	Value  string // "11,3"
+	Height int    // Prozent der Balkenhöhe
+	Hi     bool   // über dem Saison-Ø
+	Title  string
+}
+
+type Fact struct {
+	Label string
+	Value string
+	Sub   string
 }
 
 type Col struct {
@@ -59,65 +94,218 @@ type Cell struct {
 	Border bool
 }
 
+// DayURL ist die Donnerstage-Seite mit gewähltem Tag (Jahr bleibt erhalten).
+func (vm ListVM) DayURL(iso string) string {
+	u := "/days?tag=" + iso
+	if vm.Jahr != "" {
+		u += "&jahr=" + vm.Jahr
+	}
+	return u
+}
+
+// pick sind die HTMX-Attribute, mit denen Kachel und Blättern den Tag
+// wechseln: #page kommt neu (Panel, Kachel-Auswahl, Matrix-Spalte) und die
+// Adresse wandert mit – so lädt „absenceChanged" danach denselben Tag.
+func pick(url string) templ.Attributes {
+	return templ.Attributes{
+		"hx-get":      url,
+		"hx-target":   "#page",
+		"hx-select":   "#page",
+		"hx-swap":     "outerHTML",
+		"hx-push-url": "true",
+	}
+}
+
 templ List(vm ListVM) {
-	<section class="card">
+	<div class="pg-days grid">
+		@tiles(vm)
+		if vm.HasPanel {
+			@panel(vm)
+		}
+		if len(vm.Rows) > 0 && len(vm.Cols) > 0 {
+			@matrix(vm)
+		}
+	</div>
+}
+
+templ tiles(vm ListVM) {
+	<section class={ "card", "days-card", templ.KV("span-8", vm.HasPanel), templ.KV("span-12", !vm.HasPanel) } aria-labelledby="days-title">
 		<div class="card-head">
-			<div>
-				<div class="card-title">Alle Donnerstage</div>
-				<div class="card-sub">Kachel antippen → bearbeiten. Heller = mehr da.</div>
-			</div>
-			<div class="legend">
-				<span><i class="lg-top"></i>≥85 %</span>
-				<span><i class="lg-good"></i>≥70 %</span>
-				<span><i class="lg-low"></i>darunter</span>
-				<span><i class="lg-ex"></i>Sperrtag</span>
+			<h2 id="days-title">
+				Alle Donnerstage
+				if vm.Range != "" {
+					<small>{ vm.Range }</small>
+				}
+			</h2>
+			<div class="legend" aria-hidden="true">
+				<span><i class="l-scale"></i>mehr da = kräftiger</span>
+				<span><i class="l-blocked"></i>gesperrt</span>
+				<span><i class="l-next"></i>kommt</span>
 			</div>
 		</div>
-		if len(vm.Tiles) == 0 {
+		if len(vm.Months) == 0 {
 			@partials.Empty("📭", "Noch keine Donnerstage in diesem Stammtischjahr.")
 		} else {
-			<div class="day-tiles">
-				for _, t := range vm.Tiles {
-					if t.Excluded {
-						<span class="day-tile is-excluded" title={ t.Title }>
-							<span class="d">{ strconv.Itoa(t.Day) }</span>
-							<span class="m">{ t.Month }</span>
-						</span>
-					} else {
-						<button
-							type="button"
-							class={ "day-tile", t.Class, templ.KV("is-current", t.Current) }
-							title={ t.Title }
-							{ partials.OpenSheet(t.ISO)... }
-						>
-							<span class="d">{ strconv.Itoa(t.Day) }</span>
-							<span class="m">{ t.Month }</span>
-						</button>
+			<div class="th-months" style={ partials.Var("--months", strconv.Itoa(len(vm.Months))) }>
+				for _, m := range vm.Months {
+					<div class="th-month">
+						<div class="th-month-name">
+							{ m.Label }
+							if m.Year != "" {
+								<small>{ m.Year }</small>
+							}
+						</div>
+						for _, t := range m.Tiles {
+							@tile(vm, t)
+						}
+					</div>
+				}
+			</div>
+			if len(vm.Avgs) > 0 {
+				<div class="month-avg" aria-label="Durchschnittlich anwesend je Monat">
+					<div class="ma-label">
+						Ø anwesend je Monat
+						if vm.AvgLabel != "" {
+							<span>· { vm.AvgLabel }</span>
+						}
+					</div>
+					<div class="ma-bars" style={ partials.Var("--months", strconv.Itoa(len(vm.Avgs))) }>
+						for _, a := range vm.Avgs {
+							<div class="ma" title={ a.Title }>
+								<span class="ma-track">
+									if a.Height > 0 {
+										<i class={ templ.KV("hi", a.Hi) } style={ partials.Var("height", strconv.Itoa(a.Height)+"%") }></i>
+									}
+								</span>
+								<span class="ma-val">{ a.Value }</span>
+							</div>
+						}
+					</div>
+				</div>
+			}
+			if len(vm.Facts) > 0 {
+				<dl class="days-facts">
+					for _, f := range vm.Facts {
+						<div>
+							<dt>{ f.Label }</dt>
+							<dd>
+								{ f.Value }
+								if f.Sub != "" {
+									<span>{ f.Sub }</span>
+								}
+							</dd>
+						</div>
 					}
+				</dl>
+			}
+		}
+	</section>
+}
+
+// tile: gelaufene Donnerstage wechseln das Panel (am Handy öffnet ui.js
+// stattdessen das Bottom-Sheet), gesperrte und kommende sind nur Anzeige.
+templ tile(vm ListVM, t Tile) {
+	if t.Excluded || t.Future {
+		<span
+			class={ "th-day", templ.KV("is-blocked", t.Excluded), templ.KV("is-future", t.Future && !t.Excluded && !t.Next), templ.KV("is-next", t.Next && !t.Excluded) }
+			title={ t.Title }
+		>
+			<b>{ t.Day }</b>
+			if t.Sub != "" {
+				<span>{ t.Sub }</span>
+			}
+		</span>
+	} else {
+		<a
+			href={ templ.SafeURL(vm.DayURL(t.ISO)) }
+			class={ "th-day", "lvl-" + strconv.Itoa(t.Level), templ.KV("is-selected", t.Selected) }
+			title={ t.Title }
+			data-day-tile={ t.ISO }
+			if t.Selected {
+				aria-current="date"
+			}
+			{ pick(vm.DayURL(t.ISO))... }
+		>
+			<b>{ t.Day }</b>
+			<span>{ t.Sub }</span>
+		</a>
+	}
+}
+
+// panel ist der gewählte Donnerstag am Desktop: blättern, wer fehlt (mit
+// Nachricht), wer da ist – jede Zeile schaltet um.
+templ panel(vm ListVM) {
+	<aside class="card span-4 day-panel" aria-labelledby="dp-title">
+		<div class="dp-head">
+			@panelStep(vm, vm.Panel.PrevISO, "chevron-left", "Vorheriger Donnerstag")
+			<div class="dp-title">
+				<h2 id="dp-title">{ vm.Panel.Short }</h2>
+				<p>
+					if vm.Panel.Excluded {
+						Sperrtag · KW { strconv.Itoa(vm.Panel.KW) }
+					} else {
+						<b>{ strconv.Itoa(vm.Panel.Present) }</b> von { strconv.Itoa(vm.Panel.Present + vm.Panel.Absent) } da · KW { strconv.Itoa(vm.Panel.KW) }
+					}
+				</p>
+			</div>
+			@panelStep(vm, vm.Panel.NextISO, "chevron-right", "Nächster Donnerstag")
+		</div>
+		if !vm.Panel.Excluded && vm.Panel.Present+vm.Panel.Absent > 0 {
+			<div class="dp-split" aria-hidden="true">
+				<i style={ partials.Var("flex", strconv.Itoa(vm.Panel.Present)) }></i>
+				if vm.Panel.Absent > 0 {
+					<i style={ partials.Var("flex", strconv.Itoa(vm.Panel.Absent)) }></i>
 				}
 			</div>
 		}
-	</section>
-	if len(vm.Rows) > 0 && len(vm.Cols) > 0 {
-		@matrix(vm)
+		@People(vm.Panel)
+		if !vm.Panel.Excluded {
+			<p class="card-note dp-note">
+				if vm.Panel.ReadOnly {
+					@icons.Icon("lock")
+					Abgeschlossenes Stammtischjahr – nur Ansicht.
+				} else {
+					@icons.Icon("check-check")
+					Klick schaltet um – wird sofort gespeichert.
+				}
+			</p>
+		}
+	</aside>
+}
+
+templ panelStep(vm ListVM, iso, icon, label string) {
+	if iso == "" {
+		<span class="btn-nav is-off" aria-hidden="true">
+			@icons.Icon(icon)
+		</span>
+	} else {
+		<a class="btn-nav" href={ templ.SafeURL(vm.DayURL(iso)) } aria-label={ label } title={ label } { pick(vm.DayURL(iso))... }>
+			@icons.Icon(icon)
+		</a>
 	}
 }
 
 templ matrix(vm ListVM) {
-	<section class="card card-flush">
+	<section class="card card-flush span-12 matrix-card" aria-labelledby="mx-title">
 		<div class="matrix-head">
 			<div>
-				<div class="card-title">Anwesenheits-Matrix</div>
-				<div class="card-sub">
-					Mitglieder × Donnerstage ·
+				<h2 id="mx-title">Anwesenheits-Matrix <small>Mitglieder × Donnerstage</small></h2>
+				<p class="card-sub">
 					if vm.ReadOnly {
-						Archiv, nur Ansicht
+						Archiv, nur Ansicht. Spalte antippen zeigt den Tag.
 					} else {
-						Zelle anklicken schaltet um
+						Zelle anklicken schaltet um, Spaltenkopf zeigt den Tag.
 					}
-				</div>
+				</p>
 			</div>
-			<span class="card-meta" id="mx-info">{ vm.SelInfo }</span>
+			<div class="mx-tools">
+				<div class="legend" aria-hidden="true">
+					<span><i class="l-in"></i>da</span>
+					<span><i class="l-out"></i>abgemeldet</span>
+					<span><i class="l-ex"></i>gesperrt</span>
+				</div>
+				<span class="mx-info" id="mx-info">{ vm.SelInfo }</span>
+			</div>
 		</div>
 		<div class="matrix-wrap" id="matrix-scroll" data-scroll-end>
 			<div class="matrix" style={ partials.Var("--cols", strconv.Itoa(len(vm.Cols))) } data-sel={ vm.SelISO }>
@@ -130,19 +318,19 @@ templ matrix(vm ListVM) {
 						data-info={ c.Info }
 						title={ c.Info }
 					>
-						<span class="mo">{ c.Month }</span>
 						<span class="dd">{ c.Day }</span>
+						<span class="mo">{ c.Month }</span>
 					</button>
 				}
 				<div class="mx-q">Quote</div>
 				for _, r := range vm.Rows {
 					<a class="mx-name" href={ templ.URL("/members/" + r.UserID + vm.Query) }>
-						<span class="emo" aria-hidden="true">{ r.Emoji }</span>
+						<span class="avatar" aria-hidden="true">{ r.Emoji }</span>
 						<span class="nm">{ r.Name }</span>
 					</a>
 					for _, c := range r.Cells {
 						if c.Excluded || c.NotYet {
-							<span class={ "mx-cell", "is-excluded", templ.KV("mx-b", c.Border) } data-key={ c.ISO } title={ c.Title }><i></i></span>
+							<span class={ "mx-cell", "is-excluded", templ.KV("is-notyet", c.NotYet), templ.KV("mx-b", c.Border) } data-key={ c.ISO } title={ c.Title }><i></i></span>
 						} else {
 							<button
 								type="button"
@@ -154,7 +342,7 @@ templ matrix(vm ListVM) {
 							><i></i></button>
 						}
 					}
-					<span class="mx-pct">{ strconv.Itoa(r.Pct) }%</span>
+					<span class="mx-pct">{ strconv.Itoa(r.Pct) } %</span>
 				}
 				<div class="mx-foot-label">Anwesend</div>
 				for _, c := range vm.Cols {
@@ -166,7 +354,7 @@ templ matrix(vm ListVM) {
 						}
 					</span>
 				}
-				<span></span>
+				<span class="mx-foot-end"></span>
 			</div>
 		</div>
 	</section>

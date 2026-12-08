@@ -1,199 +1,383 @@
 package partials
 
+import "github.com/michael/zumba-admin-ui/web/icons"
+
+// navItem ist eine Seite. Key ist PageMeta.ActiveNav, Tab die Beschriftung
+// als Reiter im Seitenkopf, Heading die Standard-Überschrift (leer = die des
+// Bereichs).
 type navItem struct {
 	Key     string
 	Href    string
 	Icon    string
+	Tab     string
+	Heading string
+	Desc    string // Zeile im Menü „Bot ▾" / „Labor ▾"
+}
+
+// area ist ein Bereich der Kopfleiste. Hat er mehr als eine Seite, stehen
+// die Seiten als Reiter im Seitenkopf; Bot und Labor öffnen zusätzlich ein
+// Menü an der Kopfleiste.
+type area struct {
+	Key     string
 	Label   string
-	Short   string // Beschriftung in der Leiste am unteren Rand
-	Heading string // Überschrift der Topbar
+	Icon    string
+	Heading string
+	Menu    bool // Untermenü an der Kopfleiste (selten genutzte Werkzeuge)
+	Items   []navItem
 }
 
-// mainNav ist die tägliche Pflege, toolNav die Bot- und ML-Werkzeuge. Auf dem
-// Desktop stehen beide Gruppen untereinander in der Seitenleiste.
-var mainNav = []navItem{
-	{Key: "dashboard", Href: "/dashboard", Icon: "⌂", Label: "Dashboard", Short: "Start", Heading: "Servus 👋"},
-	{Key: "days", Href: "/days", Icon: "▦", Label: "Donnerstage", Short: "Tage", Heading: "Alle Stammtisch-Tage"},
-	{Key: "members", Href: "/members", Icon: "☺", Label: "Mitglieder", Short: "Runde", Heading: "Die Tafelrunde"},
-	{Key: "strafen", Href: "/strafen", Icon: "€", Label: "Strafen", Short: "Kasse", Heading: "Strafenkasse"},
-	{Key: "excluded", Href: "/excluded", Icon: "⊘", Label: "Sperrtage", Heading: "Ausgeschlossene Donnerstage"},
-	{Key: "jahre", Href: "/stammtischjahre", Icon: "◷", Label: "Stammtischjahre", Heading: "Wann ein Jahr beginnt"},
+// areas: sechs Bereiche statt 17 Menüpunkte. Öffentlich ist kein Bereich –
+// es hängt als Tunnel-Status rechts in der Kopfleiste.
+var areas = []area{
+	{Key: "uebersicht", Label: "Übersicht", Icon: "layout-dashboard", Heading: "Servus", Items: []navItem{
+		{Key: "dashboard", Href: "/dashboard", Icon: "layout-dashboard", Tab: "Übersicht"},
+	}},
+	{Key: "donnerstage", Label: "Donnerstage", Icon: "calendar-days", Heading: "Donnerstage", Items: []navItem{
+		{Key: "days", Href: "/days", Icon: "calendar-days", Tab: "Übersicht"},
+		{Key: "excluded", Href: "/excluded", Icon: "calendar-off", Tab: "Sperrtage"},
+		{Key: "jahre", Href: "/stammtischjahre", Icon: "calendar-clock", Tab: "Stammtischjahre"},
+	}},
+	{Key: "runde", Label: "Runde", Icon: "users", Heading: "Die Runde", Items: []navItem{
+		{Key: "members", Href: "/members", Icon: "users", Tab: "Mitglieder"},
+	}},
+	{Key: "kasse", Label: "Kasse", Icon: "wallet", Heading: "Strafenkasse", Items: []navItem{
+		{Key: "strafen", Href: "/strafen", Icon: "wallet", Tab: "Strafen"},
+	}},
+	{Key: "bot", Label: "Bot", Icon: "bot", Heading: "Bot", Menu: true, Items: []navItem{
+		{Key: "bottest", Href: "/bot-test", Icon: "play", Tab: "Bot-Test", Desc: "Nachricht oder Report ohne WhatsApp durchspielen"},
+		{Key: "trace", Href: "/trace", Icon: "history", Tab: "Verlauf", Desc: "Gruppen-Events der letzten drei Wochen"},
+		{Key: "wirt", Href: "/tisch-erinnerung", Icon: "bell-ring", Tab: "Tisch-Erinnerung", Desc: "Was der Wirt am Donnerstag liest"},
+		{Key: "bilddesigns", Href: "/bild-designs", Icon: "image", Tab: "Bild-Designs", Desc: "Welche Karte am Donnerstag kommt"},
+		{Key: "kimodell", Href: "/ki-modell", Icon: "brain", Tab: "KI-Modell", Desc: "Wer die Nachrichten einordnet"},
+	}},
+	{Key: "labor", Label: "Labor", Icon: "flask-conical", Heading: "Labor", Menu: true, Items: []navItem{
+		{Key: "ml-synthetics", Href: "/ml-daten?quelle=synthetics", Icon: "sparkles", Tab: "Synthetics", Desc: "Generierte Nachrichten labeln"},
+		{Key: "ml-whatsapp", Href: "/ml-daten?quelle=whatsapp", Icon: "message-circle", Tab: "Whatsapp", Desc: "Echte Gruppennachrichten – das Testset"},
+		{Key: "ml-manuell", Href: "/ml-daten?quelle=manuell", Icon: "square-pen", Tab: "Manuell", Desc: "Eigene Prüffälle"},
+		{Key: "mltest", Href: "/ml-test", Icon: "flask-conical", Tab: "ML-Test", Desc: "Eine Nachricht klassifizieren lassen"},
+		{Key: "mldocs", Href: "/ml-doku", Icon: "book-open", Tab: "Doku", Desc: "Wie das eigene Modell gebaut ist"},
+	}},
 }
 
-var toolNav = []navItem{
-	{Key: "bottest", Href: "/bot-test", Icon: "▶", Label: "Bot-Test", Heading: "Bot ohne WhatsApp testen"},
-	{Key: "trace", Href: "/trace", Icon: "≡", Label: "Verlauf", Heading: "Bot-Verlauf"},
-	{Key: "kimodell", Href: "/ki-modell", Icon: "◈", Label: "KI-Modell", Heading: "Welches Modell klassifiziert"},
-	{Key: "bilddesigns", Href: "/bild-designs", Icon: "▣", Label: "Bild-Designs", Heading: "Welche Karte kommt am Donnerstag"},
-	{Key: "wirt", Href: "/tisch-erinnerung", Icon: "⚑", Label: "Tisch-Erinnerung", Heading: "Was der Wirt am Donnerstag liest"},
-	{Key: "public", Href: "/public", Icon: "⊕", Label: "Öffentlich", Heading: "Zugang von außen"},
-	// Die drei Quellen der ML-Daten (/ml-daten) – je ein Menüpunkt, Schlüssel
-	// "ml-<quelle>" (siehe handleMLDaten).
-	{Key: "ml-synthetics", Href: "/ml-daten?quelle=synthetics", Icon: "✦", Label: "Synthetics", Heading: "Synthetics labeln"},
-	{Key: "ml-whatsapp", Href: "/ml-daten?quelle=whatsapp", Icon: "✉", Label: "Whatsapp", Heading: "Whatsapp-Nachrichten labeln"},
-	{Key: "ml-manuell", Href: "/ml-daten?quelle=manuell", Icon: "✎", Label: "Manuell", Heading: "Prüffälle labeln"},
-	{Key: "mltest", Href: "/ml-test", Icon: "⚗", Label: "ML-Test", Heading: "Manueller Test"},
-	{Key: "mldocs", Href: "/ml-doku", Icon: "¶", Label: "ML-Doku", Heading: "Dokumentation"},
-}
-
-// Die Leiste am unteren Rand trägt nur vier Punkte plus „Mehr" — neun
-// Einträge nebeneinander waren auf dem Handy weder lesbar noch treffbar.
-var bottomKeys = []string{"dashboard", "days", "members", "strafen"}
+// publicItem ist die Seite hinter dem Tunnel-Status.
+var publicItem = navItem{Key: "public", Href: "/public", Icon: "globe", Tab: "Öffentlich", Heading: "Zugang von außen"}
 
 // sealedWhilePublic: diese Seiten sind gesperrt, solange ein Tunnel offen ist
 // (Bot-Test kann echte Nachrichten verschicken). Sie aus dem Menü zu nehmen
 // erspart den Klick ins Leere.
 var sealedWhilePublic = map[string]bool{"bottest": true, "mltest": true}
 
-func findNav(key string) (navItem, bool) {
-	for _, list := range [][]navItem{mainNav, toolNav} {
-		for _, it := range list {
-			if it.Key == key {
-				return it, true
-			}
-		}
-	}
-	return navItem{}, false
-}
+// Die Leiste am unteren Rand (Handy) trägt vier Bereiche plus „Mehr".
+var bottomAreas = []string{"uebersicht", "donnerstage", "runde", "kasse"}
 
-// Crumb ist der Brotkrumen der Topbar: der Menüpunkt, sonst der Seitentitel.
-func Crumb(active, title string) string {
-	if it, ok := findNav(active); ok {
-		return it.Label
-	}
-	return title
-}
-
-// DefaultHeading ist die Überschrift eines Menüpunkts.
-func DefaultHeading(active string) string {
-	it, _ := findNav(active)
-	return it.Heading
-}
-
-func visibleTools(publicOpen bool) []navItem {
+func visible(items []navItem, publicOpen bool) []navItem {
 	if !publicOpen {
-		return toolNav
+		return items
 	}
-	out := make([]navItem, 0, len(toolNav))
-	for _, item := range toolNav {
-		if !sealedWhilePublic[item.Key] {
-			out = append(out, item)
+	out := make([]navItem, 0, len(items))
+	for _, it := range items {
+		if !sealedWhilePublic[it.Key] {
+			out = append(out, it)
 		}
 	}
 	return out
 }
 
-// moreItems: was auf dem Handy hinter „Mehr" steckt — alles, was nicht in
-// der Leiste steht.
-func moreItems(publicOpen bool) []navItem {
-	out := []navItem{}
-	for _, it := range mainNav {
-		if !inBottom(it.Key) {
-			out = append(out, it)
+func areaOf(key string) (area, bool) {
+	for _, a := range areas {
+		for _, it := range a.Items {
+			if it.Key == key {
+				return a, true
+			}
 		}
 	}
-	return append(out, visibleTools(publicOpen)...)
+	return area{}, false
 }
 
-func inBottom(key string) bool {
-	for _, k := range bottomKeys {
-		if k == key {
+func findNav(key string) (navItem, bool) {
+	if key == publicItem.Key {
+		return publicItem, true
+	}
+	a, ok := areaOf(key)
+	if !ok {
+		return navItem{}, false
+	}
+	for _, it := range a.Items {
+		if it.Key == key {
+			return it, true
+		}
+	}
+	return navItem{}, false
+}
+
+// areaHref: erster sichtbarer Eintrag – bei offenem Tunnel springt „Bot" also
+// auf den Verlauf statt auf den gesperrten Bot-Test.
+func areaHref(a area, publicOpen bool) string {
+	if v := visible(a.Items, publicOpen); len(v) > 0 {
+		return v[0].Href
+	}
+	return a.Items[0].Href
+}
+
+// Crumb ist der Name der Seite (für den Browser-Tab und Detailseiten).
+func Crumb(active, title string) string {
+	if it, ok := findNav(active); ok {
+		return it.Tab
+	}
+	return title
+}
+
+// DefaultHeading ist die Überschrift einer Seite: die eigene, sonst die des
+// Bereichs („Donnerstage", „Bot", „Labor" …).
+func DefaultHeading(active string) string {
+	if it, ok := findNav(active); ok && it.Heading != "" {
+		return it.Heading
+	}
+	if a, ok := areaOf(active); ok {
+		return a.Heading
+	}
+	return ""
+}
+
+// TabCount ist eine Zahl hinter einem Reiter (z. B. offene Labels).
+type TabCount struct {
+	Key   string
+	Count string
+}
+
+func countFor(key string, counts []TabCount) string {
+	for _, c := range counts {
+		if c.Key == key {
+			return c.Count
+		}
+	}
+	return ""
+}
+
+// AreaKey ist der Bereich einer Seite („donnerstage", „bot" …), "public" für
+// Öffentlich, sonst leer.
+func AreaKey(active string) string {
+	if active == publicItem.Key {
+		return "public"
+	}
+	if a, ok := areaOf(active); ok {
+		return a.Key
+	}
+	return ""
+}
+
+func isIn(a area, key string) bool {
+	for _, it := range a.Items {
+		if it.Key == key {
 			return true
 		}
 	}
 	return false
 }
 
-func bottomItems() []navItem {
-	out := make([]navItem, 0, len(bottomKeys))
-	for _, k := range bottomKeys {
-		it, _ := findNav(k)
-		out = append(out, it)
-	}
-	return out
-}
-
-func badgeFor(key string, publicOpen bool) (string, string) {
-	if key == "public" && publicOpen {
-		return "offen", "is-green"
-	}
-	return "", ""
-}
-
-templ Side(active string, publicOpen bool, next NextStammtisch) {
-	<aside class="side" aria-label="Seitenleiste">
-		<a href="/dashboard" class="side-brand">
-			<span class="logo">Z</span>
-			<span class="side-word">Zumba Admin</span>
-		</a>
-		<nav class="stack-sm" aria-label="Hauptnavigation" style="gap:4px">
-			for _, it := range mainNav {
-				@sideLink(it, it.Key == active, publicOpen)
+// TopNav sind Wappen und die Bereiche der Kopfleiste.
+templ TopNav(active string, publicOpen bool) {
+	<a href="/dashboard" class="brand" aria-label="Stammtisch Zumba – Übersicht">
+		<img src="/static/img/logo.png" alt="" width="40" height="40"/>
+		<span class="brand-text"><b>Stammtisch Zumba</b><small>Verwaltung</small></span>
+	</a>
+	<nav class="areas" aria-label="Bereiche">
+		for _, a := range areas {
+			if a.Menu {
+				@areaMenu(a, active, publicOpen)
+			} else {
+				<a
+					class={ "area", templ.KV("is-active", isIn(a, active)) }
+					href={ templ.SafeURL(areaHref(a, publicOpen)) }
+					if isIn(a, active) {
+						aria-current="page"
+					}
+				>{ a.Label }</a>
 			}
-			<div class="nav-group">Bot &amp; ML</div>
-			for _, it := range visibleTools(publicOpen) {
-				@sideLink(it, it.Key == active, publicOpen)
+		}
+	</nav>
+}
+
+// areaMenu: Bot und Labor klappen ein Menü mit allen Werkzeugen auf. Der
+// Bereich bleibt hervorgehoben, solange eine seiner Seiten offen ist.
+templ areaMenu(a area, active string, publicOpen bool) {
+	<details class={ "area-menu", templ.KV("is-active", isIn(a, active)) } data-menu>
+		<summary class="area">
+			{ a.Label }
+			@icons.Icon("chevron-down")
+		</summary>
+		<div class="menu-panel">
+			for _, it := range visible(a.Items, publicOpen) {
+				<a
+					href={ templ.SafeURL(it.Href) }
+					class={ "menu-item", templ.KV("is-active", it.Key == active) }
+					if it.Key == active {
+						aria-current="page"
+					}
+				>
+					<span class="menu-ico">
+						@icons.Icon(it.Icon)
+					</span>
+					<span class="menu-text"><b>{ it.Tab }</b><small>{ it.Desc }</small></span>
+				</a>
 			}
 			if publicOpen {
-				<p class="nav-note">Bot- und ML-Test gesperrt, solange ein Tunnel offen ist.</p>
+				<p class="menu-note">Bot- und ML-Test sind gesperrt, solange ein Tunnel offen ist.</p>
 			}
-		</nav>
-		@nextCard(next)
-	</aside>
+		</div>
+	</details>
 }
 
-templ sideLink(it navItem, active bool, publicOpen bool) {
+// Tabs sind die Unterseiten des aktiven Bereichs als Reiter. Bereiche mit nur
+// einer Seite bekommen keine Reiter.
+templ Tabs(active string, publicOpen bool, counts []TabCount) {
+	if a, ok := areaOf(active); ok && len(visible(a.Items, publicOpen)) > 1 {
+		<nav class="tabs" aria-label={ a.Label }>
+			for _, it := range visible(a.Items, publicOpen) {
+				<a
+					class={ "tab", templ.KV("is-active", it.Key == active) }
+					href={ templ.SafeURL(it.Href) }
+					if it.Key == active {
+						aria-current="page"
+					}
+				>
+					{ it.Tab }
+					if c := countFor(it.Key, counts); c != "" {
+						<span class="count">{ c }</span>
+					}
+				</a>
+			}
+		</nav>
+	}
+}
+
+// TunnelPill zeigt, ob gerade etwas öffentlich im Netz hängt, und führt zur
+// Seite Öffentlich.
+templ TunnelPill(active string, publicOpen bool) {
 	<a
-		href={ templ.URL(it.Href) }
-		class={ "nav-link", templ.KV("is-active", active) }
-		if active {
-			aria-current="page"
+		class={ "pill-tunnel", templ.KV("is-open", publicOpen), templ.KV("is-active", active == publicItem.Key) }
+		href="/public"
+		if publicOpen {
+			title="Öffentlich: etwas ist von außen erreichbar"
+		} else {
+			title="Öffentlich: kein Tunnel offen"
 		}
 	>
-		<span class="nav-ico" aria-hidden="true">{ it.Icon }</span>
-		{ it.Label }
-		if b, cls := badgeFor(it.Key, publicOpen); b != "" {
-			<span class={ "nav-badge", cls }>{ b }</span>
-		}
+		<span class="dot" aria-hidden="true"></span>
+		<span class="txt">
+			if publicOpen {
+				Öffentlich
+			} else {
+				Tunnel zu
+			}
+		</span>
 	</a>
 }
 
+// BottomNav ist die Leiste am unteren Rand (Handy): vier Bereiche plus
+// „Mehr" mit allem anderen.
 templ BottomNav(active string, publicOpen bool) {
 	<nav class="bottom-nav" aria-label="Navigation">
-		for _, it := range bottomItems() {
+		for _, a := range bottomAreaList() {
 			<a
-				href={ templ.URL(it.Href) }
-				class={ "bn-link", templ.KV("is-active", it.Key == active) }
-				if it.Key == active {
+				href={ templ.SafeURL(areaHref(a, publicOpen)) }
+				class={ "bn-link", templ.KV("is-active", isIn(a, active) && !inMore(active)) }
+				if isIn(a, active) && !inMore(active) {
 					aria-current="page"
 				}
 			>
-				<span class="bn-ico" aria-hidden="true">{ it.Icon }</span>
-				{ it.Short }
+				@icons.Icon(a.Icon)
+				{ bottomLabel(a) }
 			</a>
 		}
 		<details class="more">
-			<summary class={ templ.KV("is-active", !inBottom(active) && active != "") }>
-				<span class="bn-ico" aria-hidden="true">⋯</span>
+			<summary class={ "bn-link", templ.KV("is-active", inMore(active)) }>
+				@icons.Icon("ellipsis")
 				Mehr
 			</summary>
 			<div class="more-panel">
-				for _, it := range moreItems(publicOpen) {
-					<a
-						href={ templ.URL(it.Href) }
-						class={ templ.KV("is-active", it.Key == active) }
-						if it.Key == active {
-							aria-current="page"
-						}
-					>
-						<span class="nav-ico" aria-hidden="true">{ it.Icon }</span>
-						{ it.Label }
-					</a>
+				for _, g := range moreGroups(publicOpen) {
+					<div class="more-group">{ g.Label }</div>
+					for _, it := range g.Items {
+						<a
+							href={ templ.SafeURL(it.Href) }
+							class={ templ.KV("is-active", it.Key == active) }
+							if it.Key == active {
+								aria-current="page"
+							}
+						>
+							@icons.Icon(it.Icon)
+							{ it.Tab }
+						</a>
+					}
 				}
 				if publicOpen {
-					<p class="nav-note">Bot- und ML-Test gesperrt, solange ein Tunnel offen ist.</p>
+					<p class="menu-note">Bot- und ML-Test sind gesperrt, solange ein Tunnel offen ist.</p>
 				}
 			</div>
 		</details>
 	</nav>
+}
+
+func bottomAreaList() []area {
+	out := make([]area, 0, len(bottomAreas))
+	for _, k := range bottomAreas {
+		for _, a := range areas {
+			if a.Key == k {
+				out = append(out, a)
+			}
+		}
+	}
+	return out
+}
+
+func bottomLabel(a area) string {
+	if a.Key == "uebersicht" {
+		return "Start"
+	}
+	return a.Label
+}
+
+type moreGroup struct {
+	Label string
+	Items []navItem
+}
+
+// moreGroups: was auf dem Handy hinter „Mehr" steckt – die Unterseiten der
+// Donnerstage, Bot, Labor und Öffentlich.
+func moreGroups(publicOpen bool) []moreGroup {
+	var out []moreGroup
+	for _, a := range areas {
+		switch {
+		case a.Key == "donnerstage":
+			out = append(out, moreGroup{Label: a.Label, Items: a.Items[1:]})
+		case a.Menu:
+			out = append(out, moreGroup{Label: a.Label, Items: visible(a.Items, publicOpen)})
+		}
+	}
+	return append(out, moreGroup{Label: "System", Items: []navItem{publicItem}})
+}
+
+// inMore: die aktive Seite steckt hinter „Mehr" statt in einem der vier
+// Bereiche der Leiste.
+func inMore(active string) bool {
+	if active == "" {
+		return false
+	}
+	if active == publicItem.Key {
+		return true
+	}
+	a, ok := areaOf(active)
+	if !ok {
+		return false
+	}
+	if a.Key == "donnerstage" {
+		return active != "days"
+	}
+	for _, k := range bottomAreas {
+		if k == a.Key {
+			return false
+		}
+	}
+	return true
 }

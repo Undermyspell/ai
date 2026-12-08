@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/michael/zumba-admin-ui/internal/store"
+	"github.com/michael/zumba-admin-ui/web/icons"
 )
 
 // ReplayVM ist die Antwort des Bots auf POST /replay (Felder wie sein Outcome).
@@ -70,34 +71,43 @@ func replayReason(r string) string {
 }
 
 templ ReplayCard(t store.Trace) {
-	<section class="card">
-		<div class="card-head" style="align-items:center">
+	<section class="card replay-card">
+		<div class="replay-head">
 			<div>
-				<div class="card-title">Erneut verarbeiten</div>
-				<div class="card-sub">
+				<h2 class="card-title">Erneut verarbeiten</h2>
+				<p class="card-sub">
 					Nochmal durch Guards und Klassifizierung. Es entscheidet, was unter KI-Modell jetzt eingestellt ist.
 					Eine erkannte Ab- oder Zusage gilt für { replayDay(t.CreatedAt) } – gesendet wird nichts.
-				</div>
+				</p>
 			</div>
 			<button
 				type="button"
-				class="btn btn-primary btn-sm"
+				class="btn btn-primary"
 				hx-post={ "/trace/" + itoa(t.ID) + "/replay" }
 				hx-target="#replay-result"
 				hx-swap="innerHTML"
 				hx-disabled-elt="this"
 				hx-confirm={ "Event #" + itoa(t.ID) + " nochmal verarbeiten? Eine erkannte Ab- oder Zusage wird für " + replayDay(t.CreatedAt) + " eingetragen." }
-			>🔁 Erneut verarbeiten</button>
+			>
+				@icons.Icon("rotate-ccw")
+				Erneut verarbeiten
+			</button>
 		</div>
-		<div id="replay-result" aria-live="polite" style="margin-top:14px"></div>
+		<div id="replay-result" class="replay-result" aria-live="polite"></div>
 	</section>
 }
 
 templ ReplayResult(v ReplayVM) {
-	<dl class="facts">
-		<div><dt>Pfad</dt><dd>{ PathIcon(v.Path) } { PathLabel(v.Path) }</dd></div>
+	<dl class="facts facts-row">
+		<div>
+			<dt>Pfad</dt>
+			<dd class="fact-path">
+				@icons.Icon(PathIcon(v.Path))
+				{ PathLabel(v.Path) }
+			</dd>
+		</div>
 		if v.Classification != "" {
-			<div><dt>Klassifizierung</dt><dd>{ ClassLabel(v.Classification) } <span class="muted">({ v.Classification })</span></dd></div>
+			<div><dt>Klassifizierung</dt><dd><span class={ "pill", classPill(v.Classification) }>{ ClassLabel(v.Classification) }</span> <span class="muted">({ v.Classification })</span></dd></div>
 		}
 		<div><dt>Aktion</dt><dd>{ ActionLabel(v.Action) }</dd></div>
 		if v.DecidedBy != "" {
@@ -108,13 +118,16 @@ templ ReplayResult(v ReplayVM) {
 		}
 	</dl>
 	if v.Reason != "" {
-		<p class="muted" style="margin-top:10px">{ replayReason(v.Reason) }</p>
+		<p class="muted replay-reason">{ replayReason(v.Reason) }</p>
 	}
 	if v.TraceID > 0 {
-		<p style="margin-top:10px"><a class="card-link" href={ templ.URL(rowHref(v.TraceID)) }>Neuer Verlauf #{ itoa(v.TraceID) } →</a></p>
+		<p class="replay-link"><a class="link" href={ templ.URL(rowHref(v.TraceID)) }>Neuer Verlauf #{ itoa(v.TraceID) } →</a></p>
 	}
 }
 
 templ ReplayError(msg string) {
-	<div class="bot-error"><strong>Nicht verarbeitet:</strong> { msg }</div>
+	<div class="bot-error">
+		@icons.Icon("triangle-alert")
+		<span><strong>Nicht verarbeitet:</strong> { msg }</span>
+	</div>
 }

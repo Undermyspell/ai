@@ -1,0 +1,195 @@
+/* Bereich: Übersicht (/dashboard). Nur Tokens aus styles.css verwenden.
+   Präfix st- – alle Bereichs-Styles laden auf jeder Seite. */
+
+
+/* ── Nächster Donnerstag ──────────────────────────────────────── */
+.st-next {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "leaf head actions" "leaf body actions";
+  column-gap: 22px; align-items: center;
+  padding: 20px 24px;
+  background: linear-gradient(100deg, var(--tint-2) 0%, var(--card) 55%);
+  border-color: var(--tint-line);
+}
+.st-leaf {
+  grid-area: leaf;
+  width: 86px; overflow: hidden; text-align: center;
+  border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--tint-line);
+  box-shadow: var(--shadow-lift);
+}
+.st-leaf-top {
+  padding: 5px 0 4px;
+  background: var(--band); color: var(--band-text);
+  font-family: var(--font-head); font-weight: 600; font-size: 13px;
+  letter-spacing: .12em; text-transform: uppercase;
+}
+.st-leaf-day { padding-top: 6px; font-family: var(--font-head); font-weight: 700; font-size: 44px; line-height: 1; color: var(--accent-ink); }
+.st-leaf-month { padding: 3px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.st-next-head { grid-area: head; align-self: end; }
+.st-next-head h2 { font-size: 25px; line-height: 1.15; }
+.st-next-sub { margin-top: 2px; color: var(--muted); }
+.st-next-sub b { color: var(--text); font-weight: 600; }
+.st-next-body { grid-area: body; align-self: start; }
+.st-next .card-head + * { margin-top: 0; }
+.st-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.st-chips .chip { white-space: normal; }
+.st-chips .chip.is-absent .ico { color: var(--red-ink); }
+.st-warn { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14.5px; color: var(--amber-ink); }
+.st-warn .ico { width: 16px; height: 16px; color: var(--amber); }
+.st-warn b { font-weight: 600; }
+.st-next-actions { grid-area: actions; display: grid; gap: 8px; justify-items: stretch; }
+
+/* ── Kennzahlen-Band ──────────────────────────────────────────── */
+.st-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; }
+.st-kpi { display: flex; align-items: flex-start; gap: 14px; padding: 18px 22px; min-width: 0; }
+.st-kpi + .st-kpi { border-left: 1px solid var(--line-soft); }
+.st-kpi-mark {
+  width: 40px; height: 40px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--tint); color: var(--accent-ink);
+}
+.st-kpi-mark .ico { width: 19px; height: 19px; }
+.st-kpi-label { font-size: 13.5px; font-weight: 500; color: var(--muted); }
+.st-kpi-value { font-family: var(--font-head); font-weight: 600; font-size: 31px; line-height: 1.1; letter-spacing: -.01em; white-space: nowrap; }
+.st-kpi-value small { font-size: 19px; font-weight: 500; color: var(--muted); }
+.st-kpi-value.is-red { color: var(--red-ink); }
+.st-kpi-foot { margin-top: 1px; font-size: 13px; color: var(--muted); }
+.st-kpi-foot b { font-weight: 600; }
+.st-kpi-foot .is-up { color: var(--green-ink); }
+.st-kpi-foot .is-down { color: var(--red-ink); }
+
+/* ── Saisonverlauf ───────────────────────────────────────────── */
+.st-season .card-head h2 small, .st-roll .card-head h2 small {
+  margin-left: 8px;
+  font-family: var(--font); font-size: 13.5px; font-weight: 500; color: var(--muted);
+}
+.st-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.st-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.st-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.st-legend .is-hi { background: var(--accent); }
+.st-legend .is-lo { background: var(--accent-soft); }
+.st-legend .is-excluded { height: 4px; background: var(--gray); }
+
+.st-chart-scroll { overflow-x: auto; scrollbar-width: thin; }
+.st-chart { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; padding-top: 12px; }
+.st-axis { position: relative; height: 190px; font-size: 11px; color: var(--faint); }
+.st-axis span { position: absolute; right: 0; transform: translateY(50%); white-space: nowrap; }
+.st-plot { position: relative; display: flex; gap: 6px; }
+.st-lines { position: absolute; left: 0; right: 0; top: 0; height: 190px; pointer-events: none; }
+.st-gridline { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line-soft); }
+.st-avg { position: absolute; left: 0; right: 0; z-index: 1; border-top: 1.25px dashed var(--accent-ink); }
+.st-avg span {
+  position: absolute; right: 0; bottom: 3px;
+  padding: 0 4px; border-radius: 3px;
+  background: var(--card);
+  font-size: 11.5px; font-weight: 600; color: var(--accent-ink);
+}
+.st-month { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.st-bars { height: 190px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--line-strong); }
+.st-bar {
+  flex: 1 1 0; min-width: 5px; max-width: 18px;
+  height: var(--h);
+  padding: 0; border: 0; border-radius: 2px 2px 0 0;
+  background: var(--accent-soft);
+  cursor: pointer;
+}
+.st-bar.is-hi { background: var(--accent); }
+.st-bar.is-rec { background: light-dark(var(--band), var(--accent-ink)); }
+.st-bar.is-excluded { height: 4px; background: var(--gray); cursor: default; }
+.st-bar.is-sel { outline: 2px solid var(--text); outline-offset: 1px; }
+.st-bar:hover:not(.is-excluded) { opacity: .8; }
+.st-month-label { padding-top: 6px; font-size: 11.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+
+.st-facts {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line-soft);
+}
+.st-facts div + div { border-left: 1px solid var(--line-soft); padding-left: 16px; }
+.st-facts dt { font-size: 12.5px; color: var(--muted); }
+.st-facts dd { margin: 0; font-weight: 600; font-size: 14.5px; }
+.st-facts dd span { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); }
+
+/* ── Absage-Serien ───────────────────────────────────────────── */
+.st-series { display: flex; flex-direction: column; }
+.st-series .card-note { margin-top: auto; }
+.st-series-list { display: grid; margin-bottom: 14px; }
+.st-serie {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 4px 12px; align-items: center;
+  padding: 11px 6px; margin: 0 -6px;
+  border-radius: var(--radius-sm);
+}
+.st-serie + .st-serie { border-top: 1px solid var(--line-soft); }
+.st-serie:hover { background: var(--tint-2); }
+.st-serie-name { font-weight: 600; line-height: 1.2; min-width: 0; }
+.st-serie-name small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+.st-ticks { grid-column: 2 / 4; display: flex; align-items: center; gap: 4px; }
+.st-ticks i { flex: 1; height: 7px; border-radius: 2px; background: var(--track); }
+.st-ticks i.is-red { background: var(--red); }
+.st-ticks i.is-amber { background: var(--amber); }
+.st-ticks i.is-soft { background: var(--amber-line); }
+.st-ticks b { margin-left: 4px; font-size: 12px; font-weight: 700; color: var(--red-ink); }
+.st-empty { padding: 24px 8px; }
+
+/* ── Anwesenheit des Donnerstags ─────────────────────────────── */
+.st-roll-tools { display: flex; align-items: center; gap: 6px; }
+.st-roll-count { margin-right: 6px; font-size: 14px; color: var(--muted); }
+.st-roll-count b { font-family: var(--font-head); font-size: 17px; font-weight: 600; color: var(--green-ink); }
+.st-roll-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.st-roll-grid .person { min-height: 0; padding: 9px 11px; }
+.st-roll-grid .person.is-absent .avatar { background: var(--surface); border-color: var(--red-line); }
+.st-roll-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* ── Rangliste ───────────────────────────────────────────────── */
+.st-rank-list { display: grid; }
+.st-rank-row {
+  display: grid; grid-template-columns: 22px 32px minmax(0, 1fr) 46px 40px;
+  gap: 10px; align-items: center;
+  padding: 8px 6px; margin: 0 -6px;
+  border-radius: var(--radius-sm);
+}
+.st-rank-row + .st-rank-row { border-top: 1px solid var(--line-soft); }
+.st-rank-row:hover { background: var(--tint-2); }
+.st-rank-pos { font-family: var(--font-head); font-weight: 700; font-size: 16px; text-align: center; color: var(--faint); }
+.st-rank-pos.is-podium { color: var(--brass); }
+.st-rank-name { min-width: 0; font-weight: 600; font-size: 14.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-rank-bar { display: block; height: 4px; margin-top: 5px; overflow: hidden; border-radius: 4px; background: var(--track); }
+.st-rank-bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.st-rank-pct { font-weight: 600; text-align: right; white-space: nowrap; }
+.st-streak { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; font-size: 13px; font-weight: 600; color: var(--faint); }
+.st-streak .ico { width: 14px; height: 14px; }
+.st-streak.is-hot { color: var(--green-ink); }
+.st-streak.is-cold { color: var(--red-ink); }
+
+/* ── Umbrüche ────────────────────────────────────────────────── */
+@media (max-width: 1080px) {
+  .st-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-kpi:nth-child(3) { border-left: 0; }
+  .st-kpi:nth-child(n+3) { border-top: 1px solid var(--line-soft); }
+  .st-roll-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .st-next {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "leaf head" "body body" "actions actions";
+    gap: 12px 14px; padding: 16px;
+  }
+  .st-leaf { width: 64px; }
+  .st-leaf-day { font-size: 32px; }
+  .st-next-head { align-self: center; }
+  .st-next-head h2 { font-size: 21px; }
+  .st-chips { margin-top: 0; }
+  .st-chart { min-width: 600px; }
+}
+@media (max-width: 560px) {
+  .st-kpi { flex-direction: column; gap: 10px; padding: 14px; }
+  .st-kpi-mark { width: 32px; height: 32px; }
+  .st-kpi-mark .ico { width: 16px; height: 16px; }
+  .st-kpi-value { font-size: 26px; }
+  .st-facts { grid-template-columns: 1fr; gap: 8px; }
+  .st-facts div + div { border-left: 0; padding-left: 0; }
+  .st-roll .card-head h2 small { display: block; margin: 2px 0 0; }
+  .st-roll-grid { grid-template-columns: minmax(0, 1fr); }
+}

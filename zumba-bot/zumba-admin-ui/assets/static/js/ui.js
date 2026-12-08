@@ -1,5 +1,5 @@
-// Kleine Helfer für die Glas-Oberfläche. Alles hängt per Delegation am
-// document, damit es auch nach jedem HTMX-Tausch weiter greift.
+// Kleine Helfer der Oberfläche. Alles hängt per Delegation am document,
+// damit es auch nach jedem HTMX-Tausch weiter greift.
 (function () {
   "use strict";
 
@@ -21,10 +21,39 @@
     opener = null;
   }
 
+  // Fokus kehrt nach dem Schließen dorthin zurück, wo das Sheet aufging.
+  // Öffnet ui.js es selbst (Kachel am Handy), steht der Auslöser in sheetOpener.
+  var sheetOpener = null;
+
   document.addEventListener("htmx:beforeRequest", function (e) {
     var t = e.detail.target;
-    if (t && t.id === "sheet" && !document.body.classList.contains("has-sheet")) opener = e.detail.elt;
+    if (t && t.id === "sheet" && !document.body.classList.contains("has-sheet")) {
+      opener = sheetOpener || e.detail.elt;
+      sheetOpener = null;
+    }
   });
+
+  /* ── Donnerstage: Kachel am Handy ────────────────────────────────────
+     Am Desktop wechselt eine Kachel das Panel neben den Kacheln (HTMX an
+     der Kachel). Am Handy gibt es kein Panel – dort öffnet dieselbe Kachel
+     den Donnerstag im Bottom-Sheet. Der Fang in der Capture-Phase kommt
+     vor HTMX und vor dem Link. */
+  var narrow = window.matchMedia("(max-width: 900px)");
+
+  document.addEventListener("click", function (e) {
+    var tile = e.target.closest && e.target.closest("[data-day-tile]");
+    if (!tile || !narrow.matches || !window.htmx) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button > 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    // Quelle ist #sheet selbst: die Kachel trägt hx-select/hx-push-url fürs
+    // Panel, die sollen hier nicht greifen.
+    var sheet = document.getElementById("sheet");
+    sheetOpener = tile;
+    window.htmx.ajax("GET", "/days/" + tile.dataset.dayTile + "?sheet=1", {
+      source: sheet, target: sheet, swap: "innerHTML"
+    });
+  }, true);
 
   /* ── Matrix: Spalte auswählen ────────────────────────────────────── */
   var selKey = null;

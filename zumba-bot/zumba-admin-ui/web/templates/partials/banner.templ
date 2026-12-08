@@ -1,8 +1,12 @@
 package partials
 
+import "github.com/michael/zumba-admin-ui/web/icons"
+
 templ Banner(text string) {
 	<div class="banner" role="status">
-		<span class="banner-ico" aria-hidden="true">⚠</span>
+		<span class="banner-ico">
+			@icons.Icon("triangle-alert")
+		</span>
 		<div>{ text }</div>
 	</div>
 }

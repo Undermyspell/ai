@@ -1,5 +1,7 @@
 package wirt
 
+import "github.com/michael/zumba-admin-ui/web/icons"
+
 // Zustand der nächsten Erinnerung.
 const (
 	ZustandWartet    = "wartet"    // KI-Text entsteht erst noch (Do 10:00)
@@ -54,37 +56,54 @@ templ Page(vm VM) {
 
 // Region ist das HTMX-Swap-Ziel: nach jeder Änderung kommt die ganze Seite
 // neu, damit Vorschau, Ablauf und Schalter denselben Stand zeigen.
+// Desktop: Vorschau und Verlauf links, Einstellungen rechts; auf dem Handy
+// rückt der Verlauf ans Ende, damit der Schalter nicht darunter verschwindet.
 templ Region(vm VM) {
-	<section id="wirt-region" class="grid-side wirt-grid">
-		<div class={ "card", "chat", "wirt-chat", "is-" + vm.Zustand }>
-			<div class="chat-head">
-				<span class="chat-avatar" aria-hidden="true">🍻</span>
+	<section id="wirt-region" class="wirt-grid">
+		<div class={ "card", "wirt-card", "is-" + vm.Zustand }>
+			<div class="card-head">
 				<div>
-					<div class="chat-title">Nächste Erinnerung <small>· so liest sie der Wirt</small></div>
-					<div class="chat-sub">{ vm.Termin }</div>
+					<h2>Nächste Erinnerung</h2>
+					<p class="card-sub">so liest sie der Wirt · { vm.Termin }</p>
 				</div>
-				<span class="chat-mode">
-					@zustandPill(vm.Zustand)
-				</span>
+				@zustandPill(vm.Zustand)
 			</div>
-			<div class="chat-body">
-				switch vm.Zustand {
-					case ZustandAus, ZustandSperrtag:
-						<div class="sys-chip is-red">{ vm.Hinweis }</div>
-					case ZustandKI:
-						@bubble(*vm.KI, "🤖 Zumba-Bot · KI-Text", "")
-						<div class="bot-meta">geschrieben von { vm.KIMeta }</div>
-					case ZustandAbgelehnt:
-						@bubble(*vm.KI, "🤖 Zumba-Bot · KI-Text", "is-off")
-						<div class="bot-meta">geschrieben von { vm.KIMeta }</div>
-						<div class="sys-chip">abgelehnt – stattdessen geht raus:</div>
-						@bubble(vm.Standard, "🤖 Zumba-Bot · Standardnachricht", "")
-					case ZustandStandard:
-						@bubble(vm.Standard, "🤖 Zumba-Bot · Standardnachricht", "")
-					default:
-						<div class="cron-chip">⏰ KI-Text entsteht am { vm.TerminKurz } um 10:00</div>
-						@bubble(vm.Standard, "🤖 Zumba-Bot · Standardnachricht (Fallback)", "is-ghost")
-				}
+			<div class="wr-chat">
+				<div class="wr-chat-head">
+					<span class="wr-chat-avatar" aria-hidden="true">🍻</span>
+					<span>
+						<b>Wirtshaus · Zumba-Gruppe</b>
+						<small>Vorschau – geht donnerstags um 16:00 raus</small>
+					</span>
+				</div>
+				<div class="wr-chat-body">
+					switch vm.Zustand {
+						case ZustandAus, ZustandSperrtag:
+							<div class="wr-notice is-red">
+								@icons.Icon("ban")
+								<span>{ vm.Hinweis }</span>
+							</div>
+						case ZustandKI:
+							@bubble(*vm.KI, "KI-Text", "")
+							<p class="wr-meta">
+								@icons.Icon("sparkles")
+								geschrieben von { vm.KIMeta }
+							</p>
+						case ZustandAbgelehnt:
+							@bubble(*vm.KI, "KI-Text", "is-off")
+							<p class="wr-meta">geschrieben von { vm.KIMeta }</p>
+							<div class="wr-divider"><span>abgelehnt – stattdessen geht raus:</span></div>
+							@bubble(vm.Standard, "Standardnachricht", "")
+						case ZustandStandard:
+							@bubble(vm.Standard, "Standardnachricht", "")
+						default:
+							<div class="wr-notice">
+								@icons.Icon("clock")
+								<span>KI-Text entsteht am { vm.TerminKurz } um 10:00 – bis dahin steht hier der Fallback.</span>
+							</div>
+							@bubble(vm.Standard, "Standardnachricht (Fallback)", "is-ghost")
+					}
+				</div>
 			</div>
 			if vm.Zustand != ZustandAus && vm.Zustand != ZustandSperrtag {
 				<div class="wirt-foot">
@@ -97,7 +116,10 @@ templ Region(vm VM) {
 								hx-post="/tisch-erinnerung/ablehnen"
 								hx-target="#wirt-region"
 								hx-swap="outerHTML"
-							>Ablehnen</button>
+							>
+								@icons.Icon("x")
+								Ablehnen
+							</button>
 						}
 						if vm.Zustand == ZustandAbgelehnt {
 							<button
@@ -107,49 +129,62 @@ templ Region(vm VM) {
 								hx-vals='{"zurueck":"1"}'
 								hx-target="#wirt-region"
 								hx-swap="outerHTML"
-							>Doch den KI-Text senden</button>
+							>
+								@icons.Icon("undo-2")
+								Doch den KI-Text senden
+							</button>
 						}
-						<a class="card-link" href="/bot-test?szenario=wirt">Im Bot-Test neu schreiben lassen →</a>
+						<a class="link" href="/bot-test?szenario=wirt">
+							Im Bot-Test neu schreiben lassen
+							@icons.Icon("arrow-right")
+						</a>
 					</div>
 				</div>
 			}
 		</div>
-		<div class="stack side-col">
-			<div class="card" style="padding:20px">
+		<div class="stack wirt-side">
+			<div class="card">
 				<div class="card-head">
-					<div class="card-title-sm">Automatischer Versand</div>
+					<h2>Automatischer Versand</h2>
 					if vm.Versand {
-						<span class="pill pill-caps is-green">an</span>
+						<span class="badge badge-green">an</span>
 					} else {
-						<span class="pill pill-caps is-red">aus</span>
+						<span class="badge badge-red">aus</span>
 					}
 				</div>
-				<div class="seg" role="group" aria-label="Automatischer Versand" style="margin-top:10px">
+				<div class="seg" role="group" aria-label="Automatischer Versand">
 					@versandButton(vm.Versand, "an", "An")
 					@versandButton(!vm.Versand, "aus", "Aus")
 				</div>
-				<p class="hint" style="margin-top:10px">
+				<p class="hint wr-gap">
 					Aus heißt: donnerstags geht nichts an den Wirt, weder KI-Text noch Standardnachricht – bis du wieder einschaltest.
 				</p>
 				if vm.Since != "" {
 					<p class="hint">zuletzt geändert { vm.Since }</p>
 				}
 			</div>
-			<div class="card" style="padding:20px">
-				<div class="card-title-sm">Ablauf am Donnerstag</div>
-				<div class="timeline" style="margin-top:14px">
+			<div class="card">
+				<div class="card-head">
+					<h2>Ablauf am Donnerstag</h2>
+				</div>
+				<ol class="wr-steps">
 					for _, st := range vm.Schritte {
 						@schritt(st)
 					}
-				</div>
+				</ol>
 				<div class="wirt-model">
 					<span class="field-label">Modell für den Text</span>
 					<span class="wirt-model-name">{ vm.ModelLabel }</span>
-					<a class="card-link" href="/ki-modell#tisch-erinnerung">ändern →</a>
+					<a class="link" href="/ki-modell#tisch-erinnerung">
+						ändern
+						@icons.Icon("arrow-right")
+					</a>
 				</div>
 			</div>
-			<div class="card" style="padding:20px">
-				<div class="card-title-sm">Was immer gleich bleibt</div>
+			<div class="card">
+				<div class="card-head">
+					<h2>Was immer gleich bleibt</h2>
+				</div>
 				<ul class="wirt-rules">
 					<li>Kopf und Fußzeile setzt der Bot, nicht das Modell.</li>
 					<li>Der Wirt wird genau einmal markiert.</li>
@@ -161,22 +196,22 @@ templ Region(vm VM) {
 		if len(vm.Verlauf) > 0 {
 			<div class="card wirt-verlauf">
 				<div class="card-head">
-					<div class="card-title">Verlauf</div>
+					<h2>Verlauf</h2>
 					<span class="card-sub">was donnerstags rausging</span>
 				</div>
-				<div class="wirt-log">
+				<ol class="wirt-log">
 					for _, e := range vm.Verlauf {
-						<div class="wirt-log-row">
-							<span class="week-date">{ e.Datum }</span>
-							<span class={ "pill", "pill-caps", e.Class }>{ e.Label }</span>
+						<li class="wirt-log-row">
+							<span class="wirt-log-date">{ e.Datum }</span>
+							<span class={ "pill", e.Class }>{ e.Label }</span>
 							if e.Text != "" {
 								<span class="wirt-log-text">{ e.Text }</span>
 							} else {
 								<span class="wirt-log-text is-empty">Standardnachricht</span>
 							}
-						</div>
+						</li>
 					}
-				</div>
+				</ol>
 			</div>
 		}
 	</section>
@@ -185,26 +220,29 @@ templ Region(vm VM) {
 templ zustandPill(zustand string) {
 	switch zustand {
 		case ZustandKI:
-			<span class="pill pill-caps is-blue">KI-Text</span>
+			<span class="badge badge-outline">KI-Text</span>
 		case ZustandAbgelehnt:
-			<span class="pill pill-caps is-amber">abgelehnt</span>
+			<span class="badge badge-amber">abgelehnt</span>
 		case ZustandStandard:
-			<span class="pill pill-caps is-amber">Standardnachricht</span>
+			<span class="badge badge-amber">Standardnachricht</span>
 		case ZustandAus:
-			<span class="pill pill-caps is-red">Versand aus</span>
+			<span class="badge badge-red">Versand aus</span>
 		case ZustandSperrtag:
-			<span class="pill pill-caps is-red">Sperrtag</span>
+			<span class="badge badge-red">Sperrtag</span>
 		default:
-			<span class="pill pill-caps">wartet auf Do 10:00</span>
+			<span class="badge badge-neutral">
+				@icons.Icon("clock")
+				wartet auf Do 10:00
+			</span>
 	}
 }
 
 // bubble zeigt eine Nachricht wie im Chat; die Markierung ist hervorgehoben.
 templ bubble(b Bubble, head, class string) {
-	<div class={ "bubble-out", class }>
-		<div class="bubble-out-head">{ head }</div>
+	<div class={ "wr-bubble", class }>
+		<div class="wr-bubble-head">Zumba-Bot · { head }</div>
 		<pre>{ b.Vor }<span class="mention">{ b.Marke }</span>{ b.Nach }</pre>
-		<div class="bubble-out-foot">Do 16:00</div>
+		<div class="wr-bubble-foot">Do 16:00</div>
 	</div>
 }
 
@@ -221,15 +259,26 @@ templ versandButton(aktiv bool, wert, label string) {
 }
 
 templ schritt(st Schritt) {
-	<div class={ "tl-step", "is-" + st.State }>
-		<span class="tl-rail"><span class="tl-dot"></span><span class="tl-line"></span></span>
-		<div class="tl-body">
-			<div class="tl-label">{ st.Label }</div>
+	<li class={ "wr-step", "is-" + st.State }>
+		<span class="wr-step-mark" aria-hidden="true">
+			switch st.State {
+				case "done":
+					@icons.Icon("check")
+				case "error":
+					@icons.Icon("x")
+				case "skipped":
+					@icons.Icon("minus")
+				default:
+					@icons.Icon("clock")
+			}
+		</span>
+		<div class="wr-step-body">
+			<div class="wr-step-label">{ st.Label }</div>
 			if st.Detail != "" {
-				<div class="tl-detail">{ st.Detail }</div>
+				<div class="wr-step-detail">{ st.Detail }</div>
 			}
 		</div>
-	</div>
+	</li>
 }
 
 func boolAttr(b bool) string {

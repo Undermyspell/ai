@@ -9,6 +9,7 @@ import (
 
 	"github.com/michael/zumba-admin-ui/internal/store"
 	"github.com/michael/zumba-admin-ui/internal/timeutil"
+	"github.com/michael/zumba-admin-ui/web/icons"
 	"github.com/michael/zumba-admin-ui/web/templates/partials"
 )
 
@@ -32,16 +33,31 @@ type Option struct {
 	Label string
 }
 
+// Due ist eine Fehltage-Strafe, die am nächsten Donnerstag neu entsteht
+// (Vorher == 0) oder teurer wird – aus schon eingetragenen Absagen abgeleitet.
+type Due struct {
+	Name   string
+	Emoji  string
+	Tage   int
+	Betrag int
+	Vorher int
+}
+
 type PageVM struct {
 	Users         []store.User
 	Thursdays     []Option // gültige Donnerstage (ohne Sperrtage), neueste zuerst
-	Rows          []Row
+	Rows          []Row    // offene zuerst
 	NoShowDefault int
 
-	OffenSum     int
-	OffenCount   int
-	BeglichenSum int
-	ReportCount  int
+	OffenSum       int
+	OffenCount     int
+	BeglichenSum   int
+	BeglichenCount int
+	ReportCount    int
+
+	// FaelligAm ist der nächste Donnerstag („Do., 10.12."); leer im Archiv.
+	FaelligAm string
+	Faellig   []Due
 
 	// ReadOnly: abgeschlossenes Stammtischjahr (Archivansicht).
 	ReadOnly bool
@@ -51,162 +67,297 @@ templ Page(vm PageVM) {
 	@ListRegion(vm)
 }
 
-// ListRegion ist das HTMX-Swap-Ziel: Kacheln und Liste kommen nach jeder
-// Aktion gemeinsam neu. Der Filter bleibt per hx-preserve stehen.
+// ListRegion ist das HTMX-Swap-Ziel: Reiter, Kassenbuch und Seitenspalte
+// kommen nach jeder Aktion gemeinsam neu. Die Filter-Radios bleiben per
+// hx-preserve stehen; ihre sichtbaren Reiter (mit Zählern) liegen daneben
+// und werden mit getauscht.
 templ ListRegion(vm PageVM) {
-	<div id="strafen-region" class="stack">
-		<section class="grid-4">
-			<div class="tile">
-				<div class="tile-body">
-					<div class="tile-label">Offen</div>
-					<div class="tile-value is-big t-red">{ strconv.Itoa(vm.OffenSum) } €</div>
-				</div>
+	<div id="strafen-region" class="ks-region">
+		<div class="ks-bar">
+			<div class="sr-only" id="strafen-filter" hx-preserve="true" role="radiogroup" aria-label="Filter">
+				<input type="radio" name="sf" id="sf-alle" checked/>
+				<input type="radio" name="sf" id="sf-offen"/>
+				<input type="radio" name="sf" id="sf-beglichen"/>
 			</div>
-			<div class="tile">
-				<div class="tile-body">
-					<div class="tile-label">Beglichen</div>
-					<div class="tile-value is-big t-green">{ strconv.Itoa(vm.BeglichenSum) } €</div>
-				</div>
+			<div class="ks-tabs">
+				<label class="ks-tab" for="sf-alle">Alle <span class="count">{ strconv.Itoa(len(vm.Rows)) }</span></label>
+				<label class="ks-tab" for="sf-offen">Offen <span class="count">{ strconv.Itoa(vm.OffenCount) }</span></label>
+				<label class="ks-tab" for="sf-beglichen">Beglichen <span class="count">{ strconv.Itoa(vm.BeglichenCount) }</span></label>
 			</div>
-			<div class="tile">
-				<div class="tile-body">
-					<div class="tile-label">Im nächsten Report</div>
-					<div class="tile-value is-big">{ strconv.Itoa(vm.ReportCount) }</div>
-				</div>
-			</div>
-			<div class="tile">
-				<div class="tile-body">
-					<div class="tile-label">Regel</div>
-					<div class="tile-text">
-						{ fmt.Sprintf("%d Fehltage in Folge = %d €, jede weitere Woche +%d €. No-Show manuell (%d €). Begleichen setzt den Zähler zurück.",
-							penalty.MinFehltage, penalty.BasisBetrag, penalty.ProTagBetrag, penalty.NoShowDefault) }
-					</div>
-				</div>
-			</div>
-		</section>
-		<section class="grid-r3">
-			<div class="card card-flush strafen-card">
-				<div class="s-filter">
-					<div class="seg seg-inline" id="strafen-filter" hx-preserve="true" role="radiogroup" aria-label="Filter">
-						<label><input type="radio" name="sf" id="sf-alle" checked/><span class="seg-face">Alle</span></label>
-						<label><input type="radio" name="sf" id="sf-offen"/><span class="seg-face">Offen</span></label>
-						<label><input type="radio" name="sf" id="sf-beglichen"/><span class="seg-face">Beglichen</span></label>
-					</div>
-				</div>
-				<div class="s-list">
-					if len(vm.Rows) == 0 {
-						@partials.Empty("🎉", "Keine Strafen. Brave Truppe.")
-					} else {
-						<div class="rows">
-							for _, r := range vm.Rows {
-								@row(r, vm.ReadOnly)
-							}
-						</div>
-						<div class="s-empty-filter empty">
-							<span class="empty-ico" aria-hidden="true">🎉</span>
-							<p>Nichts in diesem Filter.</p>
-						</div>
-					}
-				</div>
-			</div>
-			if !vm.ReadOnly {
-				@noShowForm(vm)
-			}
-		</section>
+			<p class="ks-bar-note">Fehltage erkennt der Bot selbst, No-Shows trägst du ein.</p>
+		</div>
+		<div class="grid">
+			<section class="card card-flush ks-ledger span-8" aria-label="Kassenbuch">
+				if len(vm.Rows) == 0 {
+					@partials.Empty("🎉", "Keine Strafen. Brave Truppe.")
+				} else {
+					@ledger(vm)
+				}
+			</section>
+			<aside class="stack span-4">
+				@kassenstand(vm)
+				if vm.FaelligAm != "" {
+					@faellig(vm)
+				}
+				if !vm.ReadOnly {
+					@noShowForm(vm)
+				}
+			</aside>
+		</div>
 	</div>
 }
 
-templ noShowForm(vm PageVM) {
-	<form class="card" hx-post="/strafen" hx-target="#strafen-region" hx-swap="outerHTML">
-		<div class="card-title">No-Show eintragen</div>
-		<div class="card-sub" style="margin-bottom:14px">Nicht abgemeldet und nicht gekommen.</div>
-		<div class="stack-sm" style="gap:10px">
-			<label class="field">
-				<span class="field-label">Mitglied</span>
-				<select class="select" name="userId" required>
-					<option value="" disabled selected>Mitglied wählen…</option>
-					for _, u := range vm.Users {
-						<option value={ u.ID }>{ u.Name }</option>
+templ ledger(vm PageVM) {
+	<div class="table-scroll">
+		<table class="table ks-table">
+			<thead>
+				<tr>
+					<th scope="col">Mitglied</th>
+					<th scope="col">Art</th>
+					<th scope="col">Zeitraum</th>
+					<th scope="col" class="r">Betrag</th>
+					<th scope="col">Status</th>
+					<th scope="col" class="r"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				if vm.OffenCount > 0 {
+					<tr class="ks-group is-offen">
+						<th colspan="6" scope="colgroup">
+							Offen
+							<span>{ fmt.Sprintf("%d %s · ", vm.OffenCount, strafenWord(vm.OffenCount)) }<b>{ strconv.Itoa(vm.OffenSum) } €</b></span>
+						</th>
+					</tr>
+				}
+				for _, r := range vm.Rows {
+					if r.Status == penalty.StatusOffen {
+						@row(r, vm.ReadOnly)
 					}
-				</select>
-			</label>
-			<label class="field">
-				<span class="field-label">Donnerstag</span>
-				<select class="select" name="datum" required>
-					for i, d := range vm.Thursdays {
-						<option value={ d.Value } selected?={ i == 0 }>{ d.Label }</option>
+				}
+				if vm.BeglichenCount > 0 {
+					<tr class="ks-group is-beglichen">
+						<th colspan="6" scope="colgroup">
+							Beglichen
+							<span>{ fmt.Sprintf("%d %s · ", vm.BeglichenCount, strafenWord(vm.BeglichenCount)) }<b>{ strconv.Itoa(vm.BeglichenSum) } €</b></span>
+						</th>
+					</tr>
+				}
+				for _, r := range vm.Rows {
+					if r.Status != penalty.StatusOffen {
+						@row(r, vm.ReadOnly)
 					}
-				</select>
-			</label>
-			<label class="field">
-				<span class="field-label">Betrag €</span>
-				<input class="input" type="number" name="betrag" min="1" value={ strconv.Itoa(vm.NoShowDefault) }/>
-			</label>
-			<button type="submit" class="btn btn-primary">Strafe anlegen</button>
-		</div>
-	</form>
+				}
+				<tr class="ks-empty-filter">
+					<td colspan="6">Nichts in diesem Filter.</td>
+				</tr>
+			</tbody>
+			<tfoot>
+				<tr>
+					<td colspan="3">Summe Stammtischjahr</td>
+					<td class="r"><span class="ks-amount">{ strconv.Itoa(vm.OffenSum + vm.BeglichenSum) } €</span></td>
+					<td colspan="2" class="ks-foot-note">davon { strconv.Itoa(vm.OffenSum) } € offen</td>
+				</tr>
+			</tfoot>
+		</table>
+	</div>
 }
 
 templ row(r Row, readOnly bool) {
-	<div class={ "s-row", "is-" + string(r.Status) }>
-		<span class="emo-box is-36" aria-hidden="true">{ r.Emoji }</span>
-		<span style="min-width:0">
-			<span class="s-head">
-				<span class="s-name">{ r.UserName }</span>
-				<span class="s-amount">{ strconv.Itoa(r.Betrag) } €</span>
-				if r.Art == penalty.ArtNoShow {
-					<span class="pill pill-caps is-amber">No-Show</span>
-				} else {
-					<span class="pill pill-caps is-red">Fehltage</span>
-				}
+	<tr class={ "ks-row", "is-" + string(r.Status) }>
+		<td>
+			<span class="ks-who"><span class="avatar" aria-hidden="true">{ r.Emoji }</span>{ r.UserName }</span>
+		</td>
+		<td>
+			if r.Art == penalty.ArtNoShow {
+				<span class="badge badge-amber">No-Show</span>
+			} else {
+				<span class="badge badge-red">Fehltage</span>
+			}
+		</td>
+		<td class="ks-when">
+			if r.Art == penalty.ArtNoShow {
+				{ "Do., " + partials.DM(r.Datum) }
+				<small>nicht abgemeldet</small>
+			} else {
+				{ fmt.Sprintf("%d Wochen", r.Tage) }
+				<small>{ "seit Do., " + partials.DM(r.Datum) }</small>
+			}
+		</td>
+		<td class="r"><span class="ks-amount">{ strconv.Itoa(r.Betrag) } €</span></td>
+		<td>
+			<span class="ks-state">
 				if r.Status == penalty.StatusBeglichen {
-					<span class="pill pill-caps is-green">beglichen</span>
+					<span class="badge badge-green" title={ beglichenTitle(r) }>
+						@icons.Icon("check")
+						if r.BeglichenAm != nil {
+							{ partials.DM(*r.BeglichenAm) }
+						} else {
+							beglichen
+						}
+					</span>
+				} else {
+					<span class="badge">offen</span>
 				}
 				if r.Sichtbar {
-					<span class="pill pill-caps is-blue">im Report</span>
+					<span class="badge badge-outline">im Report</span>
 				}
 			</span>
-			<span class="s-desc">{ beschreibung(r) }</span>
-		</span>
-		if !readOnly {
-			<span class="s-actions">
-				if r.Status == penalty.StatusOffen {
+		</td>
+		<td class="r">
+			if !readOnly {
+				<span class="ks-acts">
+					if r.Status == penalty.StatusOffen {
+						<button
+							type="button"
+							class="btn btn-success btn-sm"
+							hx-post={ fmt.Sprintf("/strafen/%d/begleichen", r.ID) }
+							hx-target="#strafen-region"
+							hx-swap="outerHTML"
+						>
+							@icons.Icon("check")
+							Beglichen
+						</button>
+					}
 					<button
 						type="button"
-						class="btn btn-success btn-sm"
-						hx-post={ fmt.Sprintf("/strafen/%d/begleichen", r.ID) }
+						class="btn-quiet"
+						title="Löschen (für Testeinträge)"
+						aria-label={ "Strafe von " + r.UserName + " löschen" }
+						hx-delete={ fmt.Sprintf("/strafen/%d", r.ID) }
 						hx-target="#strafen-region"
 						hx-swap="outerHTML"
-					>Beglichen</button>
-				}
-				<button
-					type="button"
-					class="btn btn-ghost btn-sm"
-					title="Löschen (für Testeinträge)"
-					aria-label="Strafe löschen"
-					hx-delete={ fmt.Sprintf("/strafen/%d", r.ID) }
-					hx-target="#strafen-region"
-					hx-swap="outerHTML"
-					hx-confirm="Strafe wirklich löschen? Normalerweise werden Strafen nur beglichen – Löschen ist für Testeinträge gedacht und startet den Fehltage-Zähler neu."
-				>✕</button>
-			</span>
-		}
-	</div>
+						hx-confirm="Strafe wirklich löschen? Normalerweise werden Strafen nur beglichen – Löschen ist für Testeinträge gedacht und startet den Fehltage-Zähler neu."
+					>
+						@icons.Icon("trash-2")
+					</button>
+				</span>
+			}
+		</td>
+	</tr>
 }
 
-func beschreibung(r Row) string {
-	var s string
-	switch r.Art {
-	case penalty.ArtNoShow:
-		s = fmt.Sprintf("Nicht abgemeldet am %s", timeutil.FormatDEShort(r.Datum))
-	default:
-		s = fmt.Sprintf("%d Fehltage in Folge seit %s", r.Tage, timeutil.FormatDEShort(r.Datum))
-	}
-	if r.Status == penalty.StatusBeglichen && r.BeglichenAm != nil {
-		s += fmt.Sprintf(" · beglichen am %s", timeutil.FormatDEShort(*r.BeglichenAm))
-		if r.SichtbarBis != nil {
-			s += fmt.Sprintf(" (im Report bis %s)", timeutil.FormatDEShort(*r.SichtbarBis))
+templ kassenstand(vm PageVM) {
+	<section class="card" aria-labelledby="ks-stand">
+		<div class="card-head">
+			<h2 id="ks-stand">Kassenstand</h2>
+			if vm.ReportCount > 0 {
+				<span class="card-meta">{ fmt.Sprintf("%d im nächsten Report", vm.ReportCount) }</span>
+			}
+		</div>
+		<p class={ "ks-till", templ.KV("is-zero", vm.OffenSum == 0) }>{ strconv.Itoa(vm.OffenSum) } €</p>
+		<p class="ks-till-sub">
+			if vm.OffenCount == 0 {
+				alles beglichen
+			} else {
+				{ fmt.Sprintf("offen · %d %s", vm.OffenCount, strafenWord(vm.OffenCount)) }
+			}
+		</p>
+		if total := vm.OffenSum + vm.BeglichenSum; total > 0 {
+			<div class="ks-split" role="img" aria-label={ fmt.Sprintf("%d € offen, %d € beglichen", vm.OffenSum, vm.BeglichenSum) }>
+				if vm.OffenSum > 0 {
+					<i class="is-offen" style={ partials.Var("flex-grow", strconv.Itoa(vm.OffenSum)) }></i>
+				}
+				if vm.BeglichenSum > 0 {
+					<i class="is-beglichen" style={ partials.Var("flex-grow", strconv.Itoa(vm.BeglichenSum)) }></i>
+				}
+			</div>
 		}
+		<dl class="ks-sums">
+			<div><dt><i class="ks-key is-offen"></i>Offen</dt><dd>{ strconv.Itoa(vm.OffenSum) } €</dd></div>
+			<div><dt><i class="ks-key is-beglichen"></i>Beglichen</dt><dd>{ strconv.Itoa(vm.BeglichenSum) } €</dd></div>
+			<div class="ks-sum-total"><dt>Jahr gesamt</dt><dd>{ strconv.Itoa(vm.OffenSum + vm.BeglichenSum) } €</dd></div>
+		</dl>
+	</section>
+}
+
+templ faellig(vm PageVM) {
+	<section class="card" aria-labelledby="ks-faellig">
+		<div class="card-head">
+			<h2 id="ks-faellig">Am Donnerstag fällig</h2>
+			<span class="badge badge-amber">{ vm.FaelligAm }</span>
+		</div>
+		if len(vm.Faellig) == 0 {
+			<p class="ks-due-none">Nichts – mit den bisher eingetragenen Absagen erreicht keine Serie die Strafgrenze.</p>
+		} else {
+			<div class="rows">
+				for _, d := range vm.Faellig {
+					<div class="ks-due">
+						<span class="avatar" aria-hidden="true">{ d.Emoji }</span>
+						<span class="ks-due-name">
+							{ d.Name }
+							<small>{ dueText(d) }</small>
+						</span>
+						<span class="ks-due-amount">{ strconv.Itoa(d.Betrag) } €</span>
+					</div>
+				}
+			</div>
+		}
+		<p class="card-note">Entsteht automatisch: Der Bot erkennt die Serie und setzt die Strafe in den Report.</p>
+	</section>
+}
+
+templ noShowForm(vm PageVM) {
+	<form class="card ks-form" hx-post="/strafen" hx-target="#strafen-region" hx-swap="outerHTML">
+		<div class="card-head">
+			<h2>No-Show eintragen</h2>
+		</div>
+		<p class="card-sub ks-form-sub">Nicht abgemeldet und nicht gekommen.</p>
+		<label class="field">
+			<span class="field-label">Mitglied</span>
+			<select class="select" name="userId" required>
+				<option value="" disabled selected>Mitglied wählen …</option>
+				for _, u := range vm.Users {
+					<option value={ u.ID }>{ u.Name }</option>
+				}
+			</select>
+		</label>
+		<label class="field">
+			<span class="field-label">Donnerstag</span>
+			<select class="select" name="datum" required>
+				for i, d := range vm.Thursdays {
+					<option value={ d.Value } selected?={ i == 0 }>{ d.Label }</option>
+				}
+			</select>
+		</label>
+		<label class="field">
+			<span class="field-label">Betrag</span>
+			<span class="ks-suffix">
+				<input class="input" type="number" name="betrag" min="1" value={ strconv.Itoa(vm.NoShowDefault) }/>
+				<span aria-hidden="true">€</span>
+			</span>
+		</label>
+		<button type="submit" class="btn btn-primary btn-block">
+			@icons.Icon("plus")
+			Strafe anlegen
+		</button>
+		<p class="ks-rule">
+			{ fmt.Sprintf("%d Fehltage in Folge = %d €, jede weitere Woche +%d €. No-Show manuell (Standard %d €). Begleichen setzt den Zähler zurück.",
+				penalty.MinFehltage, penalty.BasisBetrag, penalty.ProTagBetrag, penalty.NoShowDefault) }
+		</p>
+	</form>
+}
+
+func strafenWord(n int) string {
+	if n == 1 {
+		return "Strafe"
+	}
+	return "Strafen"
+}
+
+func beglichenTitle(r Row) string {
+	if r.BeglichenAm == nil {
+		return "beglichen"
+	}
+	s := "beglichen am " + timeutil.FormatDEShort(*r.BeglichenAm)
+	if r.SichtbarBis != nil {
+		s += " · im Report bis " + timeutil.FormatDEShort(*r.SichtbarBis)
 	}
 	return s
+}
+
+func dueText(d Due) string {
+	if d.Vorher == 0 {
+		return fmt.Sprintf("%d. Absage in Folge – Strafe entsteht", d.Tage)
+	}
+	return fmt.Sprintf("%d Absagen in Folge – bisher %d €", d.Tage, d.Vorher)
 }

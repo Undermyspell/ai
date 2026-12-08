@@ -1,0 +1,146 @@
+/* Bereich: Kasse (/strafen). Nur Tokens aus styles.css verwenden.
+   Präfix ks- – alle Bereichs-Styles laden auf jeder Seite. */
+
+/* Reiter-Filter: die Radios (hx-preserve) sind unsichtbar, die Reiter sind
+   ihre Labels; die Auswahl wirkt per :has() auf die ganze Region. */
+.ks-bar {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.ks-tabs { display: flex; gap: 4px; }
+.ks-tab {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 14px 12px;
+  font-weight: 500; color: var(--muted);
+  cursor: pointer;
+}
+.ks-tab:hover { color: var(--text); }
+.ks-tab .count {
+  font-size: 12px; font-weight: 600;
+  padding: 2px 7px; border-radius: 999px;
+  background: var(--count-bg); color: var(--muted);
+}
+.ks-region:has(#sf-alle:checked) .ks-tab[for="sf-alle"],
+.ks-region:has(#sf-offen:checked) .ks-tab[for="sf-offen"],
+.ks-region:has(#sf-beglichen:checked) .ks-tab[for="sf-beglichen"] { color: var(--accent-ink); font-weight: 600; }
+.ks-region:has(#sf-alle:checked) .ks-tab[for="sf-alle"] .count,
+.ks-region:has(#sf-offen:checked) .ks-tab[for="sf-offen"] .count,
+.ks-region:has(#sf-beglichen:checked) .ks-tab[for="sf-beglichen"] .count { background: var(--tint); color: var(--accent-ink); }
+.ks-region:has(#sf-alle:checked) .ks-tab[for="sf-alle"]::after,
+.ks-region:has(#sf-offen:checked) .ks-tab[for="sf-offen"]::after,
+.ks-region:has(#sf-beglichen:checked) .ks-tab[for="sf-beglichen"]::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px;
+  height: 2px; background: var(--accent);
+}
+.ks-region:has(#sf-alle:focus-visible) .ks-tab[for="sf-alle"],
+.ks-region:has(#sf-offen:focus-visible) .ks-tab[for="sf-offen"],
+.ks-region:has(#sf-beglichen:focus-visible) .ks-tab[for="sf-beglichen"] { outline: 2px solid var(--accent-ink); outline-offset: -2px; border-radius: 6px; }
+.ks-bar-note { margin-left: auto; padding-bottom: 4px; font-size: 13.5px; color: var(--muted); }
+
+/* Filter */
+.ks-region:has(#sf-offen:checked) .ks-row:not(.is-offen),
+.ks-region:has(#sf-offen:checked) .ks-group.is-beglichen,
+.ks-region:has(#sf-beglichen:checked) .ks-row:not(.is-beglichen),
+.ks-region:has(#sf-beglichen:checked) .ks-group.is-offen { display: none; }
+.ks-empty-filter { display: none; }
+.ks-empty-filter td { padding: 28px 14px; text-align: center; color: var(--muted); }
+.ks-region:has(#sf-offen:checked):not(:has(.ks-row.is-offen)) .ks-empty-filter,
+.ks-region:has(#sf-beglichen:checked):not(:has(.ks-row.is-beglichen)) .ks-empty-filter { display: table-row; }
+
+/* Kassenbuch */
+.ks-ledger { align-self: start; }
+.ks-table thead th { padding-top: 14px; padding-bottom: 10px; }
+.ks-table th:first-child, .ks-table td:first-child { padding-left: 22px; }
+.ks-table th:last-child, .ks-table td:last-child { padding-right: 18px; }
+.ks-group th {
+  background: var(--head-row);
+  font-family: var(--font-head); font-weight: 600; font-size: 15px;
+  color: var(--text); text-align: left;
+  padding-top: 9px; padding-bottom: 9px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.ks-group th span { float: right; font-family: var(--font); font-size: 13.5px; font-weight: 500; color: var(--muted); }
+.ks-group th span b { color: var(--text); font-weight: 600; }
+.ks-who { display: flex; align-items: center; gap: 10px; font-weight: 600; white-space: nowrap; }
+.ks-when { line-height: 1.3; white-space: nowrap; }
+.ks-when small { display: block; font-size: 12.5px; color: var(--muted); }
+.ks-amount { font-family: var(--font-head); font-weight: 600; font-size: 17px; white-space: nowrap; }
+.ks-state { display: flex; flex-wrap: wrap; gap: 5px; }
+.ks-acts { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ks-row.is-beglichen td { color: var(--muted); }
+.ks-row.is-beglichen .ks-who, .ks-row.is-beglichen .ks-amount { font-weight: 500; }
+.ks-row.is-beglichen .avatar { filter: grayscale(.6); opacity: .8; }
+.ks-table tfoot td {
+  border-top: 3px double var(--line-strong);
+  font-weight: 600;
+  padding-top: 13px; padding-bottom: 15px;
+}
+.ks-table tfoot .ks-amount { font-size: 19px; }
+.ks-foot-note { color: var(--muted); font-weight: 500; }
+.ks-region:has(#sf-offen:checked) .ks-table tfoot,
+.ks-region:has(#sf-beglichen:checked) .ks-table tfoot { display: none; }
+
+/* Kassenstand */
+.ks-till {
+  font-family: var(--font-head); font-weight: 600;
+  font-size: 46px; line-height: 1; letter-spacing: -.01em;
+  color: var(--red-ink);
+}
+.ks-till.is-zero { color: var(--green-ink); }
+.ks-till-sub { margin-top: 6px; font-size: 13.5px; color: var(--muted); }
+.ks-split { display: flex; gap: 2px; height: 8px; margin: 16px 0 12px; border-radius: 4px; overflow: hidden; background: var(--track); }
+.ks-split i { display: block; flex: 1 1 0; }
+.ks-split .is-offen, .ks-key.is-offen { background: var(--red); }
+.ks-split .is-beglichen, .ks-key.is-beglichen { background: var(--green); }
+.ks-sums { display: grid; gap: 7px; margin: 0; font-size: 14.5px; }
+.ks-till-sub + .ks-sums { margin-top: 16px; }
+.ks-sums div { display: flex; align-items: center; }
+.ks-sums dt { display: inline-flex; align-items: center; gap: 8px; }
+.ks-sums dd { margin: 0 0 0 auto; font-weight: 600; }
+.ks-key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+.ks-sum-total { border-top: 1px solid var(--line-soft); padding-top: 9px; margin-top: 2px; font-weight: 600; }
+
+/* Am Donnerstag fällig */
+.ks-due { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; }
+.ks-due-name { font-weight: 600; line-height: 1.25; }
+.ks-due-name small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+.ks-due-amount { font-family: var(--font-head); font-weight: 600; font-size: 22px; color: var(--amber-ink); white-space: nowrap; }
+.ks-due-none { font-size: 14px; color: var(--muted); }
+
+/* No-Show eintragen */
+.ks-form { display: grid; gap: 14px; }
+.ks-form .card-head + * { margin-top: 0; }
+.ks-form-sub { margin-top: -10px; }
+.ks-suffix { position: relative; display: block; }
+.ks-suffix .input { padding-right: 34px; }
+.ks-suffix span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; }
+.ks-rule { font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+/* Handy: Kassenbuch-Zeilen gestapelt statt seitlich scrollen. */
+@media (max-width: 600px) {
+  .ks-bar-note { margin-left: 0; width: 100%; padding: 0 2px 10px; }
+  .ks-table thead { display: none; }
+  .ks-table tbody tr.ks-group, .ks-table tbody tr.ks-group th { display: block; }
+  .ks-table tbody tr.ks-group th { padding: 10px 16px; }
+  .ks-table tbody tr.ks-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "who amount" "art when" "state acts";
+    align-items: center; gap: 8px 12px;
+    padding: 14px 16px; border-bottom: 1px solid var(--line-soft);
+  }
+  .ks-table tbody tr.ks-row td { padding: 0; border: 0; }
+  .ks-table tbody tr.ks-row td:nth-child(1) { grid-area: who; }
+  .ks-table tbody tr.ks-row td:nth-child(2) { grid-area: art; }
+  .ks-table tbody tr.ks-row td:nth-child(3) { grid-area: when; text-align: right; }
+  .ks-table tbody tr.ks-row td:nth-child(4) { grid-area: amount; }
+  .ks-table tbody tr.ks-row td:nth-child(5) { grid-area: state; }
+  .ks-table tbody tr.ks-row td:nth-child(6) { grid-area: acts; }
+  .ks-region:has(#sf-offen:checked):not(:has(.ks-row.is-offen)) .ks-empty-filter,
+  .ks-region:has(#sf-beglichen:checked):not(:has(.ks-row.is-beglichen)) .ks-empty-filter { display: block; }
+  .ks-table tfoot tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 16px; border-top: 3px double var(--line-strong); }
+  .ks-table tfoot td { padding: 0; border: 0; }
+  .ks-table tfoot td:first-child, .ks-table tfoot td:last-child { padding: 0; }
+  .ks-foot-note { grid-column: 1 / -1; }
+}

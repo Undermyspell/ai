@@ -1,0 +1,429 @@
+/* Bereich: Donnerstage, Sperrtage, Stammtischjahre und das Bottom-Sheet
+   „Donnerstag bearbeiten". Nur Tokens aus styles.css (light-dark-Paare).
+   Alles hängt an einer Seitenwurzel (.pg-days, .pg-excluded, .pg-jahre,
+   .pg-day-detail) bzw. am Panel/Sheet – so kollidiert nichts mit den
+   Styles anderer Bereiche, die ebenfalls auf jeder Seite geladen werden. */
+
+/* ============================================================
+   Gemeinsam: Legende, kleine Avatare
+   ============================================================ */
+:is(.pg-days, .pg-excluded) .legend {
+  display: flex; flex-wrap: wrap; gap: 6px 14px;
+  font-size: 13px; color: var(--muted);
+}
+:is(.pg-days, .pg-excluded) .legend span { display: inline-flex; align-items: center; gap: 6px; }
+:is(.pg-days, .pg-excluded) .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.pg-days .legend .l-scale {
+  width: 28px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 18%, var(--surface)), var(--accent));
+}
+.pg-days .legend .l-blocked { border: 1.25px dashed var(--gray); }
+.pg-days .legend .l-next { background: var(--tint-2); border: 1.25px dashed var(--accent-ink); }
+.pg-days .legend .l-in { background: var(--green); }
+.pg-days .legend .l-out { background: var(--red); }
+.pg-days .legend .l-ex { background: var(--track); }
+
+:is(.pg-days, .day-panel, .day-sheet) .avatar.sm { width: 26px; height: 26px; font-size: 13px; }
+
+/* ============================================================
+   Donnerstage: Kacheln je Monat
+   ============================================================ */
+.pg-days .days-card { display: flex; flex-direction: column; }
+.pg-days .days-card > * { min-width: 0; max-width: 100%; }
+.pg-days .card-head h2 small,
+.pg-excluded .card-head h2 small,
+.pg-days .matrix-head h2 small {
+  font-family: var(--font); font-weight: 500; font-size: 13.5px; color: var(--muted); margin-left: 8px;
+}
+
+.pg-days .th-months {
+  display: grid; grid-template-columns: repeat(var(--months, 13), minmax(0, 1fr)); gap: 6px;
+  margin-bottom: 18px;
+}
+.pg-days .th-month { display: grid; gap: 6px; align-content: start; }
+.pg-days .th-month-name {
+  font-family: var(--font-head); font-weight: 600; font-size: 13.5px;
+  text-align: center; color: var(--muted);
+  padding-bottom: 4px; border-bottom: 1px solid var(--line-soft);
+  white-space: nowrap;
+}
+.pg-days .th-month-name small { font-weight: 500; color: var(--faint); }
+
+.pg-days .th-day {
+  display: grid; place-items: center; align-content: center; gap: 2px;
+  height: 62px; border-radius: 7px; border: 1px solid transparent;
+  color: var(--text);
+  transition: box-shadow .15s ease;
+}
+.pg-days .th-day b { font-family: var(--font-head); font-weight: 700; font-size: 19px; line-height: 1; }
+.pg-days .th-day span { font-size: 11px; font-weight: 500; line-height: 1.15; }
+.pg-days a.th-day:hover { box-shadow: 0 0 0 2px var(--accent-soft); }
+.pg-days .th-day.lvl-1 { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.pg-days .th-day.lvl-2 { background: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
+.pg-days .th-day.lvl-3 { background: color-mix(in srgb, var(--accent) 52%, var(--surface)); }
+.pg-days .th-day.lvl-4 { background: color-mix(in srgb, var(--accent) 80%, var(--surface)); color: var(--on-accent); }
+.pg-days .th-day.lvl-5 { background: var(--accent); color: var(--on-accent); }
+.pg-days .th-day.is-blocked { background: transparent; border: 1.25px dashed var(--gray); color: var(--faint); }
+.pg-days .th-day.is-blocked b { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.pg-days .th-day.is-blocked span { font-size: 10.5px; }
+.pg-days .th-day.is-future { background: transparent; border: 1px solid var(--line-soft); color: var(--faint); }
+.pg-days .th-day.is-future b { font-weight: 500; font-size: 16px; }
+.pg-days .th-day.is-next { background: var(--tint-2); border: 1.5px dashed var(--accent-ink); color: var(--accent-ink); }
+.pg-days .th-day.is-next span { font-weight: 600; }
+.pg-days .th-day.is-selected { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
+.pg-days .th-day.htmx-request { opacity: .6; }
+
+/* Ø anwesend je Monat */
+.pg-days .month-avg { margin-bottom: 18px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.pg-days .ma-label { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+.pg-days .ma-label span { font-weight: 400; color: var(--faint); }
+.pg-days .ma-bars { display: grid; grid-template-columns: repeat(var(--months, 13), minmax(0, 1fr)); gap: 6px; }
+.pg-days .ma { display: grid; justify-items: center; gap: 4px; }
+.pg-days .ma-track {
+  display: flex; align-items: flex-end; justify-content: center;
+  width: 100%; height: 58px; border-bottom: 1px solid var(--line-strong);
+}
+.pg-days .ma-track i {
+  display: block; width: min(22px, 70%); border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--accent) 35%, var(--surface));
+}
+.pg-days .ma-track i.hi { background: var(--accent); }
+.pg-days .ma-val { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Kennzahlen unter den Kacheln */
+.pg-days .days-facts {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: auto 0 0; padding-top: 12px; border-top: 1px solid var(--line-soft);
+}
+.pg-days .days-facts div + div { border-left: 1px solid var(--line-soft); padding-left: 16px; }
+.pg-days .days-facts dt { font-size: 13px; color: var(--muted); }
+.pg-days .days-facts dd { margin: 0; font-weight: 600; font-size: 15px; }
+.pg-days .days-facts dd span { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* ============================================================
+   Panel (Desktop) – der gewählte Donnerstag
+   ============================================================ */
+.pg-days .day-panel { display: flex; flex-direction: column; align-self: start; }
+.pg-days .dp-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.pg-days .dp-title { text-align: center; line-height: 1.2; }
+.pg-days .dp-title h2 { font-family: var(--font-head); font-weight: 600; font-size: 21px; }
+.pg-days .dp-title p { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+.pg-days .dp-title p b { color: var(--green-ink); font-weight: 700; }
+.pg-days .btn-nav.is-off { opacity: .35; }
+.pg-days .dp-split {
+  display: flex; gap: 2px; height: 8px; margin: 14px 0 4px;
+  border-radius: 4px; overflow: hidden; background: var(--track);
+}
+.pg-days .dp-split i { display: block; min-width: 4px; }
+.pg-days .dp-split i:first-child { background: var(--green); }
+.pg-days .dp-split i + i { background: var(--red); }
+.pg-days .dp-note { display: flex; align-items: center; gap: 7px; margin-top: auto; }
+.pg-days .dp-note .ico { width: 15px; height: 15px; color: var(--accent-ink); }
+
+/* ============================================================
+   Personen eines Donnerstags (Panel, Sheet, Einzelseite)
+   ============================================================ */
+:is(.day-panel, .day-sheet) .dp-group {
+  display: flex; align-items: center; gap: 8px;
+  margin: 14px 0 8px;
+  font-family: var(--font-head); font-weight: 600; font-size: 14.5px; color: var(--muted);
+}
+:is(.day-panel, .day-sheet) .dp-group span {
+  font-family: var(--font); font-size: 12px; font-weight: 600;
+  padding: 1px 7px; border-radius: 999px; background: var(--count-bg);
+}
+:is(.day-panel, .day-sheet) .dp-list,
+:is(.day-panel, .day-sheet) .dp-chips { list-style: none; padding: 0; margin: 0; }
+:is(.day-panel, .day-sheet) .dp-list { display: grid; gap: 6px; }
+:is(.day-panel, .day-sheet) .dp-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+
+:is(.day-panel, .day-sheet) .dp-row,
+:is(.day-panel, .day-sheet) .dp-chip {
+  width: 100%;
+  display: grid; align-items: center; gap: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-soft); background: var(--surface);
+  text-align: left; color: var(--text);
+  transition: border-color .15s ease, background-color .15s ease;
+}
+:is(.day-panel, .day-sheet) .dp-row { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 50px; padding: 7px 10px; }
+:is(.day-panel, .day-sheet) .dp-chip { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 44px; padding: 6px 8px 6px 7px; gap: 8px; }
+:is(.day-panel, .day-sheet) :is(.dp-row, .dp-chip):hover:not(:disabled) { border-color: var(--accent-soft); }
+:is(.day-panel, .day-sheet) :is(.dp-row, .dp-chip):disabled { cursor: default; }
+:is(.day-panel, .day-sheet) :is(.dp-row, .dp-chip).htmx-request { opacity: .55; }
+:is(.day-panel, .day-sheet) .dp-row .avatar { width: 32px; height: 32px; font-size: 16px; background: var(--surface); }
+:is(.day-panel, .day-sheet) .dp-row.is-absent { background: var(--red-tint); border-color: var(--red-line); }
+:is(.day-panel, .day-sheet) .dp-row.is-absent .avatar { border-color: var(--red-line); }
+:is(.day-panel, .day-sheet) .dp-text { display: grid; line-height: 1.25; min-width: 0; }
+:is(.day-panel, .day-sheet) .dp-text b { font-weight: 600; font-size: 14.5px; }
+:is(.day-panel, .day-sheet) .dp-text span {
+  font-size: 13px; font-style: italic; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+:is(.day-panel, .day-sheet) .dp-chip b {
+  min-width: 0; font-weight: 600; font-size: 14px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+:is(.day-panel, .day-sheet) .dp-empty {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; border-radius: 8px;
+  background: var(--head-row); color: var(--muted); font-size: 14px;
+}
+:is(.day-panel, .day-sheet) .dp-empty .ico { width: 16px; height: 16px; color: var(--accent-ink); }
+:is(.day-panel, .day-sheet) .dp-empty.is-good .ico { color: var(--green-ink); }
+
+/* Schalter: grün = da, rot = abgemeldet */
+:is(.day-panel, .day-sheet) .switch {
+  position: relative; flex: none;
+  width: 34px; height: 20px; border-radius: 999px;
+  background: var(--green);
+  transition: background-color .15s ease;
+}
+:is(.day-panel, .day-sheet) .switch::after {
+  content: ""; position: absolute; top: 2px; left: 16px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--card); box-shadow: 0 1px 2px var(--shade-2);
+  transition: left .15s ease;
+}
+:is(.day-panel, .day-sheet) [aria-checked="false"] .switch { background: var(--red); }
+:is(.day-panel, .day-sheet) [aria-checked="false"] .switch::after { left: 2px; }
+:is(.day-panel, .day-sheet) :disabled .switch { opacity: .45; }
+
+/* ============================================================
+   Bottom-Sheet / Einzelseite
+   ============================================================ */
+/* Das Sheet bekommt beim Öffnen den Fokus (Tastatur, Escape) – ohne Rahmen. */
+.sheet:focus, .sheet:focus-visible { outline: none; }
+.day-sheet .sheet-head .btn-nav { width: 40px; height: 40px; }
+.day-sheet .sheet-x { margin-left: -4px; }
+.day-sheet .sheet-body { flex: 1; overflow-y: auto; padding: 0 20px 16px; min-height: 0; }
+.day-sheet .sheet-body > .dp-group:first-child { margin-top: 4px; }
+.day-sheet .dp-chips { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.sheet .day-sheet .sheet-strip { padding-top: 2px; }
+
+.pg-day-detail .day-detail-card { padding: 0; overflow: hidden; }
+.pg-day-detail .day-sheet .sheet-head { padding-top: 16px; }
+.pg-day-detail .day-sheet .sheet-body { overflow: visible; padding-bottom: 20px; }
+.pg-day-detail .day-sheet .sheet-title { text-align: left; }
+
+/* ============================================================
+   Anwesenheits-Matrix
+   ============================================================ */
+.pg-days .matrix-card { overflow: hidden; }
+.pg-days .matrix-head {
+  display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px 20px;
+  padding: 20px 22px 12px;
+}
+.pg-days .matrix-head h2 { font-family: var(--font-head); font-weight: 600; font-size: 19px; }
+.pg-days .mx-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; }
+.pg-days .mx-info { font-size: 13.5px; font-weight: 600; color: var(--accent-ink); }
+.pg-days .matrix-wrap { overflow-x: auto; position: relative; padding: 0 0 16px; }
+.pg-days .matrix {
+  display: grid;
+  grid-template-columns: 170px repeat(var(--cols), 30px) 64px;
+  min-width: max-content;
+  padding: 0 22px 0 0;
+}
+.pg-days .mx-corner, .pg-days .mx-name, .pg-days .mx-foot-label {
+  position: sticky; left: 0; z-index: 1;
+  background: var(--card);
+  box-shadow: 1px 0 0 var(--line), 6px 0 8px -6px var(--shade-2);
+}
+.pg-days .mx-corner {
+  z-index: 2;
+  display: flex; align-items: flex-end;
+  padding: 0 12px 8px 22px;
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.pg-days .mx-col {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px;
+  height: 48px; padding: 0 0 7px;
+  border: 0; border-bottom: 1px solid var(--line); background: transparent;
+  color: var(--faint); line-height: 1;
+}
+.pg-days .mx-col .dd { font-family: var(--font-head); font-size: 15px; font-weight: 600; color: var(--text); }
+.pg-days .mx-col .mo { font-size: 10.5px; font-weight: 500; }
+.pg-days .mx-col.is-excluded .dd { color: var(--faint); text-decoration: line-through; }
+.pg-days .mx-col:hover .dd { color: var(--accent-ink); }
+.pg-days .mx-q {
+  display: flex; align-items: flex-end; justify-content: flex-end;
+  padding: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.pg-days .mx-name {
+  display: flex; align-items: center; gap: 9px;
+  height: 36px; padding: 0 12px 0 22px;
+  font-weight: 600; font-size: 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.pg-days .mx-name:hover .nm { color: var(--accent-ink); }
+.pg-days .mx-name .avatar { width: 26px; height: 26px; font-size: 13px; }
+.pg-days .mx-name .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-days .mx-cell {
+  height: 36px; width: 30px;
+  display: grid; place-items: center;
+  padding: 0; border: 0; border-bottom: 1px solid var(--line-soft);
+  background: transparent;
+}
+.pg-days .mx-cell i { width: 14px; height: 14px; border-radius: 4px; background: var(--green); }
+.pg-days .mx-cell.is-absent i { background: var(--red); }
+.pg-days .mx-cell.is-excluded { cursor: default; }
+.pg-days .mx-cell.is-excluded i { background: var(--track); }
+.pg-days .mx-cell.is-notyet i { background: transparent; border: 1px dashed var(--line-strong); }
+.pg-days button.mx-cell:hover:not(:disabled) i { box-shadow: 0 0 0 3px var(--tint); }
+.pg-days .mx-cell.htmx-request i { opacity: .4; }
+.pg-days .mx-pct {
+  display: flex; align-items: center; justify-content: flex-end;
+  height: 36px; font-weight: 600; font-size: 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.pg-days .mx-foot-label {
+  display: flex; align-items: center;
+  height: 40px; padding: 0 12px 0 22px;
+  font-size: 13px; font-weight: 600; color: var(--muted);
+}
+.pg-days .mx-count {
+  display: flex; align-items: center; justify-content: center;
+  height: 40px; font-family: var(--font-head); font-size: 14px; font-weight: 600;
+}
+.pg-days .mx-count.is-top { color: var(--green-ink); }
+.pg-days .mx-count.is-low { color: var(--red-ink); }
+.pg-days .mx-count.is-excluded { color: var(--faint); }
+/* Monatsgrenze */
+.pg-days .mx-b { border-left: 1px solid var(--line); }
+/* ausgewählte Spalte (ui.js setzt .is-sel auf alle Zellen mit gleichem data-key) */
+.pg-days .matrix .is-sel { background: var(--tint-2); }
+.pg-days .matrix .mx-col.is-sel { background: var(--tint); border-radius: 6px 6px 0 0; }
+.pg-days .matrix .mx-col.is-sel :is(.dd, .mo) { color: var(--accent-ink); }
+
+/* ============================================================
+   Sperrtage: Jahreskalender und rechte Spalte
+   ============================================================ */
+.pg-excluded .cal-hint { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--muted); }
+.pg-excluded .cal-hint .ico { width: 15px; height: 15px; color: var(--accent-ink); }
+
+.pg-excluded .cal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.pg-excluded .cal-month {
+  padding: 10px 12px 12px; border-radius: 9px;
+  border: 1px solid var(--line-soft); background: var(--head-row);
+}
+.pg-excluded .cal-month h3 { font-family: var(--font-head); font-weight: 600; font-size: 14.5px; margin-bottom: 8px; }
+.pg-excluded .cal-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pg-excluded .cal-day {
+  display: grid; place-items: center; align-content: center; gap: 2px;
+  height: 50px; padding: 0; border-radius: 7px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--text);
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.pg-excluded .cal-day b { font-family: var(--font-head); font-weight: 700; font-size: 17px; line-height: 1; }
+.pg-excluded .cal-day span { font-size: 11px; line-height: 1.15; color: var(--muted); }
+.pg-excluded .cal-day:hover:not(:disabled) { border-color: var(--accent-soft); background: var(--tint-2); }
+.pg-excluded .cal-day:disabled { cursor: default; }
+.pg-excluded .cal-day.is-locked { background: var(--red-tint); border-color: var(--red-line); color: var(--red-ink); }
+.pg-excluded .cal-day.is-locked b { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.pg-excluded .cal-day.is-locked span { color: var(--red-ink); font-weight: 700; }
+.pg-excluded .cal-day.is-upcoming { background: transparent; border-style: dashed; color: var(--muted); }
+.pg-excluded .cal-day.is-next { background: var(--tint-2); border: 1.5px dashed var(--accent-ink); color: var(--accent-ink); }
+.pg-excluded .cal-day.is-next span { color: var(--accent-ink); font-weight: 600; font-size: 10.5px; }
+.pg-excluded .cal-day.is-current { box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--text); }
+.pg-excluded .cal-day.htmx-request { opacity: .5; }
+.pg-excluded .cal-legend { background: transparent; border-style: dashed; border-color: var(--line); }
+.pg-excluded .cal-legend.span-2 { grid-column: span 2; }
+.pg-excluded .cal-legend.span-3 { grid-column: span 3; }
+.pg-excluded .cal-legend-items { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: 13px; color: var(--muted); }
+.pg-excluded .cal-legend-items > span { display: inline-flex; align-items: center; gap: 8px; }
+.pg-excluded .cal-day.mini { width: 50px; height: 44px; pointer-events: none; }
+
+.pg-excluded .bl-list, .pg-excluded .sg-list { list-style: none; padding: 0; margin: 0; display: grid; }
+.pg-excluded .bl-row, .pg-excluded .sg-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 9px 0;
+}
+.pg-excluded .bl-row + .bl-row, .pg-excluded .sg-row + .sg-row { border-top: 1px solid var(--line-soft); }
+.pg-excluded .bl-date {
+  display: grid; place-items: center; align-content: center;
+  width: 56px; height: 44px; border-radius: 7px; line-height: 1.1;
+  background: var(--red-tint); border: 1px solid var(--red-line); color: var(--red-ink);
+}
+.pg-excluded .bl-date b { font-family: var(--font-head); font-weight: 700; font-size: 15px; }
+.pg-excluded .bl-date small { font-size: 11px; font-weight: 600; }
+.pg-excluded .bl-text, .pg-excluded .sg-text { display: grid; line-height: 1.25; min-width: 0; }
+.pg-excluded .bl-text b, .pg-excluded .sg-text b { font-weight: 600; font-size: 14.5px; }
+.pg-excluded .bl-text small, .pg-excluded .sg-text small { font-size: 13px; color: var(--muted); }
+.pg-excluded .bl-empty { padding: 8px 0 2px; font-size: 14px; color: var(--muted); }
+.pg-excluded .sg-ico {
+  width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--tint); color: var(--accent-ink);
+}
+.pg-excluded .sg-row.is-done .sg-ico { background: var(--green-tint); color: var(--green-ink); }
+.pg-excluded .sg-done { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 600; color: var(--green-ink); }
+.pg-excluded .sg-done .ico { width: 15px; height: 15px; }
+
+.pg-excluded .add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.pg-excluded .add-row .btn { height: 42px; }
+.pg-excluded .form-msg:not(:empty) { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+
+/* ============================================================
+   Stammtischjahre
+   ============================================================ */
+.pg-jahre .year-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; padding: 16px 0; }
+.pg-jahre .year-row.is-past .year-label, .pg-jahre .year-row.is-past .year-range { color: var(--muted); }
+.pg-jahre .year-label {
+  font-family: var(--font-head); font-size: 30px; font-weight: 700;
+  line-height: 1; letter-spacing: -.01em; color: var(--accent-ink);
+}
+.pg-jahre .year-body { min-width: 0; }
+.pg-jahre .year-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pg-jahre .year-range { font-size: 15.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pg-jahre .year-meta { font-size: 13.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+.pg-jahre .year-meter { margin-top: 10px; max-width: 360px; }
+.pg-jahre .year-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 12px; }
+.pg-jahre .year-form .field { width: 190px; }
+.pg-jahre .year-form .btn { height: 42px; }
+.pg-jahre .year-gap {
+  display: flex; gap: 8px; align-items: flex-start;
+  margin: 12px 0; padding: 10px 12px; border-radius: var(--radius-sm);
+  font-size: 13.5px; line-height: 1.45;
+  color: var(--amber-ink); background: var(--amber-tint); border: 1px solid var(--amber-line);
+}
+.pg-jahre .year-gap .ico { width: 16px; height: 16px; margin-top: 2px; color: var(--amber); }
+.pg-jahre .year-next-range { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+.pg-jahre .year-facts { margin: 4px 0 10px; padding-left: 18px; font-size: 14px; line-height: 1.6; }
+
+/* ============================================================
+   Umbrüche
+   ============================================================ */
+@media (max-width: 1200px) {
+  .pg-excluded .cal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pg-excluded .cal-legend.span-2, .pg-excluded .cal-legend.span-3 { grid-column: auto; }
+}
+
+@media (max-width: 900px) {
+  .pg-days .th-months { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .pg-days .th-month { grid-template-columns: 48px repeat(5, minmax(0, 1fr)); align-items: center; gap: 5px; }
+  .pg-days .th-month-name { text-align: left; border-bottom: 0; padding: 0; font-size: 14px; color: var(--text); }
+  .pg-days .th-month-name small { display: block; font-size: 11px; }
+  .pg-days .th-day { height: 48px; }
+  .pg-days .th-day b { font-size: 16px; }
+  .pg-days .th-day span { font-size: 10.5px; }
+  .pg-days .month-avg { display: none; }
+  .pg-days .days-card .legend { width: 100%; }
+  /* Am Handy öffnet eine Kachel das Bottom-Sheet (ui.js), das Panel entfällt. */
+  .pg-days .day-panel { display: none; }
+  .pg-days .matrix-head { padding: 16px 16px 10px; }
+  .pg-days .mx-corner, .pg-days .mx-name, .pg-days .mx-foot-label { padding-left: 16px; }
+  .pg-days .matrix { grid-template-columns: 132px repeat(var(--cols), 30px) 56px; padding-right: 16px; }
+
+  .pg-excluded .cal { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 560px) {
+  .pg-days .days-facts { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .pg-days .days-facts div + div { border-left: 0; padding-left: 0; }
+  .day-sheet .dp-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .day-sheet .sheet-body { padding: 0 14px 14px; }
+  .pg-jahre .year-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .pg-jahre .year-label { font-size: 24px; }
+}

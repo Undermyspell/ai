@@ -1,19 +1,22 @@
 package templates
 
-import "github.com/michael/zumba-admin-ui/web/templates/partials"
+import (
+	"github.com/michael/zumba-admin-ui/web/icons"
+	"github.com/michael/zumba-admin-ui/web/templates/partials"
+)
 
 type PageMeta struct {
-	// Title steht im Browser-Tab; Heading ist die Überschrift der Topbar
-	// (leer = Standardüberschrift des Menüpunkts, sonst Title).
+	// Title steht im Browser-Tab; Heading ist die Überschrift im Seitenkopf
+	// (leer = Standardüberschrift des Bereichs, sonst Title).
 	Title     string
 	Heading   string
-	ActiveNav string // Schlüssel aus partials.Nav, z. B. "dashboard"
+	ActiveNav string // Schlüssel aus partials (nav.templ), z. B. "dashboard"
 	MockMode  bool
-	// AuthEnabled: Login ist konfiguriert – dann bekommt die Topbar einen
+	// AuthEnabled: Login ist konfiguriert – dann bekommt die Kopfleiste einen
 	// Abmelden-Knopf.
 	AuthEnabled bool
 	// PublicOpen: gerade hängt etwas öffentlich im Netz. Bot- und ML-Test sind
-	// dann gesperrt und verschwinden aus dem Menü.
+	// dann gesperrt und verschwinden aus Menü und Reitern.
 	PublicOpen bool
 	// Jahresbezug. Nur Seiten mit Auswertungszeitraum füllen das – Bot-Test
 	// und die ML-Seiten lassen es leer, dann entfällt der Umschalter.
@@ -21,11 +24,22 @@ type PageMeta struct {
 	SeasonRange    string // "1. Dez – 30. Nov"
 	SeasonArchived bool   // Jahr vorbei: Ansicht ist read-only
 	Seasons        []SeasonLink
-	// Next ist die Karte „Nächster Stammtisch" in der Seitenleiste.
+	// Next ist der nächste Stammtisch (für Seiten, die ihn zeigen wollen).
 	Next partials.NextStammtisch
 	// RefreshURL: die Seite hängt an Anwesenheiten. Ändert irgendwo eine
 	// Abmeldung (auch im Bottom-Sheet), lädt sich #page von hier neu.
 	RefreshURL string
+
+	// Seitenkopf rechts: eine fette Zeile und eine gedämpfte darunter. Leer =
+	// das Stammtischjahr, falls die Seite eines hat.
+	HeadNote string
+	HeadSub  string
+	// BackHref/BackLabel: Detailseiten zeigen über der Überschrift einen
+	// Rückweg („← Die Runde").
+	BackHref  string
+	BackLabel string
+	// TabCounts: Zahlen hinter den Reitern des Bereichs (offene Labels …).
+	TabCounts []partials.TabCount
 }
 
 // SeasonLink ist ein Eintrag des Jahres-Umschalters.
@@ -45,72 +59,124 @@ func heading(meta PageMeta) string {
 	return meta.Title
 }
 
+func headNote(meta PageMeta) (string, string) {
+	if meta.HeadNote != "" || meta.HeadSub != "" {
+		return meta.HeadNote, meta.HeadSub
+	}
+	if meta.Season != "" {
+		return "Stammtischjahr " + meta.Season, meta.SeasonRange
+	}
+	return "", ""
+}
+
+// areaCSS: jede Seite lädt nur die Stylesheets ihres Bereichs – so können
+// Klassennamen zweier Bereiche nicht kollidieren. Das Bottom-Sheet
+// „Donnerstag bearbeiten" (donnerstage.css) öffnet sich auch auf der Übersicht
+// und bei Mitgliedern; das KI-Modell nutzt die Modellwahl aus bot-extras.css.
+var areaCSS = map[string][]string{
+	"uebersicht":  {"start", "donnerstage"},
+	"donnerstage": {"donnerstage"},
+	"runde":       {"runde", "donnerstage"},
+	"kasse":       {"kasse"},
+	"bot":         {"bot", "bot-extras"},
+	"labor":       {"labor"},
+	"public":      {"oeffentlich"},
+}
+
+func pageCSS(active string) []string {
+	return areaCSS[partials.AreaKey(active)]
+}
+
 templ Layout(meta PageMeta) {
 	<!DOCTYPE html>
 	<html lang="de" data-theme="dark">
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-			<meta name="color-scheme" content="dark light"/>
+			<meta name="color-scheme" content="light dark"/>
 			<title>{ meta.Title } · Zumba Admin</title>
+			<link rel="icon" type="image/png" href="/static/img/logo.png"/>
 			@partials.Fonts()
 			<link rel="stylesheet" href="/static/css/styles.css"/>
+			for _, p := range pageCSS(meta.ActiveNav) {
+				<link rel="stylesheet" href={ "/static/css/pages/" + p + ".css" }/>
+			}
 			<script src="/static/js/theme.js"></script>
 			<script src="/static/js/htmx.min.js" defer></script>
 			<script src="/static/js/toast.js" defer></script>
 			<script src="/static/js/ui.js" defer></script>
+			<script src="/static/js/nav.js" defer></script>
 			<script src="/static/js/public.js" defer></script>
 			<script src="/static/js/mldaten.js" defer></script>
 		</head>
 		<body>
-			<div class="shell">
-				@partials.Side(meta.ActiveNav, meta.PublicOpen, meta.Next)
-				<main class="main">
-					<header class="topbar">
-						<div class="topbar-titles">
-							<div class="crumb">Zumba <span class="sep">/</span> <span class="here">{ partials.Crumb(meta.ActiveNav, meta.Title) }</span></div>
-							<h1 class="top-title">{ heading(meta) }</h1>
-						</div>
-						<div class="top-actions">
-							<form class="search chrome" action="/members" method="get" role="search">
-								<span aria-hidden="true">⌕</span>
-								<input type="search" name="q" placeholder="Mitglied suchen…" aria-label="Mitglied suchen"/>
+			<a class="skip-link" href="#inhalt">Zum Inhalt</a>
+			<header class="topbar">
+				<div class="wrap topbar-in">
+					@partials.TopNav(meta.ActiveNav, meta.PublicOpen)
+					<div class="tools">
+						@partials.TunnelPill(meta.ActiveNav, meta.PublicOpen)
+						if len(meta.Seasons) > 1 {
+							@seasonMenu(meta)
+						}
+						@searchMenu()
+						@partials.ThemeToggle()
+						if meta.AuthEnabled {
+							<form method="post" action="/logout" class="logout">
+								<button class="icon-btn" type="submit" title="Abmelden" aria-label="Abmelden">
+									@icons.Icon("log-out")
+								</button>
 							</form>
-							if len(meta.Seasons) > 1 {
-								@seasonSwitch(meta)
+						}
+					</div>
+				</div>
+			</header>
+			<main class="wrap main" id="inhalt">
+				if meta.MockMode {
+					@partials.Banner("Mock-Daten aktiv – keine Verbindung zur Datenbank.")
+				}
+				if meta.SeasonArchived {
+					@partials.Banner("Stammtischjahr " + meta.Season + " ist abgeschlossen – Archivansicht, keine Änderungen möglich.")
+				}
+				<div class="pagehead">
+					<div class="pagehead-main">
+						if meta.BackHref != "" {
+							<a class="back-link" href={ templ.SafeURL(meta.BackHref) }>
+								@icons.Icon("arrow-left")
+								{ meta.BackLabel }
+							</a>
+						}
+						<h1>{ heading(meta) }</h1>
+					</div>
+					if note, sub := headNote(meta); note != "" || sub != "" {
+						<div class="pagehead-meta">
+							if note != "" {
+								<b>{ note }</b>
 							}
-							@partials.ThemeToggle()
-							if meta.AuthEnabled {
-								<form method="post" action="/logout">
-									<button class="icon-btn chrome" type="submit" title="Abmelden" aria-label="Abmelden">⏻</button>
-								</form>
+							if sub != "" {
+								<span>{ sub }</span>
 							}
 						</div>
-					</header>
-					if meta.MockMode {
-						@partials.Banner("Mock-Daten aktiv – keine Verbindung zur Datenbank.")
 					}
-					if meta.SeasonArchived {
-						@partials.Banner("Stammtischjahr " + meta.Season + " ist abgeschlossen – Archivansicht, keine Änderungen möglich.")
-					}
-					if meta.RefreshURL != "" {
-						<div
-							id="page"
-							hx-get={ meta.RefreshURL }
-							hx-trigger="absenceChanged from:body"
-							hx-select="#page"
-							hx-swap="outerHTML"
-							hx-disinherit="*"
-						>
-							{ children... }
-						</div>
-					} else {
-						<div id="page">
-							{ children... }
-						</div>
-					}
-				</main>
-			</div>
+				</div>
+				@partials.Tabs(meta.ActiveNav, meta.PublicOpen, meta.TabCounts)
+				if meta.RefreshURL != "" {
+					<div
+						id="page"
+						hx-get={ meta.RefreshURL }
+						hx-trigger="absenceChanged from:body"
+						hx-select="#page"
+						hx-swap="outerHTML"
+						hx-disinherit="*"
+					>
+						{ children... }
+					</div>
+				} else {
+					<div id="page">
+						{ children... }
+					</div>
+				}
+			</main>
 			@partials.BottomNav(meta.ActiveNav, meta.PublicOpen)
 			<div id="sheet"></div>
 			<div id="toast-stack" class="toast-stack" aria-live="polite"></div>
@@ -118,18 +184,45 @@ templ Layout(meta PageMeta) {
 	</html>
 }
 
-// seasonSwitch zeigt die Stammtischjahre als Segment. Der Link behält den
-// aktuellen Pfad und tauscht nur ?jahr= aus.
-templ seasonSwitch(meta PageMeta) {
-	<nav class="season-seg chrome" aria-label={ "Stammtischjahr (" + meta.SeasonRange + ")" } title={ meta.SeasonRange }>
-		for _, s := range meta.Seasons {
-			<a
-				href={ templ.SafeURL(s.Href) }
-				class={ templ.KV("is-active", s.Active) }
-				if s.Active {
-					aria-current="page"
-				}
-			>{ s.Label }</a>
-		}
-	</nav>
+// seasonMenu: das angezeigte Stammtischjahr, aufklappbar. Ein Eintrag behält
+// den aktuellen Pfad und tauscht nur ?jahr= aus.
+templ seasonMenu(meta PageMeta) {
+	<details class="top-menu season-menu" data-menu>
+		<summary class="year" title={ "Stammtischjahr " + meta.Season + " · " + meta.SeasonRange } aria-label={ "Stammtischjahr " + meta.Season + " – anderes wählen" }>
+			{ meta.Season }
+			@icons.Icon("chevron-down")
+		</summary>
+		<div class="menu-panel menu-panel-end">
+			<p class="menu-head">Stammtischjahr</p>
+			for _, s := range meta.Seasons {
+				<a
+					href={ templ.SafeURL(s.Href) }
+					class={ "menu-item", "menu-item-plain", templ.KV("is-active", s.Active) }
+					if s.Active {
+						aria-current="page"
+					}
+				>
+					{ s.Label }
+					if s.Active {
+						@icons.Icon("check")
+					}
+				</a>
+			}
+		</div>
+	</details>
+}
+
+// searchMenu: Mitglied suchen (führt auf die Runde mit Filter).
+templ searchMenu() {
+	<details class="top-menu search-menu" data-menu>
+		<summary class="icon-btn" title="Mitglied suchen" aria-label="Mitglied suchen">
+			@icons.Icon("search")
+		</summary>
+		<div class="menu-panel menu-panel-end">
+			<form class="search-form" action="/members" method="get" role="search">
+				@icons.Icon("search")
+				<input type="search" name="q" placeholder="Mitglied suchen …" aria-label="Mitglied suchen"/>
+			</form>
+		</div>
+	</details>
 }

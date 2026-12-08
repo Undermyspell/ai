@@ -4,56 +4,283 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/michael/zumba-admin-ui/web/icons"
 	"github.com/michael/zumba-admin-ui/web/templates/partials"
 )
 
-// ListVM ist die Tafelrunde: eine Ring-Karte je Mitglied, in Ranglisten-
-// Reihenfolge.
+// ListVM ist die Runde: eine Tabellenzeile je Mitglied in Ranglisten-
+// Reihenfolge, daneben wer gerade auffällt und die Bestwerte des Jahres.
 type ListVM struct {
-	Cards []Card
+	Rows  []Row
 	Query string // ?jahr= für Links
-	// Search ist der Suchbegriff aus der Topbar ("" = alle).
-	Search string
+	Year  string // Wert von ?jahr= (Suchformular)
+	// Search ist der Suchbegriff (Kopfleiste oder Suchfeld, "" = alle).
+	Search    string
+	Sorts     []Link
+	Total     int    // Mitglieder insgesamt (vor der Suche)
+	LastRange string // "15.10. – 3.12." – die Donnerstage der Punktreihe
+	Notes     []Note
+	Best      []Best
 }
 
-type Card struct {
+type Link struct {
+	Label  string
+	Href   string
+	Active bool
+}
+
+type Row struct {
 	UserID string
 	Name   string
 	Emoji  string
+	Rank   int
 	Pct    int
 	Attend int
 	Away   int
 	Streak int
+	Last   []Mark // letzte Donnerstage, älteste zuerst
+	Fine   Badge  // offene Strafe ("" = keine)
+}
+
+// Mark ist ein Punkt der Reihe „Letzte Do.": da, weg (abgemeldet), noshow
+// oder neu (noch nicht dabei).
+type Mark struct {
+	State string
+	Title string
+}
+
+type Badge struct {
+	Text  string
+	Class string // badge-red | badge-amber | badge-neutral
+}
+
+type Note struct {
+	UserID string
+	Name   string
+	Emoji  string
+	Text   string
+	Badge  Badge
+}
+
+type Best struct {
+	Label string
+	Who   string
+	Emoji string
+	Value string
 }
 
 templ List(vm ListVM) {
-	if vm.Search != "" {
-		<div class="row">
-			<span class="muted">{ fmt.Sprintf("%d Treffer für „%s“", len(vm.Cards), vm.Search) }</span>
-			<a class="card-link" href={ templ.URL("/members" + vm.Query) }>Alle zeigen</a>
-		</div>
-	}
-	if len(vm.Cards) == 0 {
-		<section class="card">
-			@partials.Empty("🔍", "Niemand gefunden.")
-		</section>
-	} else {
-		<section class="member-grid">
-			for i, c := range vm.Cards {
+	<div class="runde-tools">
+		<form class="runde-search" action="/members" method="get" role="search">
+			if vm.Year != "" {
+				<input type="hidden" name="jahr" value={ vm.Year }/>
+			}
+			@icons.Icon("search")
+			<input class="input" type="search" name="q" value={ vm.Search } placeholder="Mitglied suchen …" aria-label="Mitglied suchen"/>
+		</form>
+		<span class="runde-tools-label" id="sort-label">Sortieren</span>
+		<nav class="seg seg-inline" aria-labelledby="sort-label">
+			for _, l := range vm.Sorts {
 				<a
-					class="member-card"
-					href={ templ.URL("/members/" + c.UserID + vm.Query) }
-					style={ partials.Var("animation-delay", strconv.Itoa(min(i, 20)*25)+"ms") }
-				>
-					<span class="ring" style={ partials.Ring(c.Pct) }>
-						<span class="ring-in" aria-hidden="true">{ c.Emoji }</span>
-					</span>
-					<span class="member-name">{ c.Name }</span>
-					<span class="member-pct">{ strconv.Itoa(c.Pct) }%</span>
-					<span class="member-meta">{ fmt.Sprintf("%d da · %d weg", c.Attend, c.Away) }</span>
-					<span class={ "streak-chip", partials.StreakClass(c.Streak) }>{ partials.StreakText(c.Streak) }</span>
-				</a>
+					href={ templ.SafeURL(l.Href) }
+					class={ templ.KV("is-active", l.Active) }
+					if l.Active {
+						aria-current="true"
+					}
+				>{ l.Label }</a>
+			}
+		</nav>
+		<span class="runde-tools-note">Plätze wie im WhatsApp-Report</span>
+	</div>
+	if vm.Search != "" {
+		<p class="runde-hits">
+			{ fmt.Sprintf("%d von %d für „%s“", len(vm.Rows), vm.Total, vm.Search) }
+			<a class="link" href={ templ.URL("/members" + vm.Query) }>Alle zeigen</a>
+		</p>
+	}
+	<div class="grid">
+		<section class="card card-flush members-card span-8" aria-label="Alle Mitglieder">
+			if len(vm.Rows) == 0 {
+				@partials.Empty("🔍", "Niemand gefunden.")
+			} else {
+				<table class="members-table">
+					<thead>
+						<tr>
+							<th class="m-pos-h">Platz</th>
+							<th>Mitglied</th>
+							<th>Quote</th>
+							<th class="hide-m">Da · Weg</th>
+							if len(vm.Rows[0].Last) > 0 {
+								<th class="hide-m">{ "Letzte " + strconv.Itoa(len(vm.Rows[0].Last)) + " Do." }</th>
+							}
+							<th>Serie</th>
+							<th class="hide-m">Offen</th>
+							<th class="hide-m"><span class="sr-only">Öffnen</span></th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, m := range vm.Rows {
+							@row(m, vm.Query)
+						}
+					</tbody>
+				</table>
+				<div class="members-legend" aria-hidden="true">
+					<span><i class="mk"></i>da</span>
+					<span><i class="mk is-weg"></i>abgemeldet</span>
+					<span><i class="mk is-noshow"></i>No-Show</span>
+					if vm.LastRange != "" {
+						<span>{ "Punkte: " + vm.LastRange }</span>
+					}
+				</div>
 			}
 		</section>
+		<aside class="span-4 stack">
+			<section class="card" aria-labelledby="odd-title">
+				<div class="card-head">
+					<h2 id="odd-title">Auffällig</h2>
+					<a class="link" href={ templ.URL("/strafen" + vm.Query) }>
+						Kasse
+						@icons.Icon("arrow-right")
+					</a>
+				</div>
+				if len(vm.Notes) == 0 {
+					<p class="card-sub">Keine Absage-Serie, keine offene Strafe. Brave Runde.</p>
+				} else {
+					<div class="notes">
+						for _, n := range vm.Notes {
+							<a class="note" href={ templ.URL("/members/" + n.UserID + vm.Query) }>
+								<span class="avatar lg" aria-hidden="true">{ n.Emoji }</span>
+								<span class="note-name">{ n.Name }<small>{ n.Text }</small></span>
+								if n.Badge.Text != "" {
+									<span class={ "badge", n.Badge.Class }>{ n.Badge.Text }</span>
+								}
+							</a>
+						}
+					</div>
+				}
+			</section>
+			if len(vm.Best) > 0 {
+				<section class="card" aria-labelledby="best-title">
+					<div class="card-head"><h2 id="best-title">Bestwerte</h2></div>
+					<dl class="best">
+						for _, b := range vm.Best {
+							<div>
+								<dt>{ b.Label }</dt>
+								<dd>
+									if b.Emoji != "" {
+										<span class="avatar" aria-hidden="true">{ b.Emoji }</span>
+									}
+									{ b.Who }
+								</dd>
+								<dd class="val">{ b.Value }</dd>
+							</div>
+						}
+					</dl>
+				</section>
+			}
+		</aside>
+	</div>
+}
+
+templ row(m Row, query string) {
+	<tr>
+		<td class={ "m-pos", templ.KV("is-podium", m.Rank > 0 && m.Rank <= 3) }>
+			if m.Rank > 0 {
+				{ strconv.Itoa(m.Rank) }
+			}
+		</td>
+		<td>
+			<span class="m-who">
+				<span class="avatar" aria-hidden="true">{ m.Emoji }</span>
+				<a href={ templ.URL("/members/" + m.UserID + query) }>{ m.Name }</a>
+			</span>
+		</td>
+		<td>
+			<span class="m-quote">
+				<span class={ "m-bar", templ.KV("is-low", m.Pct < 50) }><i style={ partials.Var("width", strconv.Itoa(m.Pct)+"%") }></i></span>
+				<span class="m-pct">{ strconv.Itoa(m.Pct) } %</span>
+			</span>
+		</td>
+		<td class="m-dw hide-m"><b>{ strconv.Itoa(m.Attend) }</b> · { strconv.Itoa(m.Away) }</td>
+		if len(m.Last) > 0 {
+			<td class="hide-m">
+				<span class="marks" role="img" aria-label={ marksLabel(m.Last) }>
+					for _, d := range m.Last {
+						<i class={ "mk", "is-" + d.State } title={ d.Title }></i>
+					}
+				</span>
+			</td>
+		}
+		<td>
+			<span class={ "m-serie", templ.KV("is-cold", m.Streak < 0), templ.KV("is-none", m.Streak == 0) } title={ streakTitle(m.Streak) }>
+				if m.Streak < 0 {
+					@icons.Icon("snowflake")
+				} else if m.Streak > 0 {
+					@icons.Icon("flame")
+				}
+				{ streakNum(m.Streak) }
+			</span>
+		</td>
+		<td class="hide-m">
+			if m.Fine.Text != "" {
+				<span class={ "badge", m.Fine.Class }>{ m.Fine.Text }</span>
+			}
+		</td>
+		<td class="m-go hide-m">
+			@icons.Icon("chevron-right")
+		</td>
+	</tr>
+}
+
+func streakNum(s int) string {
+	switch {
+	case s < 0:
+		return strconv.Itoa(-s)
+	case s > 0:
+		return strconv.Itoa(s)
 	}
+	return "–"
+}
+
+func streakTitle(s int) string {
+	switch {
+	case s < 0:
+		return absagenInFolge(-s)
+	case s > 0:
+		return daInFolge(s)
+	}
+	return "noch keine Serie"
+}
+
+func absagenInFolge(n int) string {
+	if n == 1 {
+		return "1 Absage"
+	}
+	return fmt.Sprintf("%d Absagen in Folge", n)
+}
+
+func daInFolge(n int) string {
+	if n == 1 {
+		return "1 Donnerstag da"
+	}
+	return fmt.Sprintf("%d Donnerstage in Folge da", n)
+}
+
+func marksLabel(ms []Mark) string {
+	da, weg, no := 0, 0, 0
+	for _, m := range ms {
+		switch m.State {
+		case "weg":
+			weg++
+		case "da":
+			da++
+		case "noshow":
+			no++
+		}
+	}
+	s := fmt.Sprintf("Letzte %d Donnerstage: %d da, %d abgemeldet", len(ms), da, weg)
+	if no > 0 {
+		s += fmt.Sprintf(", %d No-Show", no)
+	}
+	return s
 }

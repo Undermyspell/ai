@@ -1,18 +1,26 @@
 package partials
 
-import "fmt"
+import (
+	"fmt"
 
-// Fonts lädt Plus Jakarta Sans (Text) und JetBrains Mono (Zahlen, Daten, IDs).
+	"github.com/michael/zumba-admin-ui/web/icons"
+)
+
+// Fonts: Barlow und Barlow Semi Condensed liegen im Image (static/fonts) –
+// die Admin-UI läuft im Heimnetz, ein Google-Aufruf je Seite wäre unnötig.
 templ Fonts() {
-	<link rel="preconnect" href="https://fonts.googleapis.com"/>
-	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-	<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"/>
+	<link rel="preload" href="/static/fonts/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin/>
+	<link rel="preload" href="/static/fonts/barlow-semi-condensed-600-latin.woff2" as="font" type="font/woff2" crossorigin/>
+	<link rel="stylesheet" href="/static/css/fonts.css"/>
 }
 
-// ThemeToggle schaltet Hell/Dunkel um (theme.js setzt das Symbol).
+// ThemeToggle schaltet Hell/Dunkel um. Beide Symbole stehen im Markup, CSS
+// zeigt das passende: im hellen Design den Mond (wechselt zu dunkel), im
+// dunklen die Sonne.
 templ ThemeToggle() {
-	<button class="icon-btn chrome theme-toggle" type="button" title="Hell/Dunkel umschalten" aria-label="Hell/Dunkel umschalten">
-		<span class="icon" aria-hidden="true">☾</span>
+	<button class="icon-btn theme-toggle" type="button" title="Hell/Dunkel umschalten" aria-label="Hell/Dunkel umschalten">
+		@icons.IconC("moon", "i-moon")
+		@icons.IconC("sun", "i-sun")
 	</button>
 }
 
@@ -33,21 +41,6 @@ func (n NextStammtisch) when() string {
 		return "morgen"
 	default:
 		return fmt.Sprintf("in %d Tagen", n.InDays)
-	}
-}
-
-templ nextCard(n NextStammtisch) {
-	if n.Label != "" {
-		<div class="side-cta">
-			<div class="side-cta-label">Nächster Stammtisch</div>
-			<div class="side-cta-date">{ n.Label }</div>
-			<div class="side-cta-sub">{ n.when() } · Report 21:00</div>
-			if n.LastISO != "" {
-				@SheetButton(n.LastISO, "", "") {
-					Letzten Do. eintragen
-				}
-			}
-		</div>
 	}
 }
 

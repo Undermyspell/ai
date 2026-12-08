@@ -20,15 +20,28 @@ func FmtTime(t time.Time) string {
 	return fmt.Sprintf("%s, %s", weekdayDE[t.Weekday()], t.Format("02.01. 15:04"))
 }
 
-// PathIcon / PathLabel beschreiben den genommenen Hauptpfad.
+// PathIcon / PathLabel beschreiben den genommenen Hauptpfad. PathIcon ist ein
+// Lucide-Name (web/icons).
 func PathIcon(p string) string {
 	switch p {
 	case "statistik":
-		return "📊"
+		return "chart-column"
 	case "classify":
-		return "🤖"
+		return "brain"
 	default:
-		return "🚫"
+		return "ban"
+	}
+}
+
+// classPill: Farbe der Klassifizierung (Zusage grün, Absage rot).
+func classPill(c string) string {
+	switch c {
+	case "true":
+		return "is-green"
+	case "false":
+		return "is-red"
+	default:
+		return ""
 	}
 }
 

@@ -47,12 +47,14 @@ func TestMLDatenMenuepunkte(t *testing.T) {
 			t.Errorf("Menüpunkt für %s fehlt", q)
 		}
 	}
-	active := `class="nav-link is-active" aria-current="page"><span class="nav-ico" aria-hidden="true">✎</span>`
+	// Aktiv ist der Reiter „Manuell" im Seitenkopf; die Überschrift ist die
+	// des Bereichs.
+	active := `class="tab is-active" href="/ml-daten?quelle=manuell" aria-current="page"`
 	if !strings.Contains(body, active) {
-		t.Error("Menüpunkt Manuell ist nicht aktiv")
+		t.Error("Reiter Manuell ist nicht aktiv")
 	}
-	if !strings.Contains(body, "Prüffälle labeln") {
-		t.Error("Überschrift des Menüpunkts fehlt")
+	if !strings.Contains(body, "<h1>Labor</h1>") {
+		t.Error("Überschrift des Bereichs fehlt")
 	}
 }
 
