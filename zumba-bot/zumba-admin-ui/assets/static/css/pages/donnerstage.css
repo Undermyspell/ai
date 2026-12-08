@@ -73,22 +73,66 @@
 .pg-days .th-day.is-selected { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
 .pg-days .th-day.htmx-request { opacity: .6; }
 
-/* Ø anwesend je Monat */
-.pg-days .month-avg { margin-bottom: 18px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
-.pg-days .ma-label { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
-.pg-days .ma-label span { font-weight: 400; color: var(--faint); }
-.pg-days .ma-bars { display: grid; grid-template-columns: repeat(var(--months, 13), minmax(0, 1fr)); gap: 6px; }
-.pg-days .ma { display: grid; justify-items: center; gap: 4px; }
-.pg-days .ma-track {
-  display: flex; align-items: flex-end; justify-content: center;
-  width: 100%; height: 58px; border-bottom: 1px solid var(--line-strong);
+/* Anwesende je Donnerstag – Kurve unter den Kacheln. Fläche und Linie im
+   gestreckten SVG (Striche bleiben 1–2 px dank non-scaling-stroke), Punkte,
+   Fadenkreuz und Tooltip als HTML über --x/--y/--w in Prozent. */
+.pg-days .day-curve { margin: 0 0 18px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.pg-days .cv-head { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 12px; }
+.pg-days .cv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.pg-days .cv-key { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; color: var(--muted); }
+.pg-days .cv-key i { width: 18px; border-top: 1.5px dashed var(--muted); }
+.pg-days .cv-plot { position: relative; height: 172px; margin-top: 18px; }
+.pg-days .cv-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pg-days .cv-svg * { vector-effect: non-scaling-stroke; }
+.pg-days .cv-bound { stroke: var(--line-soft); stroke-width: 1; }
+.pg-days .cv-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.pg-days .cv-base { stroke: var(--line-strong); stroke-width: 1; }
+.pg-days .cv-area { fill: var(--accent); fill-opacity: .12; stroke: none; }
+.pg-days .cv-line { fill: none; stroke: var(--accent-ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pg-days .cv-avg { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 4; }
+.pg-days .cv-max {
+  position: absolute; top: calc(var(--y) * 1%); transform: translateY(-100%);
+  padding-bottom: 3px; font-size: 11.5px; font-weight: 600; line-height: 1;
+  color: var(--faint); pointer-events: none;
 }
-.pg-days .ma-track i {
-  display: block; width: min(22px, 70%); border-radius: 3px 3px 0 0;
-  background: color-mix(in srgb, var(--accent) 35%, var(--surface));
+.pg-days .cv-max { left: 0; }
+
+.pg-days .cv-hit {
+  position: absolute; top: 0; bottom: 0;
+  left: calc((var(--x) - var(--w) / 2) * 1%); width: calc(var(--w) * 1%);
+  outline: none;
 }
-.pg-days .ma-track i.hi { background: var(--accent); }
-.pg-days .ma-val { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pg-days .cv-hit::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px;
+  background: var(--line-strong); opacity: 0;
+}
+.pg-days .cv-dot {
+  position: absolute; left: 50%; top: calc(var(--y) * 1%);
+  width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
+  background: var(--accent-ink); box-shadow: 0 0 0 2px var(--card); opacity: 0;
+}
+.pg-days .cv-hit.is-selected .cv-dot {
+  width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; opacity: 1;
+  background: var(--card); box-shadow: 0 0 0 2.5px var(--accent-ink);
+}
+.pg-days .cv-hit::after {
+  content: attr(data-tip);
+  position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  padding: 4px 8px; border-radius: 6px; white-space: nowrap;
+  background: var(--text); color: var(--card);
+  font-size: 12.5px; font-weight: 600; pointer-events: none; z-index: 3;
+  display: none;
+}
+.pg-days .cv-hit.tip-start::after { left: 0; transform: none; }
+.pg-days .cv-hit.tip-end::after { left: auto; right: 0; transform: none; }
+.pg-days .cv-hit:hover::before, .pg-days .cv-hit:focus-visible::before,
+.pg-days .cv-hit:hover .cv-dot, .pg-days .cv-hit:focus-visible .cv-dot { opacity: 1; }
+.pg-days .cv-hit:hover::after, .pg-days .cv-hit:focus-visible::after { display: block; }
+.pg-days .cv-gap {
+  position: absolute; bottom: -4px; left: calc(var(--x) * 1%);
+  width: 8px; height: 8px; margin-left: -4px; border-radius: 50%;
+  border: 1.5px dashed var(--gray); background: var(--card);
+}
 
 /* Kennzahlen unter den Kacheln */
 .pg-days .days-facts {
@@ -408,7 +452,7 @@
   .pg-days .th-day { height: 48px; }
   .pg-days .th-day b { font-size: 16px; }
   .pg-days .th-day span { font-size: 10.5px; }
-  .pg-days .month-avg { display: none; }
+  .pg-days .cv-plot { height: 112px; }
   .pg-days .days-card .legend { width: 100%; }
   /* Am Handy öffnet eine Kachel das Bottom-Sheet (ui.js), das Panel entfällt. */
   .pg-days .day-panel { display: none; }

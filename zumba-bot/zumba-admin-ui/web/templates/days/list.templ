@@ -12,8 +12,7 @@ import (
 // Anwesenheits-Matrix Mitglieder × Donnerstage.
 type ListVM struct {
 	Months   []Month
-	Avgs     []MonthAvg
-	AvgLabel string // "Saison-Ø 11,3"
+	Curve    Curve
 	Facts    []Fact
 	Range    string // "04.12.2025 – 14.12.2026"
 	// Panel ist der gewählte Donnerstag (rechts neben den Kacheln).
@@ -47,15 +46,38 @@ type Tile struct {
 	Future   bool // liegt noch vor uns
 	Next     bool // der nächste Donnerstag
 	Selected bool
+	Present  int // gelaufene Donnerstage: anwesend …
+	Total    int // … von so vielen
 }
 
-// MonthAvg ist ein Balken „Ø anwesend je Monat".
-type MonthAvg struct {
-	Label  string
-	Value  string // "11,3"
-	Height int    // Prozent der Balkenhöhe
-	Hi     bool   // über dem Saison-Ø
-	Title  string
+// Curve ist die Kurve „Anwesende je Donnerstag" unter den Kacheln. Alle
+// Koordinaten sind Prozent der Zeichenfläche (SVG-viewBox 0–100), x so, dass
+// jeder Punkt unter seiner Monatsspalte liegt.
+type Curve struct {
+	Label    string   // "Saison-Ø 9,8"
+	AvgY     string   // y der Ø-Linie
+	Max      string   // "15" – obere Rasterlinie
+	MaxY     string   // y der oberen Rasterlinie
+	Lines    []string // SVG-Pfade der Linie; Sperrtage und kommende Donnerstage unterbrechen sie
+	Areas    []string // die Fläche unter jedem Stück
+	Bounds   []string // x der Monatsgrenzen
+	Points   []CurvePoint
+	Gaps     []CurveGap
+}
+
+// CurvePoint ist ein gelaufener Donnerstag: Zielfläche für Hover und Klick.
+type CurvePoint struct {
+	ISO      string
+	Style    string // "--x:…;--w:…;--y:…"
+	Tip      string // "26.11.2026 · 9 von 15 da"
+	Selected bool
+	Edge     string // "start"/"end": Tooltip am Rand nicht mittig, sonst leer
+}
+
+// CurveGap markiert einen Sperrtag auf der Grundlinie.
+type CurveGap struct {
+	Style string // "--x:…"
+	Title string
 }
 
 type Fact struct {
@@ -161,27 +183,8 @@ templ tiles(vm ListVM) {
 					</div>
 				}
 			</div>
-			if len(vm.Avgs) > 0 {
-				<div class="month-avg" aria-label="Durchschnittlich anwesend je Monat">
-					<div class="ma-label">
-						Ø anwesend je Monat
-						if vm.AvgLabel != "" {
-							<span>· { vm.AvgLabel }</span>
-						}
-					</div>
-					<div class="ma-bars" style={ partials.Var("--months", strconv.Itoa(len(vm.Avgs))) }>
-						for _, a := range vm.Avgs {
-							<div class="ma" title={ a.Title }>
-								<span class="ma-track">
-									if a.Height > 0 {
-										<i class={ templ.KV("hi", a.Hi) } style={ partials.Var("height", strconv.Itoa(a.Height)+"%") }></i>
-									}
-								</span>
-								<span class="ma-val">{ a.Value }</span>
-							</div>
-						}
-					</div>
-				</div>
+			if len(vm.Curve.Points) > 0 {
+				@curve(vm)
 			}
 			if len(vm.Facts) > 0 {
 				<dl class="days-facts">
@@ -358,4 +361,52 @@ templ matrix(vm ListVM) {
 			</div>
 		</div>
 	</section>
+}
+
+// curve: Anwesende je Donnerstag als Linie unter den Kacheln, ein Punkt je
+// gelaufenem Donnerstag in seiner Monatsspalte. Fläche und Linie zeichnet ein
+// gestrecktes SVG; Punkte, Tooltip und Beschriftung sind HTML, damit sie bei
+// jeder Breite rund und scharf bleiben. Ein Klick wählt den Tag wie eine Kachel.
+templ curve(vm ListVM) {
+	<figure class="day-curve" aria-labelledby="cv-title">
+		<figcaption class="cv-head" id="cv-title">
+			Anwesende je Donnerstag
+			<span class="cv-key"><i aria-hidden="true"></i>{ vm.Curve.Label }</span>
+		</figcaption>
+		<div class="cv-plot">
+			<svg class="cv-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+				for _, b := range vm.Curve.Bounds {
+					<line class="cv-bound" x1={ b } x2={ b } y1="0" y2="100"></line>
+				}
+				<line class="cv-grid" x1="0" x2="100" y1={ vm.Curve.MaxY } y2={ vm.Curve.MaxY }></line>
+				<line class="cv-base" x1="0" x2="100" y1="100" y2="100"></line>
+				for _, a := range vm.Curve.Areas {
+					<path class="cv-area" d={ a }></path>
+				}
+				<line class="cv-avg" x1="0" x2="100" y1={ vm.Curve.AvgY } y2={ vm.Curve.AvgY }></line>
+				for _, l := range vm.Curve.Lines {
+					<path class="cv-line" d={ l }></path>
+				}
+			</svg>
+			<span class="cv-max" style={ partials.Var("--y", vm.Curve.MaxY) } aria-hidden="true">{ vm.Curve.Max }</span>
+			for _, g := range vm.Curve.Gaps {
+				<span class="cv-gap" style={ templ.SafeCSS(g.Style) } title={ g.Title }></span>
+			}
+			for _, p := range vm.Curve.Points {
+				<a
+					href={ templ.SafeURL(vm.DayURL(p.ISO)) }
+					class={ "cv-hit", templ.KV("is-selected", p.Selected), templ.KV("tip-"+p.Edge, p.Edge != "") }
+					style={ templ.SafeCSS(p.Style) }
+					data-tip={ p.Tip }
+					aria-label={ p.Tip }
+					if p.Selected {
+						aria-current="date"
+					}
+					{ pick(vm.DayURL(p.ISO))... }
+				>
+					<i class="cv-dot"></i>
+				</a>
+			}
+		</div>
+	</figure>
 }

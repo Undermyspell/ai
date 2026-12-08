@@ -75,8 +75,10 @@ Schreibzugriffe auf sie ab (HTTP 409), unabhängig vom Parameter.
 
 - **Dashboard**: Kennzahlen, „Zuletzt am Stammtisch" (‹ › blättert per `?tag=`),
   Teilnahme-Gauge, laufende Absage-Serien, Saisonverlauf, Rangliste.
-- **Donnerstage** (`/days`): Kacheln aller Donnerstage und die Anwesenheits-Matrix
-  Mitglieder × Donnerstage (Zelle = umschalten).
+- **Donnerstage** (`/days`): Kacheln aller Donnerstage, darunter die Kurve
+  „Anwesende je Donnerstag" (Punkt je Donnerstag in seiner Monatsspalte, Sperrtage
+  als Lücke, Saison-Ø gestrichelt; Klick wählt den Tag), und die
+  Anwesenheits-Matrix Mitglieder × Donnerstage (Zelle = umschalten).
 - **Bottom-Sheet „Donnerstag bearbeiten"**: `GET /days/{date}?sheet=1` lädt es in
   `#sheet` – von Kacheln (am Handy; am Desktop zeigt `/days?tag=` den Tag im Panel), Balken, „Absage eintragen" und
   dem Dashboard aus. Ohne `?sheet` ist `/days/{date}` eine eigene Seite.

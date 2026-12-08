@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -64,7 +65,7 @@ func (s *Server) handleDays(w http.ResponseWriter, r *http.Request) {
 	}
 
 	vm.Months = dayMonths(season, data, locked, vm.SelISO)
-	vm.Avgs, vm.AvgLabel = monthAvgs(data)
+	vm.Curve = dayCurve(vm.Months)
 	vm.Facts = dayFacts(season, data, len(locked))
 
 	for i, sd := range data.Days {
@@ -172,6 +173,7 @@ func dayMonths(season store.Season, data seasonData, locked []time.Time, sel str
 		case wasPast:
 			present, total := data.present(sd), data.members(sd.Date)
 			tile.Sub = fmt.Sprintf("%d/%d", present, total)
+			tile.Present, tile.Total = present, total
 			tile.Level = dayLevel(data.pct(sd))
 			tile.Selected = iso == sel
 			tile.Title = fmt.Sprintf("%s · %d von %d da", timeutil.FormatDE(t), present, total)
@@ -212,45 +214,94 @@ func dayLevel(pct int) int {
 	}
 }
 
-// monthAvgs: durchschnittlich Anwesende je Monat (nur gelaufene, nicht
-// gesperrte Donnerstage) und der Saison-Schnitt als Vergleich.
-func monthAvgs(data seasonData) ([]days.MonthAvg, string) {
-	type acc struct {
-		label        string
-		sum, n, base int
-	}
-	var months []acc
-	totalSum, totalN, maxBase := 0, 0, 0
-	for _, sd := range data.valid() {
-		label := partials.MonthsAbbr[sd.Date.Month()-1]
-		if len(months) == 0 || months[len(months)-1].label != label {
-			months = append(months, acc{label: label})
-		}
-		m := &months[len(months)-1]
-		present, total := data.present(sd), data.members(sd.Date)
-		m.sum += present
-		m.n++
-		m.base = max(m.base, total)
-		maxBase = max(maxBase, total)
-		totalSum += present
-		totalN++
-	}
-	if totalN == 0 || maxBase == 0 {
-		return nil, ""
-	}
-	seasonAvg := float64(totalSum) / float64(totalN)
-	out := make([]days.MonthAvg, 0, len(months))
+// dayCurve legt die Kurve „Anwesende je Donnerstag" unter die Kacheln: jeder
+// gelaufene Donnerstag ist ein Punkt in seiner Monatsspalte (gleich verteilt
+// über die Spaltenbreite), Sperrtage und kommende Donnerstage unterbrechen die
+// Linie. Dazu der Saison-Schnitt als Linie. Koordinaten in Prozent (0–100);
+// y=100 ist die Grundlinie, die Höchstzahl der Runde liegt bei y=10.
+func dayCurve(months []days.Month) days.Curve {
+	var c days.Curve
+	maxBase, sum, n := 0, 0, 0
 	for _, m := range months {
-		avg := float64(m.sum) / float64(m.n)
-		out = append(out, days.MonthAvg{
-			Label:  m.label,
-			Value:  decimalDE(avg),
-			Height: int(avg*100/float64(maxBase) + 0.5),
-			Hi:     avg >= seasonAvg,
-			Title:  fmt.Sprintf("%s: Ø %s von %d", m.label, decimalDE(avg), m.base),
-		})
+		for _, t := range m.Tiles {
+			if !t.Excluded && !t.Future && t.Total > 0 {
+				maxBase = max(maxBase, t.Total)
+				sum += t.Present
+				n++
+			}
+		}
 	}
-	return out, "Saison-Ø " + decimalDE(seasonAvg)
+	if n == 0 || maxBase == 0 || len(months) == 0 {
+		return c
+	}
+	f := func(v float64) string { return strconv.FormatFloat(v, 'f', 2, 64) }
+	y := func(v float64) float64 { return 100 - v/float64(maxBase)*90 }
+
+	var xs, ys []float64
+	flush := func() {
+		switch len(xs) {
+		case 0:
+			return
+		case 1: // ein einzelner Tag zwischen zwei Lücken: kurzer Strich
+			xs = []float64{xs[0] - 0.4, xs[0] + 0.4}
+			ys = []float64{ys[0], ys[0]}
+		}
+		var line strings.Builder
+		for i := range xs {
+			cmd := "L"
+			if i == 0 {
+				cmd = "M"
+			}
+			fmt.Fprintf(&line, "%s%s,%s ", cmd, f(xs[i]), f(ys[i]))
+		}
+		l := strings.TrimSpace(line.String())
+		c.Lines = append(c.Lines, l)
+		c.Areas = append(c.Areas, l+" L"+f(xs[len(xs)-1])+",100 L"+f(xs[0])+",100 Z")
+		xs, ys = nil, nil
+	}
+
+	w := 100 / float64(len(months))
+	for i, m := range months {
+		if i > 0 {
+			c.Bounds = append(c.Bounds, f(float64(i)*w))
+		}
+		k := float64(len(m.Tiles))
+		for j, t := range m.Tiles {
+			x := (float64(i) + (float64(j)+0.5)/k) * w
+			switch {
+			case t.Excluded:
+				flush()
+				c.Gaps = append(c.Gaps, days.CurveGap{Style: "--x:" + f(x), Title: t.Title})
+			case t.Future || t.Total == 0:
+				flush()
+			default:
+				py := y(float64(t.Present))
+				xs, ys = append(xs, x), append(ys, py)
+				edge := ""
+				switch {
+				case x < 10:
+					edge = "start"
+				case x > 90:
+					edge = "end"
+				}
+				c.Points = append(c.Points, days.CurvePoint{
+					ISO:      t.ISO,
+					Style:    "--x:" + f(x) + ";--w:" + f(w/k) + ";--y:" + f(py),
+					Tip:      t.Title,
+					Selected: t.Selected,
+					Edge:     edge,
+				})
+			}
+		}
+	}
+	flush()
+
+	avg := float64(sum) / float64(n)
+	c.Label = "Saison-Ø " + decimalDE(avg)
+	c.AvgY = f(y(avg))
+	c.Max = strconv.Itoa(maxBase)
+	c.MaxY = f(y(float64(maxBase)))
+	return c
 }
 
 // dayFacts: drei Zahlen unter den Kacheln.
