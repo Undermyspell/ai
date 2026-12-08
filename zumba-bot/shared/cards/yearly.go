@@ -26,6 +26,7 @@ var yearlyCatalog = []Style{
 	{"feuerwerk", "Feuerwerk"},
 	{"raketen", "Raketenbatterie"},
 	{"gala", "Gala"},
+	{"gala-bordeaux", "Gala Bordeaux"},
 	{"konfetti", "Konfetti"},
 	{"geschaeftsbericht", "Geschäftsbericht"},
 }

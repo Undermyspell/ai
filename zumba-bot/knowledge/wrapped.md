@@ -34,7 +34,8 @@ ersetzt es nicht) — nur der Zeitraum ist geteilt.
 ## Gestaltung
 
 Seit 12/2026 im **Gala-Stil des Jahresberichts** („Jahresstatistik“):
-Schwarz und Gold, Art-déco-Rahmen mit Rauten um die ganze Story, feine
+Bordeaux und Gold (wie das Jahresbericht-Design „Gala Bordeaux“, seit 08.12.2026;
+vorher Schwarz und Gold), Art-déco-Rahmen mit Rauten um die ganze Story, feine
 Goldstrahlen hinter jeder Slide, Playfair Display für Titel, Anton für Zahlen,
 Jost für Text. Ein Nacht-Look ohne Hell/Dunkel-Umschalter. Inszeniert als Show:
 große Zahlen, gestaffelte Auftritte, Goldregen im Finale. Die Kapitel tragen

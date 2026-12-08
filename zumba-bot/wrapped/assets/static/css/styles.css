@@ -1,6 +1,6 @@
 /* ============================================================
    Stammtisch Wrapped – im Gala-Stil des Jahresberichts
-   („Jahresstatistik“): Schwarz und Gold, Art déco, Fächer-
+   („Jahresstatistik“): Bordeaux und Gold, Art déco, Fächer-
    strahlen, Playfair Display für Titel, Anton für Zahlen, Jost
    für Text. Ein Nacht-Look – kein Hell/Dunkel mehr.
    Schriftregel, auf allen Slides gleich: Playfair für Titel, Karten-
@@ -21,8 +21,8 @@
   --gold-hell: #f1d892;
   --gold-tief: #8a6a2a;
   --champagne: #efe3c4;
-  --sekt: #b9ab8a;
-  --rubin: #d0705a;
+  --sekt: #cfae9f;
+  --rubin: #f6a690;
   --smaragd: #8fbf9a;
   --saphir: #9fb3e0;
 
@@ -37,32 +37,32 @@
   --blue-soft: rgba(217, 180, 91, .16);
   --cyan-soft: rgba(159, 179, 224, .14);
   --green-soft: rgba(143, 191, 154, .14);
-  --red-soft: rgba(208, 112, 90, .16);
+  --red-soft: rgba(246, 166, 144, .16);
   --amber-soft: rgba(241, 216, 146, .16);
   --neutral-soft: rgba(239, 227, 196, .06);
 
   --shadow-blue: 0 10px 28px -12px rgba(217, 180, 91, .7);
 
-  --bg: #0d0b08;
-  --bg-hoch: #1a150e;
+  --bg: #2a0911;
+  --bg-hoch: #3a0f1b;
   --glow-1: rgba(217, 180, 91, .20);
-  --glow-2: rgba(120, 82, 30, .28);
+  --glow-2: rgba(124, 31, 53, .45);
   --text: var(--champagne);
   --muted: var(--sekt);
-  --faint: #857a62;
+  --faint: #a8857c;
   --line: rgba(217, 180, 91, .16);
   --line-strong: rgba(217, 180, 91, .34);
   --soft: rgba(239, 227, 196, .04);
   --soft-2: rgba(239, 227, 196, .07);
-  --card-a: rgba(31, 25, 16, .92);
-  --card-b: rgba(18, 15, 10, .82);
-  --chrome: rgba(18, 15, 10, .78);
+  --card-a: rgba(64, 17, 30, .92);
+  --card-b: rgba(40, 10, 19, .84);
+  --chrome: rgba(40, 10, 19, .8);
 
   --ink-blue: var(--gold);
   --ink-cyan: var(--saphir);
   --ink-green: var(--smaragd);
   --ink-amber: var(--gold-hell);
-  --ink-red: #e48a74;
+  --ink-red: #f7ab96;
   --ink-neutral: var(--sekt);
   --tone-glow: 26%;
 
@@ -102,9 +102,13 @@ body {
   font-size: 16px;
   line-height: 1.5;
   color: var(--text);
+  /* Bordeaux-Samt: oben angedeutete Vorhangfalten, nach unten vom
+     Grundton überdeckt. */
   background:
     radial-gradient(700px 520px at 50% -12%, var(--glow-1), transparent 65%),
     radial-gradient(600px 500px at 100% 110%, var(--glow-2), transparent 60%),
+    linear-gradient(180deg, transparent 0, var(--bg) 46%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .22) 0, rgba(255, 255, 255, .03) 22px, rgba(0, 0, 0, .22) 44px),
     var(--bg);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
@@ -268,7 +272,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   height: 150px;
   z-index: 44;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(13, 11, 8, 0), rgba(13, 11, 8, .82) 55%, rgba(13, 11, 8, .95));
+  background: linear-gradient(to bottom, rgba(42, 9, 17, 0), rgba(42, 9, 17, .82) 55%, rgba(42, 9, 17, .95));
 }
 .story-nav {
   position: fixed;
@@ -296,7 +300,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   width: 56px; height: 56px;
   border-radius: 50%;
   border: 1px solid var(--line-strong);
-  background: radial-gradient(circle, rgba(217, 180, 91, .18), rgba(13, 11, 8, .7) 70%);
+  background: radial-gradient(circle, rgba(217, 180, 91, .18), rgba(42, 9, 17, .7) 70%);
   box-shadow: 0 0 24px rgba(217, 180, 91, .25);
 }
 .nav-next svg { width: 28px; height: 28px; animation: navHuepf 1.3s ease-in-out infinite; }

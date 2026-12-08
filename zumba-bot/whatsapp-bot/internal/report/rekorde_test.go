@@ -82,11 +82,11 @@ func TestAlleDesignsZeigenRekordeMitZeitraum(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", s.ID, err)
 		}
-		if s.ID == "gala" {
-			// Die Gala-Jahresstatistik zeigt bewusst keine Sonderpreise
+		if strings.HasPrefix(s.ID, "gala") {
+			// Die Gala-Jahresstatistik (alle Farbvarianten) zeigt bewusst keine Sonderpreise
 			// (Rekord-Serien) – die kommen im Wrapped.
 			if strings.Contains(html, "12.3.–11.6.26") {
-				t.Errorf("jahr-gala: Rekord-Serie mit Zeitraum soll fehlen")
+				t.Errorf("jahr-%s: Rekord-Serie mit Zeitraum soll fehlen", s.ID)
 			}
 			continue
 		}

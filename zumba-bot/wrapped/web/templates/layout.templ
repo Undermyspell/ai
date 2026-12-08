@@ -211,7 +211,7 @@ templ SlideNavigation() {
 		// drawShareCard zeichnet die Karte (eigene Funktion, damit sie sich
 		// auch ohne Teilen-Dialog prüfen lässt).
 		async function drawShareCard(s, serif, zahl, sans) {
-			const GOLD = "#d9b45b", HELL = "#f1d892", CHAMP = "#efe3c4", SEKT = "#b9ab8a", BG = "#0d0b08";
+			const GOLD = "#d9b45b", HELL = "#f1d892", CHAMP = "#efe3c4", SEKT = "#cfae9f", BG = "#2a0911";
 			const w = 1080, h = 1920, cx = w / 2;
 			const canvas = document.createElement("canvas");
 			canvas.width = w;
@@ -225,12 +225,12 @@ templ SlideNavigation() {
 			const glow = (x, y, r, color) => {
 				const g = ctx.createRadialGradient(x, y, 0, x, y, r);
 				g.addColorStop(0, color);
-				g.addColorStop(1, "rgba(13, 11, 8, 0)");
+				g.addColorStop(1, "rgba(42, 9, 17, 0)");
 				ctx.fillStyle = g;
 				ctx.fillRect(0, 0, w, h);
 			};
 			glow(cx, 300, 900, "rgba(217, 180, 91, .30)");
-			glow(w, h, 800, "rgba(120, 82, 30, .30)");
+			glow(w, h, 800, "rgba(124, 31, 53, .55)");
 
 			// Art-déco-Fächer hinter dem Emblem
 			const ey = 340;
@@ -430,7 +430,7 @@ templ Layout(title string, year string, og OG) {
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-			<meta name="theme-color" content="#0d0b08"/>
+			<meta name="theme-color" content="#2a0911"/>
 			<title>{ title }</title>
 			if og.Title != "" {
 				<meta name="description" content={ og.Description }/>

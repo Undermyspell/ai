@@ -1,0 +1,33 @@
+{{/*
+  Gala Bordeaux: dieselbe Gala-Karte (jahr-gala.tmpl), nur in Bordeaux-Samt
+  statt Schwarz – Gold bleibt für Rahmen, Titel und Zahlen. Im Kopf
+  angedeutete Vorhangfalten, nach unten ausgeblendet. Das Rot der
+  Nachzahlung wird heller, damit es auf Bordeaux lesbar bleibt.
+*/}}
+{{define "farben"}}
+  :root {
+    --samt: #2a0911;
+    --samt-hell: #3a0f1b;
+    --glanz: #7c1f35;
+    --gold: #dcb862;
+    --gold-hell: #f3dc9a;
+    --gold-matt: rgba(220, 184, 98, .5);
+    --champagner: #f4e8cc;
+    --sekt: #cfae9f;
+    --rubin: #f6a690;
+  }
+  .buehne {
+    background:
+      radial-gradient(820px 760px at 50% 0%, var(--glanz) 0%, #4f1222 45%, var(--samt) 92%);
+  }
+  .kopf::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: -36px; right: -36px;
+    background: repeating-linear-gradient(90deg,
+      rgba(0, 0, 0, .30) 0, rgba(255, 255, 255, .04) 18px, rgba(0, 0, 0, .30) 36px);
+    -webkit-mask: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .55) 45%, transparent 90%);
+            mask: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .55) 45%, transparent 90%);
+  }
+  .ticket, .eintrag.top3 { background-color: rgba(20, 4, 8, .35); }
+{{end}}

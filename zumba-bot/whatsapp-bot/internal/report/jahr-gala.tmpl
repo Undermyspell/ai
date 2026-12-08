@@ -14,16 +14,6 @@
     src: url("{{.Fonts.Anton}}") format("woff2");
     font-weight: 400;
   }
-  :root {
-    --samt: #0f0c08;
-    --samt-hell: #1a150e;
-    --gold: #d9b45b;
-    --gold-hell: #f1d892;
-    --gold-matt: rgba(217, 180, 91, .45);
-    --champagner: #efe3c4;
-    --sekt: #b9ab8a;
-    --rubin: #d0705a;
-  }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
     width: 720px;
@@ -38,7 +28,7 @@
 
   .buehne {
     padding: 20px;
-    background: radial-gradient(640px 420px at 50% 0%, #2a2112 0%, var(--samt) 70%);
+    background: radial-gradient(640px 420px at 50% 0%, var(--glanz) 0%, var(--samt) 70%);
   }
   .rahmen {
     position: relative;
@@ -165,6 +155,23 @@
   }
   .absender { display: inline-flex; align-items: center; gap: 10px; }
   .bot { width: 45px; height: 34px; flex-shrink: 0; border-radius: 5px; object-fit: cover; box-shadow: 0 0 0 1.5px var(--gold); }
+
+  /* Farben der Gala. Varianten (jahr-gala-*.tmpl) überschreiben nur diesen
+     Block – Layout und Inhalt bleiben gleich. Er steht am Ende, damit
+     Zusatzregeln einer Variante die Grundregeln oben schlagen. */
+  {{block "farben" .}}
+  :root {
+    --samt: #0f0c08;
+    --samt-hell: #1a150e;
+    --glanz: #2a2112;
+    --gold: #d9b45b;
+    --gold-hell: #f1d892;
+    --gold-matt: rgba(217, 180, 91, .45);
+    --champagner: #efe3c4;
+    --sekt: #b9ab8a;
+    --rubin: #d0705a;
+  }
+  {{end}}
 </style>
 </head>
 <body>

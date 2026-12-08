@@ -34,6 +34,9 @@ var jahrRaketenSrc string
 //go:embed jahr-gala.tmpl
 var jahrGalaSrc string
 
+//go:embed jahr-gala-bordeaux.tmpl
+var jahrGalaBordeauxSrc string
+
 //go:embed jahr-konfetti.tmpl
 var jahrKonfettiSrc string
 
@@ -47,9 +50,16 @@ func YearlyCardStyles() []CardStyle {
 		{ID: "feuerwerk", Label: "Feuerwerk", tmpl: parseCard("feuerwerk", jahrFeuerwerkSrc), fonts: withAnton},
 		{ID: "raketen", Label: "Raketenbatterie", tmpl: parseCard("raketen", jahrRaketenSrc), fonts: fontMix(withAnton, withBarlow)},
 		{ID: "gala", Label: "Gala", tmpl: parseCard("gala", jahrGalaSrc), fonts: fontMix(withPlayfair, withAnton)},
+		{ID: "gala-bordeaux", Label: "Gala Bordeaux", tmpl: galaVariante("gala-bordeaux", jahrGalaBordeauxSrc), fonts: fontMix(withPlayfair, withAnton)},
 		{ID: "konfetti", Label: "Konfetti", tmpl: parseCard("konfetti", jahrKonfettiSrc), fonts: withCaveat},
 		{ID: "geschaeftsbericht", Label: "Geschäftsbericht", tmpl: parseCard("geschaeftsbericht", jahrGeschaeftsberichtSrc), fonts: fontMix(withBarlow, withSpaceMono)},
 	}
+}
+
+// galaVariante ist die Gala-Karte mit anderen Farben: das Gala-Template, in
+// dem die Variante nur den Block "farben" neu definiert.
+func galaVariante(name, farbenSrc string) *template.Template {
+	return template.Must(parseCard(name, jahrGalaSrc).Parse(farbenSrc))
 }
 
 // YearlyNote steht über dem Text des Jahresberichts.

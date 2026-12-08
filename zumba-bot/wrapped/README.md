@@ -156,7 +156,7 @@ Jede Slide hat ein `data-duration` Attribut (in Millisekunden):
 
 ### Gestaltung
 
-Gala-Stil des Jahresberichts („Jahresstatistik“): Schwarz und Gold, Art-déco-
+Gala-Stil des Jahresberichts („Jahresstatistik“): Bordeaux und Gold, Art-déco-
 Rahmen (`.gala-rahmen`), Goldstrahlen hinter jeder Slide, Playfair Display /
 Anton / Jost (Google Fonts). Ein Nacht-Look, kein Hell/Dunkel. Jede Slide trägt einen Ton
 (`data-tone="blue|cyan|green|amber|red|neutral"`), der Glow, Akzente und
