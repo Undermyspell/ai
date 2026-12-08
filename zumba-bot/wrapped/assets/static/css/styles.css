@@ -148,6 +148,32 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .gala-rahmen i:nth-child(3) { bottom: -5px; left: -5px; }
 .gala-rahmen i:nth-child(4) { bottom: -5px; right: -5px; }
 
+/* Stammtisch-Wappen als Wasserzeichen: fest in der Mitte hinter allen
+   Slides (wandert beim Wischen nicht mit), goldgetönt und nur angedeutet –
+   wie in den Bordeaux-Samt geprägt. Liegt vor #slides-container im DOM und
+   damit darunter. */
+.wappen {
+  position: fixed;
+  left: 50%; top: 54%;
+  width: min(92vmin, 620px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  z-index: 0;
+  pointer-events: none;
+  background: url("/static/img/logo.png") center / contain no-repeat;
+  filter: grayscale(1) sepia(1) saturate(1.8) brightness(1.15);
+  opacity: .085;
+  mix-blend-mode: screen;
+}
+.wappen::after {
+  content: "";
+  position: absolute;
+  inset: -3%;
+  border-radius: 50%;
+  border: 1px solid rgba(217, 180, 91, .5);
+  opacity: .6;
+}
+
 .slide {
   position: absolute;
   inset: 0;
