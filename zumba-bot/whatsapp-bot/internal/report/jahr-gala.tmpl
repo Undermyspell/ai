@@ -165,14 +165,6 @@
   }
   .absender { display: inline-flex; align-items: center; gap: 10px; }
   .bot { width: 45px; height: 34px; flex-shrink: 0; border-radius: 5px; object-fit: cover; box-shadow: 0 0 0 1.5px var(--gold); }
-  /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
-  .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
-  .sonderpreise { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .preis { border: 1.5px solid var(--gold-matt); padding: 12px 14px 12px; text-align: center; background: linear-gradient(180deg, rgba(217, 180, 91, .08), transparent); }
-  .preis .caps { font-size: 10.5px; letter-spacing: .24em; color: var(--gold); }
-  .preis .nm { font-size: 21px; font-weight: 700; line-height: 1.15; margin-top: 4px; overflow-wrap: anywhere; }
-  .preis .zahl { font-size: 24px; line-height: 1.1; color: var(--gold); margin-top: 2px; }
-  .preis .zeit { font-size: 13px; color: var(--sekt); opacity: 1; }
 </style>
 </head>
 <body>
@@ -198,20 +190,6 @@
   </div>
 
   {{if .Users}}
-  {{if or .MaxStreak .MinStreak}}
-  <div class="trenner"><span class="linie"></span><span class="raute"></span><span class="t">Sonderpreise</span><span class="raute"></span><span class="linie r"></span></div>
-  <div class="sonderpreise">
-    <div class="preis">
-      <div class="caps">🔥 Preis für die längste Serie</div>
-      {{if .MaxStreak}}<div class="nm pf">{{.MaxStreakNames}}</div><div class="zahl anton">{{.MaxStreak}}x in Folge</div>{{with .MaxStreakZeit}}<div class="zeit">{{.}}</div>{{end}}{{else}}<div class="nm pf">–</div>{{end}}
-    </div>
-    <div class="preis">
-      <div class="caps">🧊 Preis für die längste Pause</div>
-      {{if .MinStreak}}<div class="nm pf">{{.MinStreakNames}}</div><div class="zahl anton">{{.MinStreak}}x gefehlt</div>{{with .MinStreakZeit}}<div class="zeit">{{.}}</div>{{end}}{{else}}<div class="nm pf">–</div>{{end}}
-    </div>
-  </div>
-  {{end}}
-
   <div class="trenner"><span class="linie"></span><span class="raute"></span><span class="t">Ehrentafel</span><span class="raute"></span><span class="linie r"></span></div>
   <div class="spalten"><span></span><span>Name</span><span>Quote</span><span>Da / weg</span><span>Serie</span><span>Nachz.</span></div>
   {{range .Users}}
