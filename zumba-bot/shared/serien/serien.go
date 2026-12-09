@@ -36,9 +36,20 @@ type Lauf struct {
 // abgesagt in Folge. Bei Gleichstand stehen alle Rekordhalter drin
 // (chronologisch nach Beginn); je Mitglied höchstens ein Lauf (der jüngste
 // seiner längsten). Leer, wenn es keine solche Serie gab.
+//
+// JeMitglied hält dazu für jedes Mitglied (Schlüssel UserID) seine eigene
+// längste Serie in beide Richtungen – für die Tabelle des Jahresberichts.
 type Rekorde struct {
-	Da  []Lauf
-	Weg []Lauf
+	Da         []Lauf
+	Weg        []Lauf
+	JeMitglied map[string]Bestwerte
+}
+
+// Bestwerte sind die längsten Serien eines Mitglieds im Jahr: Da = anwesend
+// in Folge, Weg = abgesagt in Folge (0 = nie).
+type Bestwerte struct {
+	Da  int
+	Weg int
 }
 
 // Finde berechnet die Rekorde bis einschließlich bis (Tagesbasis). bis
@@ -51,7 +62,7 @@ func Finde(in penalty.Input, bis time.Time) Rekorde {
 		gesperrt[domain.DateOnly(d)] = true
 	}
 
-	var r Rekorde
+	r := Rekorde{JeMitglied: make(map[string]Bestwerte, len(in.Users))}
 	for _, u := range in.Users {
 		weg := map[time.Time]bool{}
 		for _, d := range u.Absences {
@@ -60,6 +71,7 @@ func Finde(in penalty.Input, bis time.Time) Rekorde {
 		da, ab := laengste(u, donnerstage(u.EffectiveStart, ende, gesperrt), weg)
 		r.Da = rekord(r.Da, da)
 		r.Weg = rekord(r.Weg, ab)
+		r.JeMitglied[u.UserID] = Bestwerte{Da: da.Laenge, Weg: ab.Laenge}
 	}
 	sortiere := func(l []Lauf) {
 		slices.SortStableFunc(l, func(a, b Lauf) int { return a.Von.Compare(b.Von) })

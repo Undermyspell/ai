@@ -58,6 +58,14 @@ func TestFindeRekordeMitZeitraum(t *testing.T) {
 	if got := r.Weg[1].Zeitraum(); got != "seit 5.2.26" {
 		t.Errorf("Chris Pause = %q", got)
 	}
+
+	// Je Mitglied die eigene längste Serie in beide Richtungen; der Sperrtag
+	// unterbricht Börnis Pause nicht, Chris war nie da.
+	for id, want := range map[string]Bestwerte{"a": {Da: 5, Weg: 2}, "b": {Da: 5, Weg: 3}, "c": {Da: 0, Weg: 3}} {
+		if got := r.JeMitglied[id]; got != want {
+			t.Errorf("JeMitglied[%s] = %+v, will %+v", id, got, want)
+		}
+	}
 }
 
 // Der Stichtag schneidet ab: später gibt es nichts.

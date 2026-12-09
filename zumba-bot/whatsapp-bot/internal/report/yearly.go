@@ -15,6 +15,7 @@ import (
 	"github.com/michael/zumba-shared/beitrag"
 	"github.com/michael/zumba-shared/cards"
 	"github.com/michael/zumba-shared/penalty"
+	"github.com/michael/zumba-shared/serien"
 	"github.com/michael/zumba-whatsapp-bot/internal/store"
 )
 
@@ -78,8 +79,12 @@ type yearlyUser struct {
 	Streak     int
 	StreakAbs  int
 	StreakTag  string // "🔥+4" / "❄️-2" / leer
-	Top3       bool
-	NameLang   bool // mehr als 10 Zeichen
+	// Längste Serie des Jahres in beide Richtungen (Donnerstage in Folge da
+	// bzw. weg; 0 = nie), nur mit Rekorden (yearlyData.Bestwerte).
+	BestDa   int
+	BestWeg  int
+	Top3     bool
+	NameLang bool // mehr als 10 Zeichen
 
 	// Nachzahlung des Beitrags in Euro (0 = nichts); Zahlt = Nachzahlung > 0.
 	// Ueberhang = Absagen über den Anwesenheiten, für die gezahlt wird.
@@ -128,6 +133,10 @@ type yearlyData struct {
 	MinStreakNames string
 	MinStreakZeit  string
 	MinIce         string
+
+	// Bestwerte: die Tabelle kennt je Mitglied die längste Serie (BestDa,
+	// BestWeg) – nur mit Rekorden; ohne (DB-Fehler) nur die laufende Serie.
+	Bestwerte bool
 
 	Users []yearlyUser
 	// Kurs: die Mitglieder vom letzten zum ersten Platz – der steigende
@@ -214,6 +223,12 @@ func yearlyBase(season store.Season, rows []store.Stat, asOf time.Time, rek *Rek
 		data.MinStreak, data.MinStreakNames, data.MinStreakZeit, data.MinIce = h.Laenge, h.Namen, h.Zeit, coldEmoji(-h.Laenge)
 	}
 
+	var best map[string]serien.Bestwerte
+	if rek != nil {
+		best = rek.JeMitglied
+	}
+	data.Bestwerte = best != nil
+
 	n := len(a.users)
 	for i, u := range a.users {
 		medal := ""
@@ -227,8 +242,11 @@ func yearlyBase(season store.Season, rows []store.Stat, asOf time.Time, rek *Rek
 			Percent: fmtNum(u.Percent), PercentVal: u.Percent, Quote: int(math.Round(u.Percent)),
 			Streak: u.Streak, StreakAbs: abs(u.Streak),
 			StreakTag: strings.TrimSpace(hotTag(u.Streak) + coldTag(u.Streak)),
-			Top3:      u.rank <= 3,
-			NameLang:  utf8.RuneCountInString(u.Name) > 10,
+			// Die laufende Serie ist Teil der Bestwerte: nie kürzer als sie.
+			BestDa:   max(best[u.UserID].Da, u.Streak),
+			BestWeg:  max(best[u.UserID].Weg, -u.Streak),
+			Top3:     u.rank <= 3,
+			NameLang: utf8.RuneCountInString(u.Name) > 10,
 
 			Nachzahlung: nach,
 			Ueberhang:   beitrag.Ueberhang(u.Attendance, u.Away),

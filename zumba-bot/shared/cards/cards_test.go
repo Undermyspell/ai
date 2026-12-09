@@ -117,8 +117,8 @@ func TestUpcomingMitJahresbericht(t *testing.T) {
 }
 
 func TestYearlyKatalog(t *testing.T) {
-	if len(YearlyCatalog()) != 5 {
-		t.Fatalf("%d Jahres-Designs, erwartet 5", len(YearlyCatalog()))
+	if len(YearlyCatalog()) != 6 {
+		t.Fatalf("%d Jahres-Designs, erwartet 6", len(YearlyCatalog()))
 	}
 	for _, s := range YearlyCatalog() {
 		if Known(s.ID) {

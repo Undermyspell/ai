@@ -93,3 +93,46 @@ func TestAlleDesignsZeigenRekordeMitZeitraum(t *testing.T) {
 		pruefe("jahr-"+s.ID, html)
 	}
 }
+
+// Die Gala-Tafel (beide Farben) zeigt je Mitglied neben der laufenden Serie
+// die beste Serie und die längste Pause des Jahres – nur mit Rekorden.
+func TestGalaZeigtBestwerteJeMitglied(t *testing.T) {
+	asOf := tag("2026-11-26")
+	rows := rekordRows()
+	for i, id := range []string{"a", "b", "c"} {
+		rows[i].UserID = id
+	}
+	rek := testRekorde()
+	rek.JeMitglied = map[string]serien.Bestwerte{
+		"a": {Da: 14},        // nie in Folge weg: "–"
+		"c": {Da: 3, Weg: 4}, // die laufende Pause (−6) ist länger: zählt
+		// "b" fehlt: nur die laufende Serie (+3)
+	}
+	for _, style := range []string{"gala", "gala-bordeaux"} {
+		html, err := BuildYearlyCardHTML(style, jahr2026, rows, nil, asOf, rek)
+		if err != nil {
+			t.Fatalf("%s: %v", style, err)
+		}
+		for _, want := range []string{
+			"<span>Serie</span><span>Beste</span><span>Pause</span>",
+			`<span class="r beste">+14</span><span class="r pause">–</span>`,
+			`<span class="r beste">+3</span><span class="r pause">–</span>`,
+			`<span class="r beste">+3</span><span class="r pause">−6</span>`,
+		} {
+			if !strings.Contains(html, want) {
+				t.Errorf("%s: %q fehlt", style, want)
+			}
+		}
+
+		// Ohne Bestwerte (keine Rekorde oder alte Rekorde) wie bisher.
+		for _, r := range []*Rekorde{nil, testRekorde()} {
+			html, err := BuildYearlyCardHTML(style, jahr2026, rows, nil, asOf, r)
+			if err != nil {
+				t.Fatalf("%s: %v", style, err)
+			}
+			if strings.Contains(html, "<span>Beste</span>") || strings.Contains(html, `class="r beste"`) {
+				t.Errorf("%s ohne Bestwerte: Spalten sollen fehlen", style)
+			}
+		}
+	}
+}

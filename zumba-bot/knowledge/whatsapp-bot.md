@@ -126,7 +126,7 @@ mit Emblem und Zumba-Bot im Fuß:
 |---|---|---|
 | `feuerwerk` | Nachthimmel über dem Stammtisch, Emblem im großen Feuerwerk, sonst Live-Look (Holz/Biergold) | Kupfer-Plakette je Zeile, Liste mit Summe „für die Kasse" |
 | `raketen` | Feuerwerks-Verpackung „Jahresbatterie" (Kat. F2, Warnband, „43 Schuss"): je Mitglied eine Rakete, Steighöhe = Quote | Nachzahler sind Blindgänger (💨), Warnhinweis-Kasten |
-| `gala` | Art-déco-Gala „Jahresstatistik": Fächer, Ehrentafel – kein Podium, keine Sonderpreise (Serien/Preise zeigt Wrapped) | Nachlöse-Tickets je Nachzahler |
+| `gala` | Art-déco-Gala „Jahresstatistik": Fächer, Ehrentafel – kein Podium, keine Sonderpreise (Serien/Preise zeigt Wrapped); je Mitglied laufende Serie, beste Serie und längste Pause des Jahres (die beiden nur mit Rekorden, sonst nur die laufende) | Nachlöse-Tickets je Nachzahler |
 | `gala-bordeaux` | dieselbe Gala in Bordeaux-Samt mit Gold, Vorhangfalten im Kopf (`jahr-gala-bordeaux.tmpl` überschreibt nur den Block `farben`) | wie `gala` |
 | `konfetti` | helle Party-Karte „PROST 2026!" mit Konfetti und Luftschlangen, Gästeliste als Kärtchen | Chip „nachzahlen" je Gast, Zettel „Kassensturz" |
 | `geschaeftsbericht` | Geschäftsbericht der „Zumba Stammtisch AG": steigender Präsenzkurs mit Feuerwerk an der Spitze, Kennzahlen, Brief des Vorstands (Bot) | Spalte „Nachschuss", Abschnitt „Nachschusspflicht" |

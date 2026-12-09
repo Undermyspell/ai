@@ -101,6 +101,14 @@
     gap: 10px;
     align-items: baseline;
   }
+  /* Mit Bestwerten zwei Spalten mehr (beste Serie, längste Pause). Die
+     Namen sind kurz (Spitznamen, ~8 Zeichen): die Zahlen bekommen den Platz,
+     der Name den Rest (~100 px, längere Namen brechen um). */
+  .best .spalten, .best .eintrag {
+    grid-template-columns: 30px 1fr 76px 104px 60px 46px 46px 50px;
+    gap: 14px;
+  }
+  .best .spalten { letter-spacing: .14em; }
   .spalten { padding-bottom: 4px; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--sekt); }
   .spalten span:nth-child(n+3) { text-align: right; }
   .eintrag { padding: 7px 0; border-top: 1px dotted var(--gold-matt); }
@@ -110,6 +118,8 @@
   .eintrag .quote { font-size: 19px; color: var(--champagner); }
   .eintrag.top3 .quote { color: var(--gold); }
   .eintrag .serie { color: var(--champagner); }
+  .eintrag .beste { color: var(--gold); }
+  .eintrag .pause { color: var(--sekt); }
   .eintrag .nach { font-family: "Anton", sans-serif; font-size: 16px; color: var(--rubin); }
 
   .regel { text-align: center; font-size: 14px; color: var(--sekt); margin-bottom: 14px; }
@@ -198,7 +208,8 @@
 
   {{if .Users}}
   <div class="trenner"><span class="linie"></span><span class="raute"></span><span class="t">Ehrentafel</span><span class="raute"></span><span class="linie r"></span></div>
-  <div class="spalten"><span></span><span>Name</span><span>Quote</span><span>Da / weg</span><span>Serie</span><span>Nachz.</span></div>
+  <div class="tafel{{if .Bestwerte}} best{{end}}">
+  <div class="spalten"><span></span><span>Name</span><span>Quote</span><span>Da / weg</span><span>Serie</span>{{if .Bestwerte}}<span>Beste</span><span>Pause</span>{{end}}<span>Nachz.</span></div>
   {{range .Users}}
   <div class="eintrag{{if .Top3}} top3{{end}}">
     <span class="rg pf">{{.Rank}}</span>
@@ -206,9 +217,11 @@
     <span class="r quote anton">{{.Percent}} %</span>
     <span class="r">{{.Attendance}} da · {{.Away}} weg</span>
     <span class="r serie">{{if gt .Streak 0}}+{{.StreakAbs}} 🔥{{else if lt .Streak 0}}−{{.StreakAbs}} ❄️{{else}}± 0{{end}}</span>
+    {{if $.Bestwerte}}<span class="r beste">{{if .BestDa}}+{{.BestDa}}{{else}}–{{end}}</span><span class="r pause">{{if .BestWeg}}−{{.BestWeg}}{{else}}–{{end}}</span>{{end}}
     {{if .Zahlt}}<span class="r nach">{{.Nachzahlung}} €</span>{{else}}<span class="r">–</span>{{end}}
   </div>
   {{end}}
+  </div>
 
   <div class="trenner"><span class="linie"></span><span class="raute"></span><span class="t">Nachlöse-Schalter</span><span class="raute"></span><span class="linie r"></span></div>
   <p class="regel"><b>{{.Beitrag}} € je Absage über den Anwesenheiten</b> – nachgelöst wird nur der Überhang.</p>
