@@ -113,6 +113,18 @@ app.kubernetes.io/component: whatsapp-bot
 {{- end }}
 
 {{/*
+Labels for the pods of the whatsapp-bot CronJobs. Deliberately NOT the
+selectorLabels: those select the bot's Service, and a running busybox trigger
+pod (no readiness probe, so Ready at once) would become a Service endpoint
+itself; its own wget then lands on itself about half of the time
+("Connection refused"), see 2026-12-10.
+*/}}
+{{- define "zumba.whatsappBot.jobLabels" -}}
+{{ include "zumba.selectorLabels" . }}
+app.kubernetes.io/component: whatsapp-bot-job
+{{- end }}
+
+{{/*
 admin-ui specific labels
 */}}
 {{- define "zumba.adminUi.labels" -}}

@@ -28,7 +28,7 @@ spec:
       template:
         metadata:
           labels:
-            {{- include "zumba.whatsappBot.selectorLabels" . | nindent 12 }}
+            {{- include "zumba.whatsappBot.jobLabels" . | nindent 12 }}
         spec:
           restartPolicy: Never
           containers:
