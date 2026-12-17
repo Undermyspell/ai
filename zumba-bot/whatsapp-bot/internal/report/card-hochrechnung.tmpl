@@ -177,6 +177,7 @@
   /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
   .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
+{{template "abzStyle"}}
 </head>
 <body>
 <div class="studio">
@@ -199,7 +200,7 @@
       {{$avg := .AvgPercent}}
       {{range .Users}}
       <div class="partei">
-        <span class="nm"><span class="platz mono">{{.Rank}}</span><span{{if .NameLang}} class="lang"{{end}}>{{.Name}}<span class="stimmen">{{.Attendance}} da · {{.Away}} weg</span></span></span>
+        <span class="nm"><span class="platz mono">{{.Rank}}</span><span{{if .NameLang}} class="lang"{{end}}>{{.Name}}{{.Neu}}<span class="stimmen">{{.Attendance}} da · {{.Away}} weg</span></span></span>
         <span class="balken">
           <span class="wert{{if .Top3}} top{{else if ge .Quote $avg}} ueber{{end}}" style="width: {{printf "%.1f" .PercentVal}}%"></span>
           <span class="schnitt" style="width: {{$avg}}%"></span>
@@ -246,6 +247,7 @@
   <div class="leer">Noch keine Stimmen ausgezählt · Keine Daten</div>
   {{end}}
 
+{{if .Neu}}<div class="befragung abz"><div class="kopf">Neu freigeschaltet</div>{{template "abzZeilen" .}}</div>{{end}}
   <div class="befragung">
     <div class="kopf">Nachwahlbefragung · Strafen</div>
     {{if .Strafen}}

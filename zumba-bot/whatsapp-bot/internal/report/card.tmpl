@@ -264,6 +264,7 @@
   /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
   .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
+{{template "abzStyle"}}
 </head>
 <body>
 <div class="karte">
@@ -309,7 +310,7 @@
     <div class="zeile{{if .Top3}} top3{{end}}">
       <div class="rang">{{if .Medal}}{{.Medal}}{{else}}{{.Rank}}{{end}}</div>
       <div class="wer">
-        <span class="name">{{.Name}}</span>
+        <span class="name">{{.Name}}{{.Neu}}</span>
         {{if .StreakTag}}<span class="streak">{{.StreakTag}}</span>{{end}}
       </div>
       <div class="bilanzspur">
@@ -330,6 +331,7 @@
   <div class="leer">Keine Daten.</div>
   {{end}}
 
+{{if .Neu}}<div class="strafen abz"><div class="abschnitt"><div class="linie"></div><div class="kopf">🏅 NEU FREIGESCHALTET</div><div class="linie"></div></div>{{template "abzZeilen" .}}</div>{{end}}
   <div class="strafen">
     <div class="abschnitt"><div class="linie"></div><div class="kopf">💸 STRAFEN</div><div class="linie"></div></div>
     {{if .Strafen}}

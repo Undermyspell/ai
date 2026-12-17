@@ -1,5 +1,5 @@
 // Package achievements bewertet die Abzeichen (Achievements) eines Mitglieds
-// in einem Stammtischjahr: 39 Abzeichen in vier Stufen, von leicht (Bronze)
+// in einem Stammtischjahr: 41 Abzeichen in vier Stufen, von leicht (Bronze)
 // bis legendär. Die Stufe richtet sich danach, wie viel vom Jahr man da sein
 // muss – nicht danach, wie viele es geschafft haben.
 //
@@ -94,6 +94,8 @@ var Catalog = []Def{
 	{ID: "vollmond", Name: "Vollmond", Tagline: "Einmal rund, ohne Lücke.", Condition: "Einen Kalendermonat jeden Donnerstag da", Tier: Silver},
 	{ID: "ozapft", Name: "O’zapft is", Tagline: "Beim Anstich schon am Fass.", Condition: "Am ersten Donnerstag des Jahres da", Tier: Bronze},
 	{ID: "totgeglaubte", Name: "Totgeglaubte leben länger", Tagline: "Abgetaucht, aufgetaucht, bestellt.", Condition: "Nach 5 oder mehr Fehl-Donnerstagen in Folge wieder da", Tier: Bronze},
+	{ID: "dochDabei", Name: "Doch dabei!", Tagline: "Kommando zurück – Bier her!", Condition: "Am selben Donnerstag erst abgesagt, dann doch gekommen", Tier: Bronze},
+	{ID: "fruehaufsteher", Name: "Frühaufsteher", Tagline: "Der Wirt weiß es vor dem ersten Kaffee.", Condition: "3× vor 8 Uhr abgesagt", Tier: Bronze},
 
 	{ID: "halbe", Name: "A Halbe", Tagline: "Halb voll, nie halb leer.", Condition: "Quote mindestens 50 % – keine Nachzahlung", Tier: Silver, Judged: YearEnd},
 	{ID: "biergarten", Name: "Biergartenwetter", Tagline: "Wenn’s warm ist, ist er da.", Condition: "Mindestens 6 Donnerstage im Juli und August da", Tier: Silver},

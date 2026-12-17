@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	sharedstore "github.com/michael/zumba-shared/store"
 	"testing"
 	"time"
 
@@ -65,6 +66,9 @@ func (f *fakeStore) MarkAbsent(_ context.Context, userID string, date time.Time,
 func (f *fakeStore) MarkPresent(_ context.Context, userID string, _ time.Time) error {
 	f.presentUserID = userID
 	return nil
+}
+func (f *fakeStore) AchievementSignals(context.Context, time.Time, time.Time) (sharedstore.AchievementSignals, error) {
+	return sharedstore.AchievementSignals{}, nil
 }
 func (f *fakeStore) PenaltyInputs(context.Context, store.Season, time.Time) (penalty.Input, error) {
 	f.penaltyInputCalls++

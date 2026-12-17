@@ -223,6 +223,7 @@
     box-shadow: 0 0 0 1.5px currentColor; filter: grayscale(1) contrast(1.15);
   }
 </style>
+{{template "abzStyle"}}
 </head>
 <body>
 <div class="blatt">
@@ -270,7 +271,7 @@
       {{range .Users}}
       <tr{{if .Top3}} class="spitze"{{end}}>
         <td class="l platz">{{.Rank}}</td>
-        <td class="l name">{{.Name}}</td>
+        <td class="l name">{{.Name}}{{.Neu}}</td>
         <td class="l notiz">{{if gt .Streak 0}}Serie {{.StreakAbs}}{{else if lt .Streak 0}}Pause {{.StreakAbs}}{{end}}</td>
         <td class="balken"><div class="spur"><div class="voll" style="width: {{printf "%.1f" .PercentVal}}%"></div></div></td>
         <td>{{.Attendance}}</td>
@@ -284,6 +285,7 @@
   <div class="leer">Für diese Ausgabe liegen keine Daten vor.</div>
   {{end}}
 
+{{if .Neu}}<div class="register abz"><h3>Neu freigeschaltet</h3>{{template "abzZeilen" .}}</div>{{end}}
   <div class="register">
     <h3>Aus dem Strafregister</h3>
     {{if .Strafen}}

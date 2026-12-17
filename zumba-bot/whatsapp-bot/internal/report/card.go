@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/michael/zumba-shared/achievements"
 	"github.com/michael/zumba-shared/cards"
 	"github.com/michael/zumba-shared/penalty"
 	"github.com/michael/zumba-whatsapp-bot/internal/store"
@@ -153,7 +154,9 @@ func CardStyles() []CardStyle {
 }
 
 func parseCard(name, src string) *template.Template {
-	return template.Must(template.New(name).Parse(src))
+	t := template.Must(template.New(name).Parse(src))
+	template.Must(t.New("abzeichen").Parse(abzPartials)) // Bausteine ins Set, ausgeführt wird t
+	return t
 }
 
 // cardFonts hält die base64-Data-URLs der eingebetteten Fonts. Jeder Stil
@@ -238,8 +241,11 @@ type cardUser struct {
 	StreakAbs  int    // Betrag der Serie (Designs setzen das Vorzeichen selbst)
 	StreakTag  string // "🔥+4" / "❄️-2" / leer
 	Top3       bool
-	NameLang   bool       // mehr als 10 Zeichen: schmale Kacheln setzen ihn kleiner
-	Wetter     wetterLage // Serie als Wetter ("wetterbericht")
+	NameLang   bool // mehr als 10 Zeichen: schmale Kacheln setzen ihn kleiner
+	// Neu: Mini-Aufnäher der in dieser Woche erreichten Abzeichen (hinter
+	// dem Namen, leer = keine).
+	Neu    template.HTML
+	Wetter wetterLage // Serie als Wetter ("wetterbericht")
 
 	// Go-Templates können nicht n-mal zählen, deshalb kommen die
 	// Wiederholungen fertig aus dem Code:
@@ -347,6 +353,9 @@ type cardData struct {
 
 	Users   []cardUser
 	Strafen []cardStrafe
+	// Neu sind die in dieser Woche erreichten Abzeichen (Block „Neu
+	// freigeschaltet“, leer = Block entfällt).
+	Neu []cardAbzeichen
 
 	Skin  string // Farbwelt-Variante des gewählten Designs
 	Fonts cardFonts
@@ -357,7 +366,7 @@ type cardData struct {
 // BuildCardHTML baut die Karte im Live-Design (siehe DefaultCardStyle),
 // ohne Rekorde.
 func BuildCardHTML(rows []store.Stat, entries []penalty.Entry, asOf time.Time, weekly bool) (string, error) {
-	return BuildCardHTMLByStyle(DefaultCardStyle, rows, entries, asOf, "", weekly, nil)
+	return BuildCardHTMLByStyle(DefaultCardStyle, rows, entries, asOf, "", weekly, nil, nil)
 }
 
 // BuildCardHTMLByStyle baut das self-contained HTML der Statistik-Karte im
@@ -365,8 +374,9 @@ func BuildCardHTML(rows []store.Stat, entries []penalty.Entry, asOf time.Time, w
 // (dann erscheint die "Keine offenen Strafen"-Zeile); season ist das Label
 // des Stammtischjahres ("2026", leer → Kalenderjahr von asOf); weekly stellt
 // den Wochenreport-Hinweis voran; rek sind die Rekord-Serien des Jahres für
-// die Highlights (nil = laufende Serien).
-func BuildCardHTMLByStyle(style string, rows []store.Stat, entries []penalty.Entry, asOf time.Time, season string, weekly bool, rek *Rekorde) (string, error) {
+// die Highlights (nil = laufende Serien); neu sind die in dieser Woche
+// erreichten Abzeichen (nil = kein Block, keine Mini-Aufnäher).
+func BuildCardHTMLByStyle(style string, rows []store.Stat, entries []penalty.Entry, asOf time.Time, season string, weekly bool, rek *Rekorde, neu []achievements.Unlock) (string, error) {
 	styles := CardStyles()
 	sel := styles[0]
 	for _, s := range styles {
@@ -446,6 +456,16 @@ func BuildCardHTMLByStyle(style string, rows []store.Stat, entries []penalty.Ent
 	}
 
 	data.Strafen, data.OffenSum, data.Warnstufe = cardStrafen(entries, asOf)
+
+	names := make(map[string]string, len(rows))
+	for _, r := range rows {
+		names[r.UserID] = r.Name
+	}
+	var marks map[string]template.HTML
+	data.Neu, marks = cardNeu(neu, names)
+	for i := range data.Users {
+		data.Users[i].Neu = marks[data.Users[i].Name]
+	}
 
 	var buf bytes.Buffer
 	if err := sel.tmpl.Execute(&buf, data); err != nil {

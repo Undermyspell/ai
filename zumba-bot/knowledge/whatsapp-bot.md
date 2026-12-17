@@ -70,9 +70,21 @@ die Gruppe:
 
 1. **Rangliste** (wie bei „statistik", mit Header „Automatischer
    Wochenreport")
-2. **STRAFEN-Block** — offene und frisch beglichene Strafen
+2. **NEU FREIGESCHALTET** — Abzeichen, die in dieser Woche erreicht wurden
+   (nur wenn es welche gibt; Regeln siehe [admin-ui.md](admin-ui.md) →
+   Abzeichen)
+3. **STRAFEN-Block** — offene und frisch beglichene Strafen
    (Sichtbarkeitsregeln siehe [strafen.md](strafen.md))
-3. Footer
+4. Footer
+
+„Neu“ heißt: zum Stichtag erreicht, eine Woche vorher noch nicht
+(`achievements.NewSince`). Der Bot speichert dafür nichts – Dry-Run und
+echter Lauf zeigen dasselbe; fällt ein Wochenreport aus, erscheinen die
+Abzeichen dieser Woche nie im Block. Volle Monate tauchen in der Woche nach
+Monatsende auf, Jahresend-Abzeichen erst zum Jahresende. Auf der Bild-Karte
+steht der Block in der Hülle des Strafen-Blocks des jeweiligen Designs,
+dazu kleine Aufnäher hinter dem Namen – nur in der Woche der Freischaltung.
+Die „statistik“-Karte zeigt keine Abzeichen.
 
 Beim echten Lauf (kein Dry-Run) persistiert der Bot dabei neu erkannte
 Fehltage-Strafen als Marker. Der Report ist über das Admin-UI als Dry-Run

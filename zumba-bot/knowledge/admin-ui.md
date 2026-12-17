@@ -79,7 +79,7 @@ Die Admin-UI zeigt Änderungen sofort, der Bot nach spätestens 10 Minuten
 (Jahres-Cache). Löschen gibt es bewusst nicht.
 
 ### Abzeichen (`/abzeichen`)
-39 Abzeichen (Achievements) je Mitglied und Stammtischjahr, in vier Stufen
+41 Abzeichen (Achievements) je Mitglied und Stammtischjahr, in vier Stufen
 Bronze, Silber, Gold, Legendär. Die Stufe richtet sich danach, wie viel vom
 Jahr man da sein muss. Nur lesen, der Jahres-Umschalter wählt das Jahr.
 
@@ -96,10 +96,14 @@ Monate gelten sofort und bleiben; Quoten, Podest, „ohne Strafe“, „nie unte
 hängen an der ganzen Runde (schwächster Donnerstag, Retter, Tabellenführer ab
 dem 10. Donnerstag), an den Sperrtagen (Nach der Pause) oder an früheren Jahren
 (Titelverteidiger und Urgestein am Vorjahr, Hundertschaft über alle Jahre). Die
-Ansicht `?ansicht=abzeichen` zeigt je Abzeichen, wer es hat. Die Regeln
-stehen in `shared/achievements`, die Bilder (Aufnäher im Scherenschnitt-Stil:
+Ansicht `?ansicht=abzeichen` zeigt je Abzeichen, wer es hat. „Doch dabei!“
+(erst ab-, dann zugesagt, aus `ml_messages`) und „Frühaufsteher“ (Absage vor 8 Uhr,
+nur am Donnerstag selbst eingetragen) brauchen Daten, die erst ab Mitte 2026
+vollständig sind. Neue Abzeichen kündigt der Wochenreport an
+([whatsapp-bot.md](whatsapp-bot.md)). Die Regeln
+stehen in `shared/achievements`, die Bilder (Aufnäher im Scherenschnitt-Stil, `shared/badges`:
 ein Stern pro Stufe auf dem Band, ab Silber zweite Stichreihe, Gold mit
-Goldfaden, Legendär mit Lorbeer) in `zumba-admin-ui/web/badges`.
+Goldfaden, Legendär mit Lorbeer) in `shared/badges` – Admin-UI und Bot nutzen sie.
 
 ### Strafen verwalten (`/strafen`)
 Vollständige Strafenverwaltung, Regeln siehe [strafen.md](strafen.md):

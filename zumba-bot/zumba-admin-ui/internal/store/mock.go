@@ -293,6 +293,11 @@ func (m *Mock) ListAbsences(_ context.Context, p timeutil.Period) ([]Absence, er
 	return out, nil
 }
 
+// AchievementSignals: der Mock kennt keine Uhrzeiten und Nachrichten.
+func (m *Mock) AchievementSignals(context.Context, timeutil.Period) (sharedstore.AchievementSignals, error) {
+	return sharedstore.AchievementSignals{}, nil
+}
+
 func (m *Mock) Leaderboard(ctx context.Context, p timeutil.Period) ([]LeaderboardRow, error) {
 	thursdays, _ := m.ListThursdays(ctx, p)
 	thursdayCount := len(thursdays)

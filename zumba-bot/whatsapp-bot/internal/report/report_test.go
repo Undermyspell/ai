@@ -160,7 +160,7 @@ func TestBuildPlaetzeNachGleichstand(t *testing.T) {
 	}
 
 	// Bild-Karten rechnen dieselben Plätze.
-	html, err := BuildCardHTMLByStyle("abfahrtstafel", rows, nil, time.Date(2026, 8, 6, 0, 0, 0, 0, time.UTC), "", false, nil)
+	html, err := BuildCardHTMLByStyle("abfahrtstafel", rows, nil, time.Date(2026, 8, 6, 0, 0, 0, 0, time.UTC), "", false, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

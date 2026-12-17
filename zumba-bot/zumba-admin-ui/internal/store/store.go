@@ -72,6 +72,9 @@ type Store interface {
 	// ListUserAbsences liefert nur die Abmeldungen eines Users im Zeitraum.
 	ListUserAbsences(ctx context.Context, p timeutil.Period, userID string) ([]Absence, error)
 	Leaderboard(ctx context.Context, p timeutil.Period) ([]LeaderboardRow, error)
+	// AchievementSignals liefert Absage-Uhrzeiten und „doch dabei“-Tage für
+	// die Abzeichen (shared/store.LoadAchievementSignals).
+	AchievementSignals(ctx context.Context, p timeutil.Period) (sharedstore.AchievementSignals, error)
 	// ThursdayStrip liefert die jüngsten Donnerstage (inkl. Sperrtage) bis
 	// heute mit Abmelde-Zahl, aufsteigend sortiert; limit 0 = alle.
 	ThursdayStrip(ctx context.Context, p timeutil.Period, limit int) ([]StripDay, error)

@@ -211,6 +211,7 @@
   /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
   .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
+{{template "abzStyle"}}
 </head>
 <body>
 <div class="rahmen">
@@ -240,7 +241,7 @@
     {{range .Users}}
     <div class="zeile{{if .Top3}} oben{{end}}">
       <div class="platz">{{.Rank}}</div>
-      <div class="name">{{.Name}}</div>
+      <div class="name">{{.Name}}{{.Neu}}</div>
       <div class="kreide">
         {{range .Lit}}<span class="punkt"></span>{{end}}
         {{if .Dark}}<span class="teiler"></span>{{range .Dark}}<span class="kreuz"></span>{{end}}{{end}}
@@ -255,6 +256,7 @@
     <div class="leer">Tafel frisch gewischt — keine Daten.</div>
     {{end}}
 
+{{if .Neu}}<div class="anschrift abz"><div class="kopf">Neu freigeschaltet</div>{{template "abzZeilen" .}}</div>{{end}}
     <div class="anschrift">
       <div class="kopf">Angeschrieben</div>
       {{if .Strafen}}

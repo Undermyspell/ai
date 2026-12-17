@@ -71,7 +71,7 @@ func TestAlleDesignsZeigenRekordeMitZeitraum(t *testing.T) {
 		}
 	}
 	for _, s := range CardStyles() {
-		html, err := BuildCardHTMLByStyle(s.ID, rekordRows(), nil, asOf, "2026", true, testRekorde())
+		html, err := BuildCardHTMLByStyle(s.ID, rekordRows(), nil, asOf, "2026", true, testRekorde(), nil)
 		if err != nil {
 			t.Fatalf("%s: %v", s.ID, err)
 		}

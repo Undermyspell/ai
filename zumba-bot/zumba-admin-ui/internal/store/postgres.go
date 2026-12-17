@@ -178,6 +178,10 @@ func (s *Postgres) Leaderboard(ctx context.Context, p timeutil.Period) ([]Leader
 	return sharedstore.Leaderboard(ctx, s.db, p)
 }
 
+func (s *Postgres) AchievementSignals(ctx context.Context, p timeutil.Period) (sharedstore.AchievementSignals, error) {
+	return sharedstore.LoadAchievementSignals(ctx, s.db, p.Start, p.End)
+}
+
 // ThursdayStrip aggregiert die Strip-Kacheln komplett in SQL: Donnerstage bis
 // heute (inkl. Sperrtage), Abmelde-Zahl je Tag, jüngste N, aufsteigend.
 func (s *Postgres) ThursdayStrip(ctx context.Context, p timeutil.Period, limit int) ([]StripDay, error) {

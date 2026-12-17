@@ -70,3 +70,31 @@ func TestWeakestIgnoresEmptyDays(t *testing.T) {
 		t.Error("schwächster Donnerstag sollte all[5] sein (nur a da)")
 	}
 }
+
+// Doch dabei! zählt nur, wenn man an dem Tag wirklich da war; Frühaufsteher
+// braucht drei Absagen vor 8 Uhr an gezählten Donnerstagen.
+func TestChangedMindAndEarlyBird(t *testing.T) {
+	all := thursdays(season2026)
+	at := func(d time.Time, h int) time.Time { return d.Add(time.Duration(h) * time.Hour) }
+	res := EvaluateYear(Year{
+		Season: season2026, AsOf: day("2026-12-31"), Thursdays: all,
+		Members: []Member{
+			{ID: "a", Start: season2026.Start, ChangedMind: []time.Time{all[5]}},
+			{ID: "b", Start: season2026.Start, Absences: []time.Time{all[5], all[6], all[7], all[8]}, ChangedMind: []time.Time{all[5]},
+				AbsenceTimes: []time.Time{at(all[5], 6), at(all[6], 7), at(all[7], 18), at(all[8], 5)}},
+		},
+	})
+	a, b := byID(res["a"]), byID(res["b"])
+	if !a["dochDabei"].Earned || !a["dochDabei"].EarnedOn.Equal(all[5]) {
+		t.Errorf("a: Doch dabei! fehlt: %+v", a["dochDabei"])
+	}
+	if b["dochDabei"].Earned {
+		t.Error("b hat Doch dabei!, obwohl er am Ende doch nicht da war")
+	}
+	if !b["fruehaufsteher"].Earned || !b["fruehaufsteher"].EarnedOn.Equal(all[8]) {
+		t.Errorf("b: Frühaufsteher (6, 7, 5 Uhr) fehlt: %+v", b["fruehaufsteher"])
+	}
+	if a["fruehaufsteher"].Earned {
+		t.Error("a hat Frühaufsteher ohne Absage")
+	}
+}

@@ -86,3 +86,7 @@ func (s *Postgres) MarkPresent(ctx context.Context, userID string, date time.Tim
 	}
 	return nil
 }
+
+func (s *Postgres) AchievementSignals(ctx context.Context, from, to time.Time) (sharedstore.AchievementSignals, error) {
+	return sharedstore.LoadAchievementSignals(ctx, s.db, from, to)
+}

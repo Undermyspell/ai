@@ -226,6 +226,7 @@
   /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
   .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
+{{template "abzStyle"}}
 </head>
 <body>
 <div class="album">
@@ -283,7 +284,7 @@
         {{if gt .Streak 0}}<span class="lauf auf">▲ {{.StreakAbs}} in Folge</span>{{end}}
         {{if lt .Streak 0}}<span class="lauf ab">▼ {{.StreakAbs}} verpasst</span>{{end}}
       </div>
-      <div class="nm">{{.Name}}</div>
+      <div class="nm">{{.Name}}{{.Neu}}</div>
       <div class="werte">
         <div class="quote">{{.Percent}}<small>%</small></div>
         <div class="bilanz">
@@ -302,6 +303,7 @@
   <div class="leer">Keine Karten im Album</div>
   {{end}}
 
+{{if .Neu}}<div class="transfers abz"><div class="kopf">Neu freigeschaltet</div>{{template "abzZeilen" .}}</div>{{end}}
   <div class="transfers">
     <div class="kopf">Strafenliste</div>
     {{if .Strafen}}

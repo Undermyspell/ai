@@ -12,10 +12,13 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 
+	"github.com/michael/zumba-shared/achievements"
 	"github.com/michael/zumba-shared/cards"
+	"github.com/michael/zumba-shared/domain"
 	"github.com/michael/zumba-shared/penalty"
 	"github.com/michael/zumba-shared/serien"
 	sharedstore "github.com/michael/zumba-shared/store"
@@ -484,7 +487,7 @@ func (s *Server) runStats(ctx context.Context, receiver string, dryRun bool, asO
 	// kommen, ein fester Durchlauf wäre da nur berechenbar.
 	if s.StatsFormat == "image" {
 		style := s.cardRotation(ctx).Random()
-		if png, err := s.renderCardStyled(ctx, style, stats, entries, rek, asOf, false); err != nil {
+		if png, err := s.renderCardStyled(ctx, style, stats, entries, rek, asOf, false, nil); err != nil {
 			rec.Step(tracestore.NodeSendStats, tracestore.OutcomeError, "Bild-Karte rendern", err.Error()+" – Fallback auf Text")
 			log.Printf("⚠️  Bild-Karte(%s): %v – Fallback auf Text", receiver, err)
 		} else if err := s.sender.SendImage(ctx, receiver, "🍻 Zumba Stats · Stand "+asOf.Format("02.01.2006"), png); err != nil {
@@ -560,11 +563,17 @@ func (s *Server) handleWeekly(w http.ResponseWriter, r *http.Request) {
 		text    string
 		entries []penalty.Entry
 		rek     *report.Rekorde
+		neu     []achievements.Unlock
 	)
 	if stats != nil {
 		var perr error
 		entries, rek, perr = s.penalties(ctx, season, asOf, send)
-		text = report.BuildWeeklyWithStrafen(stats, strafenBlock(entries, perr, asOf), rek)
+		neu = byRanking(s.weeklyUnlocks(ctx, season, asOf), stats)
+		block := strafenBlock(entries, perr, asOf)
+		if ab := report.AbzeichenBlock(neu, statNames(stats)); ab != "" {
+			block = ab + "\n\n" + block
+		}
+		text = report.BuildWeeklyWithStrafen(stats, block, rek)
 	}
 
 	out := Outcome{Path: "statistik", Message: text, Recipient: s.groupJID, DryRun: !send, Report: "wochenreport", Season: season.Label}
@@ -583,7 +592,7 @@ func (s *Server) handleWeekly(w http.ResponseWriter, r *http.Request) {
 	var png []byte
 	if asImage && stats != nil {
 		log.Printf("🖼️  Wochenreport-Design: %s", style)
-		png, err = s.renderCardStyled(ctx, style, stats, entries, rek, asOf, true)
+		png, err = s.renderCardStyled(ctx, style, stats, entries, rek, asOf, true, neu)
 		if err != nil {
 			// Reiner Dry-Run (Admin-UI): Fehler sichtbar machen. Bei echtem
 			// Versand/Vorschau geht der Report als Text-Fallback trotzdem raus.
@@ -654,7 +663,7 @@ func (s *Server) advanceCards(ctx context.Context, asOf time.Time, style, quelle
 // renderCardStyled rendert die Karte im gewählten Design; unbekannte/leere
 // IDs fallen auf das Live-Design zurück. Fehlt der Renderer (RENDERER_URL
 // leer), gibt es einen Fehler.
-func (s *Server) renderCardStyled(ctx context.Context, style string, stats []store.Stat, entries []penalty.Entry, rek *report.Rekorde, asOf time.Time, weekly bool) ([]byte, error) {
+func (s *Server) renderCardStyled(ctx context.Context, style string, stats []store.Stat, entries []penalty.Entry, rek *report.Rekorde, asOf time.Time, weekly bool, neu []achievements.Unlock) ([]byte, error) {
 	if s.Renderer == nil {
 		return nil, fmt.Errorf("kein Renderer konfiguriert (RENDERER_URL)")
 	}
@@ -664,7 +673,7 @@ func (s *Server) renderCardStyled(ctx context.Context, style string, stats []sto
 	if season, err := s.store.SeasonAt(ctx, asOf); err == nil {
 		label = season.Label
 	}
-	html, err := report.BuildCardHTMLByStyle(style, stats, entries, asOf, label, weekly, rek)
+	html, err := report.BuildCardHTMLByStyle(style, stats, entries, asOf, label, weekly, rek, neu)
 	if err != nil {
 		return nil, err
 	}
@@ -712,6 +721,90 @@ func (s *Server) penalties(ctx context.Context, season store.Season, asOf time.T
 
 // strafenBlock rendert den Report-Abschnitt; bei einem Berechnungsfehler
 // entfällt der Block komplett (der Report geht trotzdem raus).
+// weeklyUnlocks liefert die Abzeichen, die in der Woche bis asOf erreicht
+// wurden (Stand asOf minus Stand eine Woche davor, achievements.NewSince).
+// Nichts wird gespeichert – Dry-Run und echter Lauf zeigen dasselbe. Fehler
+// kosten nur den Block „Neu freigeschaltet“, nie den Report.
+func (s *Server) weeklyUnlocks(ctx context.Context, season store.Season, asOf time.Time) []achievements.Unlock {
+	asOf = season.ClampAsOf(asOf)
+	in, err := s.store.PenaltyInputs(ctx, season, asOf)
+	if err != nil {
+		log.Printf("⚠️  Abzeichen: PenaltyInputs: %v (Block entfällt)", err)
+		return nil
+	}
+	excluded := map[string]bool{}
+	for _, d := range in.Excluded {
+		excluded[d.Format("2006-01-02")] = true
+	}
+	var thursdays []time.Time
+	for d := domain.DateOnly(season.Start); !d.After(asOf); d = d.AddDate(0, 0, 1) {
+		if d.Weekday() == time.Thursday && !excluded[d.Format("2006-01-02")] {
+			thursdays = append(thursdays, d)
+		}
+	}
+	earlier := s.earlierAttendance(ctx, season)
+	sig, err := s.store.AchievementSignals(ctx, season.Start, asOf)
+	if err != nil {
+		log.Printf("⚠️  Abzeichen: Signale: %v (Doch dabei!/Frühaufsteher entfallen)", err)
+	}
+	year := achievements.Year{Season: season, AsOf: asOf, Thursdays: thursdays, Excluded: in.Excluded}
+	for _, u := range in.Users {
+		year.Members = append(year.Members, achievements.Member{
+			ID: u.UserID, Start: u.EffectiveStart, Absences: u.Absences, EarlierPresent: earlier[u.UserID],
+			AbsenceTimes: sig.AbsenceTimes[u.UserID], ChangedMind: sig.ChangedMind[u.UserID],
+		})
+	}
+	return achievements.NewSince(year, asOf.AddDate(0, 0, -7))
+}
+
+// earlierAttendance zählt die Anwesenheiten aller früheren Stammtischjahre
+// je Mitglied (für die Hundertschaft) – Jahr für Jahr rückwärts, bis keins
+// mehr gepflegt ist.
+func (s *Server) earlierAttendance(ctx context.Context, season store.Season) map[string]int {
+	out := map[string]int{}
+	cur := season
+	for range 50 {
+		prev, err := s.store.SeasonAt(ctx, cur.Start.AddDate(0, 0, -1))
+		if err != nil {
+			break
+		}
+		stats, err := s.store.UserStats(ctx, prev, prev.End)
+		if err != nil {
+			log.Printf("⚠️  Abzeichen: UserStats %s: %v", prev.Label, err)
+			break
+		}
+		for _, st := range stats {
+			out[st.UserID] += st.Attendance
+		}
+		cur = prev
+	}
+	return out
+}
+
+// byRanking ordnet die neuen Abzeichen innerhalb einer Stufe nach der
+// Rangliste – so steht der Block in derselben Reihenfolge wie die Tabelle.
+func byRanking(neu []achievements.Unlock, stats []store.Stat) []achievements.Unlock {
+	pos := make(map[string]int, len(stats))
+	for i, st := range stats {
+		pos[st.UserID] = i
+	}
+	sort.SliceStable(neu, func(i, j int) bool {
+		if neu[i].Tier != neu[j].Tier {
+			return neu[i].Tier > neu[j].Tier
+		}
+		return pos[neu[i].MemberID] < pos[neu[j].MemberID]
+	})
+	return neu
+}
+
+func statNames(stats []store.Stat) map[string]string {
+	out := make(map[string]string, len(stats))
+	for _, st := range stats {
+		out[st.UserID] = st.Name
+	}
+	return out
+}
+
 func strafenBlock(entries []penalty.Entry, err error, asOf time.Time) string {
 	if err != nil {
 		return ""
@@ -832,7 +925,7 @@ func (s *Server) handleTest(w http.ResponseWriter, r *http.Request) {
 		if style == "" {
 			style = s.cardRotation(r.Context()).Random()
 		}
-		png, err = s.renderCardStyled(r.Context(), style, out.stats, out.penalties, out.rekorde, asOf, false)
+		png, err = s.renderCardStyled(r.Context(), style, out.stats, out.penalties, out.rekorde, asOf, false, nil)
 		if err != nil {
 			http.Error(w, "Bild-Rendering fehlgeschlagen: "+err.Error(), http.StatusBadGateway)
 			return

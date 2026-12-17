@@ -87,6 +87,10 @@ func (s *Server) loadAchievements(ctx context.Context, season store.Season) (ach
 		}
 	}
 	prev, earlier := s.achievementHistory(ctx, season)
+	sig, err := s.store.AchievementSignals(ctx, season.Period)
+	if err != nil {
+		log.Printf("abzeichen: signale: %v (Doch dabei!/Frühaufsteher entfallen)", err)
+	}
 	asOf := timeutil.StartOfDay(time.Now())
 	board := achievementBoard{final: !asOf.Before(timeutil.StartOfDay(season.End))}
 	ranks := boardRanks(data.Board)
@@ -96,6 +100,7 @@ func (s *Server) loadAchievements(ctx context.Context, season store.Season) (ach
 			ID: row.UserID, Start: row.EffectiveStart, Absences: absences[row.UserID],
 			Rank: ranks[i], Penalties: penalties[row.UserID],
 			Prev: prev[row.UserID], EarlierPresent: earlier[row.UserID],
+			AbsenceTimes: sig.AbsenceTimes[row.UserID], ChangedMind: sig.ChangedMind[row.UserID],
 		})
 	}
 	results := achievements.EvaluateYear(year)

@@ -186,6 +186,7 @@
   /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
   .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
+{{template "abzStyle"}}
 </head>
 <body>
 <div class="blatt">
@@ -254,7 +255,7 @@
   <div class="zeile{{if .Top3}} oben{{end}}">
     <div class="lfd">{{.Rank}}.</div>
     <div>
-      <div class="nm">{{.Name}}</div>
+      <div class="nm">{{.Name}}{{.Neu}}</div>
       {{if gt .Streak 0}}<div class="verm">Serie: {{.StreakAbs}}x in Folge</div>{{end}}
       {{if lt .Streak 0}}<div class="verm">Vermerk: {{.StreakAbs}}x gefehlt</div>{{end}}
     </div>
@@ -271,6 +272,7 @@
   <div class="leer">Für den Berichtszeitraum liegen keine Daten vor.</div>
   {{end}}
 
+{{if .Neu}}<div class="anlage abz"><div class="kopf">Anlage · Neu freigeschaltet</div>{{template "abzZeilen" .}}</div>{{end}}
   <div class="anlage">
     <div class="kopf">Anlage 1 · Gebührenbescheid</div>
     {{if .Strafen}}

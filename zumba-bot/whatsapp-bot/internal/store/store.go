@@ -49,6 +49,9 @@ type Store interface {
 	// außerhalb liegende Zeilen können das Ergebnis von Assess nicht
 	// beeinflussen, Fehltage-Serien enden an der Jahresgrenze.
 	PenaltyInputs(ctx context.Context, season Season, asOf time.Time) (penalty.Input, error)
+	// AchievementSignals liefert Absage-Uhrzeiten und „doch dabei“-Tage für
+	// die Abzeichen im Wochenreport (shared/store.LoadAchievementSignals).
+	AchievementSignals(ctx context.Context, from, to time.Time) (sharedstore.AchievementSignals, error)
 	// InsertAutoStrafen persistiert die Marker erkannter Fehltage-Strafen in
 	// einem Statement (idempotent: userId + erster Fehltag der Serie).
 	InsertAutoStrafen(ctx context.Context, marks []AutoStrafe) error

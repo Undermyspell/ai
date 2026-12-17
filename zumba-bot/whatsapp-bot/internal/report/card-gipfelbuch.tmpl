@@ -187,6 +187,7 @@
   /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
   .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
+{{template "abzStyle"}}
 </head>
 <body>
 <div class="buch">
@@ -226,7 +227,7 @@
     {{range .Users}}
     <div class="eintrag{{if .Top3}} top{{end}}">
       <span class="platz anton">{{.Rank}}</span>
-      <span class="nm hand">{{.Name}}
+      <span class="nm hand">{{.Name}}{{.Neu}}
         {{if gt .Streak 7}}<span class="tag">❤️‍🔥 {{.StreakAbs}} Etappen</span>
         {{else if eq .Streak 1}}<span class="tag">🔥 1 Etappe</span>
         {{else if gt .Streak 0}}<span class="tag">🔥 {{.StreakAbs}} Etappen</span>
@@ -262,6 +263,7 @@
   <div class="leer hand">Noch keine Aufstiege eingetragen · Keine Daten</div>
   {{end}}
 
+{{if .Neu}}<div class="kasse abz"><div class="kopf hand">Neu freigeschaltet</div>{{template "abzZeilen" .}}</div>{{end}}
   <div class="kasse">
     <div class="kopf hand">Hüttenkasse · Strafen</div>
     {{if .Strafen}}

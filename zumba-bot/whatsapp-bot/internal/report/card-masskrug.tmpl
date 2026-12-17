@@ -218,6 +218,7 @@
   /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
   .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
+{{template "abzStyle"}}
 </head>
 <body>
 <div class="tisch">
@@ -250,7 +251,7 @@
   {{range .Users}}
   <div class="zeile{{if .Top3}} voll{{end}}">
     <div class="platz">{{.Rank}}</div>
-    <div class="name">{{.Name}}</div>
+    <div class="name">{{.Name}}{{.Neu}}</div>
     <div class="krug">
       <div class="fuellung" style="width: {{printf "%.1f" .PercentVal}}%"></div>
       <div class="leerraum" style="left: {{printf "%.1f" .PercentVal}}%"></div>
@@ -270,6 +271,7 @@
   <div class="leer">Alle Gläser leer — keine Daten.</div>
   {{end}}
 
+{{if .Neu}}<div class="deckel abz"><div class="kopf">Neu freigeschaltet</div>{{template "abzZeilen" .}}</div>{{end}}
   <div class="deckel">
     <div class="kopf">Auf dem Deckel</div>
     {{if .Strafen}}

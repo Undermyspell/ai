@@ -223,6 +223,7 @@
   /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
   .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
+{{template "abzStyle"}}
 </head>
 <body>
 <div class="tafel">
@@ -274,7 +275,7 @@
   <div class="zeile{{if .Top3}} fuehrend{{end}}">
     <div class="pos">{{.Rank}}</div>
     <div class="spieler">
-      <span class="nm">{{.Name}}</span>
+      <span class="nm">{{.Name}}{{.Neu}}</span>
       {{if gt .Streak 0}}<span class="trend auf">▲{{.StreakAbs}}</span>{{end}}
       {{if lt .Streak 0}}<span class="trend ab">▼{{.StreakAbs}}</span>{{end}}
     </div>
@@ -290,6 +291,7 @@
   <div class="leer">Keine Daten auf der Tafel</div>
   {{end}}
 
+{{if .Neu}}<div class="bank abz"><div class="kopf">Neu freigeschaltet</div>{{template "abzZeilen" .}}</div>{{end}}
   <div class="bank">
     <div class="kopf">Strafenbank</div>
     {{if .Strafen}}

@@ -138,6 +138,9 @@ func (s *spyStore) ListExcludedDays(_ context.Context, p timeutil.Period) ([]tim
 func (s *spyStore) ListAbsences(_ context.Context, _ timeutil.Period) ([]store.Absence, error) {
 	return s.absences, nil
 }
+func (s *spyStore) AchievementSignals(context.Context, timeutil.Period) (sharedstore.AchievementSignals, error) {
+	return sharedstore.AchievementSignals{}, nil
+}
 func (s *spyStore) Leaderboard(_ context.Context, _ timeutil.Period) ([]store.LeaderboardRow, error) {
 	return nil, nil
 }

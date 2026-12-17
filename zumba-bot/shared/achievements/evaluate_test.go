@@ -42,8 +42,8 @@ func byID(rs []Result) map[string]Result {
 }
 
 func TestCatalogIsComplete(t *testing.T) {
-	if len(Catalog) != 39 {
-		t.Fatalf("Katalog hat %d Abzeichen, erwartet 39", len(Catalog))
+	if len(Catalog) != 41 {
+		t.Fatalf("Katalog hat %d Abzeichen, erwartet 41", len(Catalog))
 	}
 	seen := map[string]bool{}
 	for _, d := range Catalog {
@@ -66,7 +66,8 @@ func TestCatalogIsComplete(t *testing.T) {
 func TestPerfectYearEarnsEverythingButComeback(t *testing.T) {
 	in := Input{Season: season2026, AsOf: day("2026-12-31"), Thursdays: thursdays(season2026, "2025-12-25", "2026-01-01"), Start: season2026.Start, Rank: 1}
 	needsMore := map[string]bool{"totgeglaubte": true, "zweiteLuft": true, "pendler": true, "pause": true, "retter": true,
-		"mohikaner": true, "tabellenfuehrer": true, "titelverteidiger": true, "urgestein": true, "hundertschaft": true}
+		"mohikaner": true, "tabellenfuehrer": true, "titelverteidiger": true, "urgestein": true, "hundertschaft": true,
+		"dochDabei": true, "fruehaufsteher": true}
 	for _, r := range Evaluate(in) {
 		want := !needsMore[r.ID]
 		if r.Earned != want {

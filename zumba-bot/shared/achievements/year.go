@@ -2,6 +2,7 @@ package achievements
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/michael/zumba-shared/domain"
@@ -23,6 +24,8 @@ type Member struct {
 	Penalties      int
 	Prev           *Standing
 	EarlierPresent int
+	AbsenceTimes   []time.Time
+	ChangedMind    []time.Time
 }
 
 // Year sind die Daten aller Mitglieder eines Stammtischjahres.
@@ -58,6 +61,7 @@ func EvaluateYear(y Year) map[string][]Result {
 			Season: y.Season, AsOf: y.AsOf, Thursdays: y.Thursdays, Excluded: y.Excluded,
 			Start: m.Start, Absences: m.Absences, Rank: m.Rank, Penalties: m.Penalties,
 			UserID: m.ID, Prev: m.Prev, EarlierPresent: m.EarlierPresent,
+			AbsenceTimes: m.AbsenceTimes, ChangedMind: m.ChangedMind,
 		}
 		facts[i] = newFacts(inputs[i])
 	}
@@ -160,6 +164,10 @@ func (f facts) rateMore(r *Result) {
 		f.lastStanding(r)
 	case "tabellenfuehrer":
 		f.leader(r, 5)
+	case "dochDabei":
+		f.changedMind(r)
+	case "fruehaufsteher":
+		f.earlyBird(r, 3, 8)
 	case "titelverteidiger":
 		r.Target = 2
 		now := f.in.Rank >= 1 && f.in.Rank <= 3
@@ -392,4 +400,52 @@ func (f facts) leader(r *Result, n int) {
 	} else {
 		r.Progress = fmt.Sprintf("längste Führung: %d Wochen", best)
 	}
+}
+
+// changedMind: an einem gezählten Donnerstag erst abgesagt, dann doch
+// zugesagt – und tatsächlich da gewesen.
+func (f facts) changedMind(r *Result) {
+	r.Target = 1
+	days := map[string]bool{}
+	for _, d := range f.in.ChangedMind {
+		days[iso(domain.DateOnly(d))] = true
+	}
+	n := 0
+	for i, d := range f.days {
+		if days[iso(d)] && f.here[i] {
+			n++
+			if n == 1 {
+				r.Earned, r.EarnedOn, r.Current = true, d, 1
+			}
+		}
+	}
+	if n == 0 {
+		r.Progress = "noch nie umentschieden"
+	} else {
+		r.Progress = fmt.Sprintf("%d× doch gekommen", n)
+	}
+}
+
+// earlyBird: n Absagen vor hour Uhr an gezählten Donnerstagen.
+func (f facts) earlyBird(r *Result, n, hour int) {
+	r.Target = n
+	away := map[string]bool{}
+	for i, d := range f.days {
+		if !f.here[i] {
+			away[iso(d)] = true
+		}
+	}
+	var early []time.Time
+	for _, ts := range f.in.AbsenceTimes {
+		d := domain.DateOnly(ts)
+		if ts.Hour() < hour && away[iso(d)] {
+			early = append(early, d)
+		}
+	}
+	slices.SortFunc(early, func(a, b time.Time) int { return a.Compare(b) })
+	r.Current = min(len(early), n)
+	if len(early) >= n {
+		r.Earned, r.EarnedOn = true, early[n-1]
+	}
+	r.Progress = fmt.Sprintf("%d× vor %d Uhr abgesagt", len(early), hour)
 }

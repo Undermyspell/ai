@@ -123,6 +123,7 @@
   /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
   .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
+{{template "abzStyle"}}
 </head>
 <body>
 <div class="tisch">
@@ -144,7 +145,7 @@
     {{range .Users}}
     <div class="posten{{if .Top3}} top{{end}}">
       <span>{{printf "%02d" .Rank}}</span>
-      <span class="artikel">{{.Name}} {{if gt .Streak 0}}<span>[+{{.StreakAbs}}]</span>{{else if lt .Streak 0}}<span>[−{{.StreakAbs}}]</span>{{end}}</span>
+      <span class="artikel">{{.Name}}{{.Neu}} {{if gt .Streak 0}}<span>[+{{.StreakAbs}}]</span>{{else if lt .Streak 0}}<span>[−{{.StreakAbs}}]</span>{{end}}</span>
       <span class="pre">{{printf "%2dx %2dw %3d%%" .Attendance .Away .Quote}}</span>
     </div>
     {{end}}
@@ -159,6 +160,7 @@
     <div class="leer">Keine Posten · Keine Daten</div>
     {{end}}
 
+{{if .Neu}}<div class="strich"></div><div class="titel">NEU FREIGESCHALTET</div><div class="abz">{{template "abzZeilen" .}}</div>{{end}}
     <div class="strich"></div>
     <div class="titel">STRAFEN / NACHBERECHNUNG</div>
     {{if .Strafen}}

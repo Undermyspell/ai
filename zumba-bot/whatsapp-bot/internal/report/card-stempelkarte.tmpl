@@ -230,6 +230,7 @@
   /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
   .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
+{{template "abzStyle"}}
 </head>
 <body>
 <div class="karte">
@@ -270,7 +271,7 @@
   <div class="gast{{if .Top3}} spitze{{end}}">
     <div class="kopfzeile">
       <span class="platz">{{.Rank}}</span>
-      <span class="nm">{{.Name}}</span>
+      <span class="nm">{{.Name}}{{.Neu}}</span>
       {{if gt .Streak 0}}<span class="lauf">▲ {{.StreakAbs}} in Folge</span>{{end}}
       {{if lt .Streak 0}}<span class="lauf pause">▼ {{.StreakAbs}} verpasst</span>{{end}}
       <span class="bilanz">
@@ -288,6 +289,7 @@
   <div class="leer-karte">Noch kein Feld gestempelt.</div>
   {{end}}
 
+{{if .Neu}}<div class="rechnung abz"><div class="kopf">Neu freigeschaltet</div>{{template "abzZeilen" .}}</div>{{end}}
   <div class="rechnung">
     <div class="kopf">Offene Rechnung</div>
     {{if .Strafen}}

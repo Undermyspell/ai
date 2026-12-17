@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/michael/zumba-whatsapp-bot/internal/classifier"
 	"github.com/michael/zumba-shared/penalty"
+	"github.com/michael/zumba-whatsapp-bot/internal/classifier"
 )
 
 // penaltyFixture: ein User mit 5 Fehltagen in Folge bis zum Test-Donnerstag.

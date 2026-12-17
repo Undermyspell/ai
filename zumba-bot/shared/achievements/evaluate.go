@@ -42,6 +42,11 @@ type Input struct {
 	Prev *Standing
 	// EarlierPresent zählt die Anwesenheiten aller früheren Jahre.
 	EarlierPresent int
+	// AbsenceTimes: Zeitpunkt jeder Absage (Ortszeit) – für den
+	// Frühaufsteher. ChangedMind: Tage, an denen erst ab- und dann zugesagt
+	// wurde – für „Doch dabei!“. Beide erst ab 2026 erfasst.
+	AbsenceTimes []time.Time
+	ChangedMind  []time.Time
 }
 
 // Result ist ein bewertetes Abzeichen.

@@ -171,6 +171,7 @@
   /* Zeitraum der Rekord-Serie (beste Serie / längste Pause des Jahres). */
   .zeit { display: block; margin-top: 3px; font-size: .78em; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .78; white-space: normal; overflow-wrap: anywhere; }
 </style>
+{{template "abzStyle"}}
 </head>
 <body>
 <div class="tafel">
@@ -195,7 +196,7 @@
     {{range .Users}}
     <div class="zeile{{if .Top3}} top{{end}}">
       <span class="gleis mono">{{.Rank}}</span>
-      <span class="ziel">{{.Name}} <span>{{.Attendance}} da · {{.Away}} weg</span></span>
+      <span class="ziel">{{.Name}}{{.Neu}} <span>{{.Attendance}} da · {{.Away}} weg</span></span>
       <span class="quote mono">{{.Quote}}%</span>
       {{if gt .Streak 7}}<span class="hinweis puenktlich">❤️‍🔥 pünktlich +{{.StreakAbs}}</span>
       {{else if gt .Streak 0}}<span class="hinweis puenktlich">🔥 pünktlich +{{.StreakAbs}}</span>
@@ -230,6 +231,7 @@
   <div class="leer">Keine Abfahrten · Keine Daten</div>
   {{end}}
 
+{{if .Neu}}<div class="stoerungen abz"><div class="kopf">★ Neu freigeschaltet</div>{{template "abzZeilen" .}}</div>{{end}}
   <div class="stoerungen">
     <div class="kopf">⚠ Störungsmeldungen · Strafen</div>
     {{if .Strafen}}

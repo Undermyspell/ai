@@ -39,7 +39,7 @@ func TestStarsAndLaurelFollowTier(t *testing.T) {
 }
 
 func TestUIDIsSanitized(t *testing.T) {
-	svg := SVG("halbe", achievements.Silver, safeUID(`x"><script>`), 80)
+	svg := SVG("halbe", achievements.Silver, SafeUID(`x"><script>`), 80)
 	if strings.Contains(svg, "<script") {
 		t.Fatal("uid nicht bereinigt")
 	}
