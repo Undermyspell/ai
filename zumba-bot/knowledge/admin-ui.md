@@ -27,7 +27,7 @@ ist.
 Oben eine Bordeaux-Kopfleiste mit dem Stammtisch-Wappen und sechs Bereichen:
 **Übersicht · Donnerstage · Runde · Kasse · Bot ▾ · Labor ▾**. Bereiche mit
 mehreren Seiten zeigen diese als Reiter im Seitenkopf (Donnerstage: Übersicht,
-Sperrtage, Stammtischjahre; Bot: Bot-Test, Verlauf, Tisch-Erinnerung,
+Sperrtage, Stammtischjahre; Runde: Mitglieder, Abzeichen, Abzeichen erklärt; Bot: Bot-Test, Verlauf, Tisch-Erinnerung,
 Bild-Designs, KI-Modell; Labor: Synthetics, Whatsapp, Manuell, ML-Test, Doku).
 Bot und Labor klappen zusätzlich an der Kopfleiste ein Menü mit allen
 Werkzeugen auf. Rechts daneben: Tunnel-Status (führt zu *Öffentlich*), das
@@ -77,6 +77,29 @@ Zeigt alle Stammtischjahre mit Zeitraum, Zahl der Donnerstage und Status
 
 Die Admin-UI zeigt Änderungen sofort, der Bot nach spätestens 10 Minuten
 (Jahres-Cache). Löschen gibt es bewusst nicht.
+
+### Abzeichen (`/abzeichen`)
+39 Abzeichen (Achievements) je Mitglied und Stammtischjahr, in vier Stufen
+Bronze, Silber, Gold, Legendär. Die Stufe richtet sich danach, wie viel vom
+Jahr man da sein muss. Nur lesen, der Jahres-Umschalter wählt das Jahr.
+
+- **`/abzeichen`** — alle Mitglieder mit Zahl der Abzeichen je Stufe und
+  ihren drei seltensten, dazu das seltenste und häufigste Abzeichen des Jahres.
+- **`/abzeichen/{userId}`** — alle Abzeichen eines Mitglieds: erreichte
+  farbig mit Datum, offene ausgegraut mit Fortschritt, dazu wie viele es haben.
+- **`/abzeichen/erklaert`** — Regeln, Stufen und alle Bedingungen.
+
+Gezählt wird wie in der Rangliste. Zählungen, Serien, feste Termine und volle
+Monate gelten sofort und bleiben; Quoten, Podest, „ohne Strafe“, „nie unter
+50 %“ und „Zweite Luft“ werden erst am Jahresende vergeben, vorher heißt es
+„auf Kurs“. Quote-Abzeichen erst ab 20 gezählten Donnerstagen. Manche Abzeichen
+hängen an der ganzen Runde (schwächster Donnerstag, Retter, Tabellenführer ab
+dem 10. Donnerstag), an den Sperrtagen (Nach der Pause) oder an früheren Jahren
+(Titelverteidiger und Urgestein am Vorjahr, Hundertschaft über alle Jahre). Die
+Ansicht `?ansicht=abzeichen` zeigt je Abzeichen, wer es hat. Die Regeln
+stehen in `shared/achievements`, die Bilder (Aufnäher im Scherenschnitt-Stil:
+ein Stern pro Stufe auf dem Band, ab Silber zweite Stichreihe, Gold mit
+Goldfaden, Legendär mit Lorbeer) in `zumba-admin-ui/web/badges`.
 
 ### Strafen verwalten (`/strafen`)
 Vollständige Strafenverwaltung, Regeln siehe [strafen.md](strafen.md):

@@ -1,0 +1,155 @@
+/* Abzeichen: Übersicht je Mitglied, Detail und Erklär-Seite. Die Aufnäher
+   selbst sind SVG (web/badges); hier nur Raster, Karten und Zustände. */
+
+.badge-svg { display: block; filter: drop-shadow(0 4px 4px var(--shade-2)); }
+
+.abz-intro { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.abz-intro p { margin: 0; max-width: 760px; color: var(--muted); }
+
+.abz-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
+.abz-stat { display: grid; gap: 2px; align-content: center; }
+.abz-stat-badge { display: flex; align-items: center; gap: 12px; }
+.abz-stat-badge > span { display: grid; gap: 2px; min-width: 0; }
+.abz-stat-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.abz-stat-value { font-family: var(--font-head); font-size: 30px; font-weight: 700; line-height: 1.1; }
+.abz-stat-name { font-family: var(--font-head); font-size: 18px; font-weight: 700; }
+.abz-stat-sub { font-size: 13px; color: var(--faint); }
+
+.abz-bar { display: block; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.abz-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+.abz-chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.abz-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--tier) 16%, transparent);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--tier) 45%, transparent);
+}
+.abz-chip > span[aria-hidden] { color: var(--tier); }
+
+/* Übersicht: Kachel je Mitglied */
+.abz-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.abz-member { display: grid; gap: 12px; color: inherit; text-decoration: none; transition: box-shadow .15s, transform .15s; }
+.abz-member:hover { box-shadow: var(--shadow-lift); transform: translateY(-1px); }
+.abz-member:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.abz-member-head { display: flex; align-items: center; gap: 12px; }
+.abz-member-name { display: grid; font-family: var(--font-head); font-size: 18px; font-weight: 700; line-height: 1.2; }
+.abz-member-name small { font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--muted); }
+.abz-top { display: flex; gap: 6px; min-height: 60px; align-items: center; }
+
+/* Detail */
+.abz-summary { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.abz-summary-main { display: grid; gap: 6px; min-width: 180px; flex: 1 1 200px; }
+.abz-summary-count { font-family: var(--font-head); font-size: 24px; font-weight: 700; }
+.abz-hint { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+
+.abz-tier { margin-top: 28px; }
+.abz-tier-head {
+  display: flex; align-items: baseline; gap: 10px 14px; flex-wrap: wrap;
+  padding-bottom: 10px; margin-bottom: 16px; border-bottom: 2px solid color-mix(in srgb, var(--tier) 55%, transparent);
+}
+.abz-tier-head h2 { margin: 0; font-family: var(--font-head); font-size: 24px; }
+.abz-stars { color: var(--tier); letter-spacing: 2px; font-size: 18px; }
+.abz-tier-sub { color: var(--muted); font-size: 14px; }
+
+.abz-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+.abz-item {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+  padding: 18px 16px 14px; border-radius: var(--radius); background: var(--card);
+  border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.abz-item h3 { margin: 6px 0 0; font-family: var(--font-head); font-size: 18px; line-height: 1.2; }
+.abz-item .abz-tag { margin: 0; font-style: italic; font-size: 13.5px; color: var(--muted); }
+.abz-item .abz-cond { margin: 2px 0 0; font-size: 14px; }
+.abz-item-badge { position: relative; }
+.abz-progress { width: 100%; display: grid; gap: 4px; margin-top: auto; padding-top: 8px; }
+.abz-progress-text { font-size: 12.5px; color: var(--muted); }
+.abz-status { margin: 4px 0 0; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; }
+.abz-status .ico { width: 15px; height: 15px; }
+.abz-holders { margin: 0; font-size: 12px; color: var(--faint); }
+
+.abz-item.is-earned { border-color: var(--green-line); }
+.abz-item.is-earned .abz-status { color: var(--green-ink); }
+.abz-item.is-earned .abz-bar > i { background: var(--green); }
+.abz-item.is-locked .badge-svg { filter: grayscale(1) contrast(.85); opacity: .42; }
+.abz-item.is-locked h3 { color: var(--muted); }
+.abz-item.is-locked .abz-status { color: var(--faint); }
+.abz-item.is-ontrack { border-color: var(--amber-line); }
+.abz-item.is-ontrack .abz-status { color: var(--amber-ink); }
+.abz-item.is-ontrack .badge-svg { filter: grayscale(.4); opacity: .8; }
+.abz-item.is-ontrack .abz-bar > i { background: var(--amber); }
+.abz-lock {
+  position: absolute; right: 6px; bottom: 30px; display: grid; place-items: center;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--line-strong); color: var(--muted);
+}
+.abz-lock .ico { width: 15px; height: 15px; }
+
+/* Erklär-Seite */
+.abz-explain-text { display: grid; gap: 10px; font-size: 15px; line-height: 1.55; }
+.abz-explain-text p, .abz-explain-text ul { margin: 0; }
+.abz-explain-text h3 { margin: 8px 0 0; font-family: var(--font-head); font-size: 17px; }
+.abz-explain-text ul { padding-left: 20px; display: grid; gap: 4px; }
+.abz-legend { display: grid; gap: 12px; margin-top: 14px; }
+.abz-legend-row { display: flex; align-items: center; gap: 14px; }
+.abz-legend-row > span { display: grid; gap: 2px; }
+.abz-legend-row strong { font-family: var(--font-head); font-size: 17px; }
+.abz-legend-row small { font-size: 13.5px; color: var(--muted); }
+.abz-legend-row small.faint { color: var(--faint); }
+
+.abz-list { list-style: none; margin: 0; padding: 0; }
+.abz-list li {
+  display: grid; grid-template-columns: 72px minmax(0, 1fr) auto 140px; align-items: center; gap: 16px;
+  padding: 10px 18px; border-top: 1px solid var(--line-soft);
+}
+.abz-list li:first-child { border-top: 0; }
+.abz-list-main { display: grid; gap: 1px; }
+.abz-list-main strong { font-family: var(--font-head); font-size: 17px; }
+.abz-list .abz-tag { font-style: italic; font-size: 13.5px; color: var(--muted); }
+.abz-list .abz-cond { font-size: 14px; }
+.abz-list-holders { display: grid; text-align: right; font-size: 13.5px; font-weight: 600; }
+.abz-list-holders small { font-weight: 400; color: var(--faint); }
+
+@media (max-width: 700px) {
+  .abz-list li { grid-template-columns: 56px minmax(0, 1fr); }
+  .abz-list li .badge-svg { width: 56px; height: auto; }
+  .abz-list li > .badge, .abz-list-holders { grid-column: 2; justify-self: start; text-align: left; }
+}
+
+/* Umschalter Nach Mitglied | Nach Abzeichen */
+.abz-views { justify-self: start; min-width: 320px; }
+.abz-after-views { margin-top: 20px; }
+a.abz-holders { color: var(--faint); text-decoration: none; }
+a.abz-holders:hover, .abz-list-holders a:hover { color: var(--accent-ink); text-decoration: underline; }
+.abz-list-holders a { color: inherit; text-decoration: none; }
+
+/* Ansicht „Nach Abzeichen“: je Abzeichen wer es hat */
+.abz-badge-rows { display: grid; gap: 14px; }
+.abz-badge-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 18px; align-items: start; scroll-margin-top: 90px; }
+.abz-badge-row:target { box-shadow: 0 0 0 3px var(--focus-ring), var(--shadow-lift); }
+.abz-badge-main { display: grid; gap: 8px; min-width: 0; }
+.abz-badge-title { display: flex; align-items: baseline; gap: 8px 12px; flex-wrap: wrap; }
+.abz-badge-title h3 { margin: 0; font-family: var(--font-head); font-size: 20px; }
+.abz-badge-count { margin-left: auto; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.abz-badge-main .abz-cond { margin: 0; font-size: 14px; }
+.abz-badge-main .abz-tag { font-style: italic; color: var(--muted); margin-left: 6px; }
+.abz-holders-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.abz-holder {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 2px 10px 2px 3px;
+  border-radius: 999px; background: var(--green-tint); border: 1px solid var(--green-line);
+  color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none;
+}
+.abz-holder .avatar { width: 28px; height: 28px; font-size: 15px; }
+.abz-holder small { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.abz-holder:hover { border-color: var(--green); }
+.abz-holder.is-first { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); }
+.abz-holder.is-ontrack { background: var(--amber-tint); border-color: var(--amber-line); }
+.abz-ontrack-label { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--amber-ink); }
+.abz-ontrack-label .ico { width: 15px; height: 15px; }
+.abz-none { margin: 0; font-size: 14px; }
+@media (max-width: 700px) {
+  .abz-badge-row { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
+  .abz-badge-row .badge-svg { width: 64px; height: auto; }
+  .abz-views { min-width: 0; justify-self: stretch; }
+}

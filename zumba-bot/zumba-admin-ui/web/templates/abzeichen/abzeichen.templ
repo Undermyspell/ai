@@ -1,0 +1,499 @@
+package abzeichen
+
+import (
+	"fmt"
+	"strconv"
+
+	"github.com/michael/zumba-shared/achievements"
+
+	"github.com/michael/zumba-admin-ui/web/badges"
+	"github.com/michael/zumba-admin-ui/web/icons"
+	"github.com/michael/zumba-admin-ui/web/templates/partials"
+)
+
+// TierCount: erreichte Abzeichen einer Stufe.
+type TierCount struct {
+	Label  string
+	Color  string
+	Earned int
+	Total  int
+}
+
+// BadgeRef ist ein kleines Abzeichen-Bild (Vorschau).
+type BadgeRef struct {
+	ID   string
+	Name string
+	Tier achievements.Tier
+	UID  string
+}
+
+// Stat ist ein Abzeichen mit der Zahl seiner Träger.
+type Stat struct {
+	ID      string
+	Name    string
+	Tier    achievements.Tier
+	Holders int
+}
+
+type MemberCard struct {
+	UserID string
+	Name   string
+	Emoji  string
+	Href   string
+	Earned int
+	Tiers  []TierCount
+	Top    []BadgeRef
+}
+
+type Link struct {
+	Label  string
+	Href   string
+	Active bool
+}
+
+// Holder ist ein Mitglied, das ein Abzeichen hat (oder auf Kurs ist).
+type Holder struct {
+	Name  string
+	Emoji string
+	Href  string
+	Date  string // "16.07." – leer bei Jahresend-Abzeichen
+	First bool   // hat es als Erstes geschafft
+}
+
+// BadgeRow ist ein Abzeichen in der Ansicht „Nach Abzeichen“.
+type BadgeRow struct {
+	ID        string
+	Name      string
+	Tagline   string
+	Condition string
+	Tier      achievements.Tier
+	UID       string
+	YearEnd   bool
+	Count     int
+	Of        int
+	Holders   []Holder
+	OnTrack   []Holder
+}
+
+type BadgeSection struct {
+	Label      string
+	Stars      int
+	Color      string
+	Difficulty string
+	Rows       []BadgeRow
+}
+
+// OverviewVM: alle Mitglieder mit ihren Abzeichen eines Jahres – oder, mit
+// ByBadge, alle Abzeichen mit ihren Trägern.
+type OverviewVM struct {
+	ByBadge   bool
+	Views     []Link
+	Badges    []BadgeSection
+	Query     string
+	Final     bool
+	Total     int // Abzeichen im Katalog
+	Of        int // Mitglieder
+	Awarded   int // vergebene Abzeichen insgesamt
+	Unclaimed int // Abzeichen, die noch niemand hat
+	Rarest    Stat
+	Commonest Stat
+	Members   []MemberCard
+}
+
+// Item ist ein Abzeichen in der Detail- oder Erklär-Ansicht.
+type Item struct {
+	ID        string
+	Name      string
+	Tagline   string
+	Condition string
+	Tier      achievements.Tier
+	UID       string
+	Earned    bool
+	OnTrack   bool
+	YearEnd   bool
+	Status    string
+	Progress  string
+	Pct       int
+	Holders   int
+	// HoldersHref führt zur Ansicht „Nach Abzeichen“ auf dieses Abzeichen.
+	HoldersHref string
+}
+
+type TierSection struct {
+	Tier       achievements.Tier
+	Label      string
+	Stars      int
+	Color      string
+	Difficulty string
+	SampleUID  string
+	Items      []Item
+}
+
+// MemberVM: alle Abzeichen eines Mitglieds.
+type MemberVM struct {
+	UserID     string
+	Name       string
+	Emoji      string
+	Earned     int
+	Total      int
+	Tiers      []TierCount
+	Final      bool
+	Query      string
+	Of         int
+	MemberHref string
+	Sections   []TierSection
+}
+
+// ExplainVM: die Erklär-Seite.
+type ExplainVM struct {
+	LeaderFrom int
+	Query    string
+	Season   string
+	Final    bool
+	Of       int
+	MinQuote int
+	Sections []TierSection
+}
+
+func stars(n int) string {
+	s := ""
+	for range n {
+		s += "★"
+	}
+	return s
+}
+
+func holdersText(h, of int) string {
+	if h == 0 {
+		return "noch niemand"
+	}
+	return fmt.Sprintf("%d von %d haben es", h, of)
+}
+
+templ tierChips(tiers []TierCount) {
+	<span class="abz-chips">
+		for _, t := range tiers {
+			<span class="abz-chip" style={ partials.Var("--tier", t.Color) } title={ t.Label }>
+				<span aria-hidden="true">★</span>
+				<span class="sr-only">{ t.Label }</span>
+				{ fmt.Sprintf("%d/%d", t.Earned, t.Total) }
+			</span>
+		}
+	</span>
+}
+
+templ Overview(vm OverviewVM) {
+	<div class="grid">
+		<section class="card span-12 abz-intro" aria-label="So funktioniert es">
+			<p>
+				{ fmt.Sprintf("%d Abzeichen in vier Stufen, je Mitglied und Stammtischjahr.", vm.Total) } Die Sterne auf dem Band zeigen die Stufe.
+				if !vm.Final {
+					Quoten, Podest und „ohne Strafe“ werden erst am Jahresende vergeben – bis dahin steht dort „auf Kurs“.
+				}
+			</p>
+			<a class="link" href={ templ.URL("/abzeichen/erklaert" + vm.Query) }>
+				Alle Abzeichen erklärt
+				@icons.Icon("arrow-right")
+			</a>
+		</section>
+		<section class="span-12 abz-stats" aria-label="Kennzahlen">
+			<div class="card abz-stat">
+				<span class="abz-stat-label">Vergeben</span>
+				<span class="abz-stat-value">{ strconv.Itoa(vm.Awarded) }</span>
+				<span class="abz-stat-sub">{ fmt.Sprintf("an %d Mitglieder", vm.Of) }</span>
+			</div>
+			if vm.Rarest.ID != "" {
+				<div class="card abz-stat abz-stat-badge">
+					@badges.Badge(vm.Rarest.ID, vm.Rarest.Tier, "stat-rare", 56)
+					<span>
+						<span class="abz-stat-label">Seltenstes</span>
+						<span class="abz-stat-name">{ vm.Rarest.Name }</span>
+						<span class="abz-stat-sub">{ holdersText(vm.Rarest.Holders, vm.Of) }</span>
+					</span>
+				</div>
+				if vm.Commonest.ID != vm.Rarest.ID {
+					<div class="card abz-stat abz-stat-badge">
+						@badges.Badge(vm.Commonest.ID, vm.Commonest.Tier, "stat-common", 56)
+						<span>
+							<span class="abz-stat-label">Häufigstes</span>
+							<span class="abz-stat-name">{ vm.Commonest.Name }</span>
+							<span class="abz-stat-sub">{ holdersText(vm.Commonest.Holders, vm.Of) }</span>
+						</span>
+					</div>
+				}
+			}
+			<div class="card abz-stat">
+				<span class="abz-stat-label">Noch zu holen</span>
+				<span class="abz-stat-value">{ strconv.Itoa(vm.Unclaimed) }</span>
+				<span class="abz-stat-sub">Abzeichen hat noch niemand</span>
+			</div>
+		</section>
+		<nav class="seg seg-inline span-12 abz-views" aria-label="Ansicht">
+			for _, l := range vm.Views {
+				<a
+					href={ templ.SafeURL(l.Href) }
+					class={ templ.KV("is-active", l.Active) }
+					if l.Active {
+						aria-current="page"
+					}
+				>{ l.Label }</a>
+			}
+		</nav>
+	</div>
+	if vm.ByBadge {
+		@byBadge(vm)
+	} else {
+		@byMember(vm)
+	}
+}
+
+templ byMember(vm OverviewVM) {
+	<div class="grid abz-after-views">
+		<section class="span-12 abz-members" aria-label="Mitglieder">
+			if len(vm.Members) == 0 {
+				@partials.Empty("🏅", "Noch keine Mitglieder in diesem Jahr.")
+			}
+			for _, m := range vm.Members {
+				<a class="card abz-member" href={ templ.SafeURL(m.Href) }>
+					<span class="abz-member-head">
+						<span class="avatar lg" aria-hidden="true">{ m.Emoji }</span>
+						<span class="abz-member-name">
+							{ m.Name }
+							<small>{ fmt.Sprintf("%d von %d Abzeichen", m.Earned, vm.Total) }</small>
+						</span>
+					</span>
+					<span class="abz-bar" aria-hidden="true"><i style={ partials.Var("width", strconv.Itoa(m.Earned*100/max(vm.Total, 1))+"%") }></i></span>
+					@tierChips(m.Tiers)
+					<span class="abz-top">
+						for _, b := range m.Top {
+							<span title={ b.Name }>
+								@badges.Badge(b.ID, b.Tier, b.UID, 58)
+							</span>
+						}
+						if len(m.Top) == 0 {
+							<span class="faint">Noch kein Abzeichen</span>
+						}
+					</span>
+				</a>
+			}
+		</section>
+	</div>
+}
+
+templ holderChip(h Holder, onTrack bool) {
+	<a
+		class={ "abz-holder", templ.KV("is-first", h.First), templ.KV("is-ontrack", onTrack) }
+		href={ templ.SafeURL(h.Href) }
+		if h.First {
+			title="Als Erstes geschafft"
+		}
+	>
+		<span class="avatar" aria-hidden="true">{ h.Emoji }</span>
+		{ h.Name }
+		if h.Date != "" {
+			<small>{ h.Date }</small>
+		}
+	</a>
+}
+
+templ byBadge(vm OverviewVM) {
+	for _, sec := range vm.Badges {
+		<section class="abz-tier" aria-label={ sec.Label }>
+			@tierHead(TierSection{Label: sec.Label, Stars: sec.Stars, Color: sec.Color, Difficulty: sec.Difficulty})
+			<div class="abz-badge-rows">
+				for _, row := range sec.Rows {
+					<article class="card abz-badge-row" id={ "abz-" + row.ID }>
+						@badges.Badge(row.ID, row.Tier, row.UID, 96)
+						<div class="abz-badge-main">
+							<div class="abz-badge-title">
+								<h3>{ row.Name }</h3>
+								<span class={ "badge", templ.KV("badge-amber", row.YearEnd), templ.KV("badge-neutral", !row.YearEnd) }>
+									if row.YearEnd {
+										am Jahresende
+									} else {
+										sofort
+									}
+								</span>
+								<span class="abz-badge-count">{ holdersText(row.Count, row.Of) }</span>
+							</div>
+							<p class="abz-cond">{ row.Condition } <span class="abz-tag">„{ row.Tagline }“</span></p>
+							if len(row.Holders) > 0 {
+								<div class="abz-holders-list">
+									for _, h := range row.Holders {
+										@holderChip(h, false)
+									}
+								</div>
+							}
+							if len(row.OnTrack) > 0 {
+								<p class="abz-ontrack-label">
+									@icons.Icon("hourglass")
+									{ fmt.Sprintf("Auf Kurs (%d) – Wertung am Jahresende", len(row.OnTrack)) }
+								</p>
+								<div class="abz-holders-list">
+									for _, h := range row.OnTrack {
+										@holderChip(h, true)
+									}
+								</div>
+							}
+							if len(row.Holders) == 0 && len(row.OnTrack) == 0 {
+								<p class="faint abz-none">Hat noch niemand.</p>
+							}
+						</div>
+					</article>
+				}
+			</div>
+		</section>
+	}
+}
+
+templ itemCard(it Item, of int) {
+	<article class={ "abz-item", templ.KV("is-earned", it.Earned), templ.KV("is-locked", !it.Earned), templ.KV("is-ontrack", it.OnTrack) }>
+		<span class="abz-item-badge">
+			@badges.Badge(it.ID, it.Tier, it.UID, 124)
+			if !it.Earned {
+				<span class="abz-lock" aria-hidden="true">
+					@icons.Icon("lock")
+				</span>
+			}
+		</span>
+		<h3>{ it.Name }</h3>
+		<p class="abz-tag">„{ it.Tagline }“</p>
+		<p class="abz-cond">{ it.Condition }</p>
+		<div class="abz-progress">
+			<span class="abz-bar" aria-hidden="true"><i style={ partials.Var("width", strconv.Itoa(it.Pct)+"%") }></i></span>
+			<span class="abz-progress-text">{ it.Progress }</span>
+		</div>
+		<p class="abz-status">
+			if it.Earned {
+				@icons.Icon("check")
+			} else if it.OnTrack {
+				@icons.Icon("hourglass")
+			}
+			{ it.Status }
+		</p>
+		<a class="abz-holders" href={ templ.SafeURL(it.HoldersHref) }>{ holdersText(it.Holders, of) }</a>
+	</article>
+}
+
+templ tierHead(sec TierSection) {
+	<div class="abz-tier-head" style={ partials.Var("--tier", sec.Color) }>
+		<h2>{ sec.Label }</h2>
+		<span class="abz-stars" aria-label={ fmt.Sprintf("%d Sterne", sec.Stars) }>{ stars(sec.Stars) }</span>
+		<span class="abz-tier-sub">{ sec.Difficulty }</span>
+	</div>
+}
+
+templ Member(vm MemberVM) {
+	<section class="card abz-summary" aria-label="Zusammenfassung">
+		<span class="avatar lg" aria-hidden="true">{ vm.Emoji }</span>
+		<span class="abz-summary-main">
+			<span class="abz-summary-count">{ fmt.Sprintf("%d von %d", vm.Earned, vm.Total) }</span>
+			<span class="abz-bar" aria-hidden="true"><i style={ partials.Var("width", strconv.Itoa(vm.Earned*100/max(vm.Total, 1))+"%") }></i></span>
+		</span>
+		@tierChips(vm.Tiers)
+		<a class="link" href={ templ.SafeURL(vm.MemberHref) }>
+			Zur Mitgliederseite
+			@icons.Icon("arrow-right")
+		</a>
+	</section>
+	if !vm.Final {
+		<p class="abz-hint">
+			@icons.Icon("info")
+			Das Jahr läuft noch: Quoten, Podest und „ohne Strafe“ gibt es erst am Jahresende. Bis dahin zeigt die Karte, ob es auf Kurs ist.
+		</p>
+	}
+	for _, sec := range vm.Sections {
+		<section class="abz-tier" aria-label={ sec.Label }>
+			@tierHead(sec)
+			<div class="abz-items">
+				for _, it := range sec.Items {
+					@itemCard(it, vm.Of)
+				}
+			</div>
+		</section>
+	}
+}
+
+templ Explain(vm ExplainVM) {
+	<div class="grid">
+		<section class="card span-7" aria-labelledby="how-title">
+			<div class="card-head"><h2 id="how-title">So funktioniert es</h2></div>
+			<div class="abz-explain-text">
+				<p>Jedes Mitglied sammelt in jedem Stammtischjahr Abzeichen. Gezählt wird wie in der Rangliste: Donnerstage ab dem Einstieg, wer nicht absagt, ist da. Sperrtage zählen nicht und unterbrechen keine Serie. Mit dem neuen Stammtischjahr fängt jeder wieder bei null an – bis auf die Abzeichen über mehrere Jahre. Die alten Jahre bleiben über den Jahres-Umschalter oben sichtbar.</p>
+				<h3>Sofort oder am Jahresende</h3>
+				<p><strong>Sofort</strong> vergeben werden Zählungen, Serien, feste Termine und volle Monate – einmal geschafft, bleibt das Abzeichen. <strong>Am Jahresende</strong> vergeben werden alle Abzeichen, die im Lauf des Jahres noch kippen können: die Quoten, das Podest, „ohne Strafe“, „nie unter 50 %“, die zweite Luft, der schwächste Donnerstag und die Abzeichen über zwei Jahre. Bis dahin steht dort „auf Kurs“ oder eben nicht.</p>
+				<h3>Kleingedrucktes</h3>
+				<ul>
+					<li>{ fmt.Sprintf("Quote-Abzeichen gibt es erst ab %d gezählten Donnerstagen – sonst reichen 3 von 3.", vm.MinQuote) }</li>
+					<li>Ein voller Monat braucht mindestens zwei Donnerstage und zählt erst, wenn der Monat vorbei ist.</li>
+					<li>Quartale sind je drei Monate ab Jahresbeginn; die Jahreshälften teilen das Stammtischjahr in der Mitte.</li>
+					<li>Sommer heißt Juli und August.</li>
+					<li>Podest heißt Platz 1 bis 3 wie im WhatsApp-Report – bei Gleichstand auch mehr als drei.</li>
+					<li>Jahreszeiten: Winter Dez–Feb, Frühling März–Mai, Herbst Sep–Nov. Zählt nur, wer die ganze Jahreszeit dabei war, und erst wenn sie vorbei ist.</li>
+					<li>Der schwächste Donnerstag zählt nur Tage, an denen überhaupt jemand kam.</li>
+					<li>{ fmt.Sprintf("Tabellenführung zählt ab dem %d. Donnerstag, vorher ist die Rangliste zu zufällig. Gleichstand an der Spitze zählt für alle.", vm.LeaderFrom) }</li>
+					<li>Über die Jahre: Titelverteidiger und Urgestein vergleichen mit dem Vorjahr, die Hundertschaft zählt alle Jahre zusammen. Achtung: 2025 ist geschönt, weil Absagen erst ab 13.10.2025 erfasst sind.</li>
+				</ul>
+			</div>
+		</section>
+		<section class="card span-5" aria-labelledby="rare-title">
+			<div class="card-head"><h2 id="rare-title">Seltenheit</h2></div>
+			<p class="card-sub">Der Aufnäher zeigt die Stufe: ein Stern pro Stufe auf dem Band, je seltener, desto mehr Garn.</p>
+			<div class="abz-legend">
+				for _, sec := range vm.Sections {
+					<div class="abz-legend-row">
+						@badges.Badge("strichliste", sec.Tier, sec.SampleUID, 76)
+						<span>
+							<strong style={ partials.Var("color", sec.Color) }>{ sec.Label } { stars(sec.Stars) }</strong>
+							<small>{ legendText(sec.Tier) }</small>
+							<small class="faint">{ sec.Difficulty }</small>
+						</span>
+					</div>
+				}
+			</div>
+		</section>
+	</div>
+	for _, sec := range vm.Sections {
+		<section class="abz-tier" aria-label={ sec.Label }>
+			@tierHead(sec)
+			<div class="card card-flush">
+				<ul class="abz-list">
+					for _, it := range sec.Items {
+						<li>
+							@badges.Badge(it.ID, it.Tier, it.UID, 72)
+							<span class="abz-list-main">
+								<strong>{ it.Name }</strong>
+								<span class="abz-tag">„{ it.Tagline }“</span>
+								<span class="abz-cond">{ it.Condition }</span>
+							</span>
+							<span class={ "badge", templ.KV("badge-amber", it.YearEnd), templ.KV("badge-neutral", !it.YearEnd) }>
+								if it.YearEnd {
+									am Jahresende
+								} else {
+									sofort
+								}
+							</span>
+							<span class="abz-list-holders">
+								<a href={ templ.SafeURL(it.HoldersHref) }>{ holdersText(it.Holders, vm.Of) }</a>
+								<small>{ "im Jahr " + vm.Season }</small>
+							</span>
+						</li>
+					}
+				</ul>
+			</div>
+		</section>
+	}
+}
+
+func legendText(t achievements.Tier) string {
+	switch t {
+	case achievements.Silver:
+		return "Zwei Stichreihen, silbernes Garn."
+	case achievements.Gold:
+		return "Mit Goldfaden gestickt."
+	case achievements.Legendary:
+		return "Goldenes Band und Lorbeerkranz."
+	default:
+		return "Eine Stichreihe, braunes Garn."
+	}
+}

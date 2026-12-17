@@ -75,6 +75,11 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /dashboard", s.handleDashboard)
 	mux.HandleFunc("GET /members", s.handleMembers)
 	mux.HandleFunc("GET /members/{userId}", s.handleMemberDetail)
+	// Abzeichen je Mitglied und Stammtischjahr (nur lesen). /erklaert ist
+	// spezifischer als /{userId} und gewinnt im ServeMux.
+	mux.HandleFunc("GET /abzeichen", s.handleAchievements)
+	mux.HandleFunc("GET /abzeichen/erklaert", s.handleAchievementsExplained)
+	mux.HandleFunc("GET /abzeichen/{userId}", s.handleAchievementsMember)
 	mux.HandleFunc("GET /days", s.handleDays)
 	mux.HandleFunc("GET /days/{date}", s.handleDayDetail)
 	mux.HandleFunc("GET /excluded", s.handleExcluded)
